@@ -38,9 +38,18 @@ export default function AnunciosApp() {
         }
         if (!vivo || !consentimiento.canRequestAds) return;
 
+        // En el iPhone, AdMob pega el banner encima de la franja de la barrita
+        // de inicio (safeAreaLayoutGuide), y esa franja no llega a la web:
+        // env(safe-area-inset-bottom) vale 0 dentro de la app. Sin sumarla, la
+        // barra de pestañas quedaba medio tapada por el anuncio y por debajo
+        // se veía la página (28-nov-2026). Los iPhone con Face ID (pantalla
+        // de 812 pt o más) la tienen de 34 pt; los de botón, de 0.
+        const hueco = plataformaAnuncios() === "ios" && Math.max(screen.width, screen.height) >= 812 ? 34 : 0;
         escucha = await admob.addListener("bannerAdSizeChanged", (info) => {
           const alto = Math.max(0, Math.round(info.height ?? 0));
-          document.documentElement.style.setProperty("--banner-alto", `${alto}px`);
+          const raiz = document.documentElement;
+          raiz.style.setProperty("--banner-alto", `${alto > 0 ? alto + hueco : 0}px`);
+          raiz.style.setProperty("--banner-hueco", `${alto > 0 ? hueco : 0}px`);
         });
         await admob.showBanner({
           adId: BLOQUES[plataformaAnuncios()].banner,
@@ -64,6 +73,7 @@ export default function AnunciosApp() {
       if (mostrado) {
         void admob.hideBanner().catch(() => {});
         document.documentElement.style.setProperty("--banner-alto", "0px");
+        document.documentElement.style.setProperty("--banner-hueco", "0px");
       }
     };
   }, []);

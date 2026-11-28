@@ -3243,6 +3243,12 @@ select.field { appearance: none; }
      Instagram»; la clase la pone BarraInferior en <html>). Las pastillas
      fijas bajan con ella porque cuelgan de --tabbar-alto. */
   :root.tabbar-mini { --tabbar-cap: 48px; }
+  /* Franja bajo el banner de AdMob en el iPhone (la de la barrita de
+     inicio): tapa la página para que no asome por debajo del anuncio. */
+  body::after {
+    content: ""; position: fixed; left: 0; right: 0; bottom: 0; z-index: 69;
+    height: var(--banner-hueco, 0px); background: var(--bg); pointer-events: none;
+  }
   body { padding-bottom: calc(62px + var(--tabbar-hueco) + 8px); }
   .tabbar {
     position: fixed; left: 12px; right: 12px; bottom: var(--tabbar-hueco); z-index: 70;
