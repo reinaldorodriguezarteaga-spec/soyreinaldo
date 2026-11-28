@@ -157,8 +157,10 @@ export async function difundir(
       "apns-channel-id": canal,
       "apns-push-type": "liveactivity",
       "apns-priority": opciones.urgente ? "10" : "5",
-      // Canal sin almacenamiento: Apple exige una caducidad distinta de 0.
-      "apns-expiration": String(ahora + 120),
+      // Canal sin almacenamiento («message-storage-policy» 0): Apple solo
+      // admite caducidad 0. Con otra respondía 400 BadExpirationDate y la
+      // actividad se quedaba en el minuto 1 (28-nov-2026, Elche–Atlético).
+      "apns-expiration": "0",
     },
     JSON.stringify({
       aps: {
@@ -175,6 +177,7 @@ export async function difundir(
     await borrarCanal(supabase, canal);
     await supabase.from("la_canales").delete().eq("canal", canal);
   }
+  if (r.status !== 200) console.error("[actividad] difusión rechazada", r.status, r.cuerpo);
   return r.status === 200;
 }
 
