@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import {
   equiposDeCompeticion,
   guardarAnalisis,
@@ -10,6 +10,7 @@ import {
   type PartidoOpcion,
 } from "./actions";
 import { markdownAHtml, minutosDeLectura } from "@/lib/analisis/markdown";
+import { importarMarkdown } from "@/lib/analisis/importar-md";
 
 const inicial: EstadoAnalisis = { status: "idle" };
 
@@ -47,7 +48,39 @@ const etiqueta = "mb-1 block text-[11px] uppercase tracking-[0.14em] text-zinc-5
 
 export default function Editor({ borrador, equiposLaLiga }: { borrador?: Borrador; equiposLaLiga: EquipoOpcion[] }) {
   const [estado, accion, enviando] = useActionState(guardarAnalisis, inicial);
+  const [titulo, setTitulo] = useState(borrador?.title ?? "");
+  const [entradilla, setEntradilla] = useState(borrador?.excerpt ?? "");
   const [cuerpo, setCuerpo] = useState(borrador?.body ?? "");
+  const [portada, setPortada] = useState(borrador?.cover_url ?? "");
+  const [enlace, setEnlace] = useState(borrador?.slug ?? "");
+  const [aviso, setAviso] = useState("");
+  const archivoRef = useRef<HTMLInputElement>(null);
+
+  // Subir un .md (1-dic-2026): título, entradilla y cuerpo se rellenan solos.
+  async function cargarArchivo(archivo: File | undefined) {
+    if (!archivo) return;
+    const md = importarMarkdown(await archivo.text(), archivo.name);
+    if (
+      (titulo.trim() || cuerpo.trim()) &&
+      !window.confirm("Esto sustituye el título, la entradilla y el cuerpo que ya hay. ¿Seguir?")
+    ) {
+      return;
+    }
+    setTitulo(md.titulo);
+    setEntradilla(md.entradilla);
+    setCuerpo(md.cuerpo);
+    if (md.portada) setPortada(md.portada);
+    if (md.enlace) setEnlace(md.enlace);
+    setVista("escribir");
+    const faltan = [!md.titulo && "título", !md.entradilla && "entradilla", !md.cuerpo && "cuerpo"]
+      .filter(Boolean)
+      .join(", ");
+    setAviso(
+      faltan
+        ? `Cargado «${archivo.name}». Falta rellenar: ${faltan}.`
+        : `Cargado «${archivo.name}». Revísalo y guarda.`,
+    );
+  }
   const [vista, setVista] = useState<"escribir" | "previa">("escribir");
   const [conPartido, setConPartido] = useState(!!borrador?.fixture_id);
 
@@ -105,12 +138,44 @@ export default function Editor({ borrador, equiposLaLiga }: { borrador?: Borrado
     <form action={accion} className="space-y-5">
       {borrador?.id && <input type="hidden" name="id" value={borrador.id} />}
 
+      <div
+        className="flex flex-wrap items-center gap-3 rounded-xl border border-dashed border-zinc-700 p-3"
+        onDragOver={(e) => e.preventDefault()}
+        onDrop={(e) => {
+          e.preventDefault();
+          void cargarArchivo(e.dataTransfer.files[0]);
+        }}
+      >
+        <button
+          type="button"
+          onClick={() => archivoRef.current?.click()}
+          disabled={enviando}
+          className="rounded-lg border border-zinc-700 px-3 py-1.5 text-sm text-zinc-100 hover:border-indigo-300"
+        >
+          Subir archivo .md
+        </button>
+        <input
+          ref={archivoRef}
+          type="file"
+          accept=".md,.markdown,.txt,text/markdown,text/plain"
+          className="hidden"
+          onChange={(e) => {
+            void cargarArchivo(e.target.files?.[0]);
+            e.target.value = "";
+          }}
+        />
+        <span className="text-xs text-zinc-500">
+          {aviso || "O arrástralo aquí. El «# Título» va al título, el primer párrafo a la entradilla y el resto al cuerpo."}
+        </span>
+      </div>
+
       <div>
         <label className={etiqueta}>Título</label>
         <input
           className={campo}
           name="title"
-          defaultValue={borrador?.title ?? ""}
+          value={titulo}
+          onChange={(e) => setTitulo(e.target.value)}
           placeholder="El Barça no necesita un nueve, necesita un plan"
           disabled={enviando}
         />
@@ -121,7 +186,8 @@ export default function Editor({ borrador, equiposLaLiga }: { borrador?: Borrado
         <input
           className={campo}
           name="excerpt"
-          defaultValue={borrador?.excerpt ?? ""}
+          value={entradilla}
+          onChange={(e) => setEntradilla(e.target.value)}
           placeholder="Una frase. Es lo que se lee en Google y en las tarjetas."
           disabled={enviando}
         />
@@ -177,7 +243,8 @@ export default function Editor({ borrador, equiposLaLiga }: { borrador?: Borrado
           <input
             className={campo}
             name="cover_url"
-            defaultValue={borrador?.cover_url ?? ""}
+            value={portada}
+            onChange={(e) => setPortada(e.target.value)}
             placeholder="https://…"
             disabled={enviando}
           />
@@ -187,7 +254,8 @@ export default function Editor({ borrador, equiposLaLiga }: { borrador?: Borrado
           <input
             className={campo}
             name="slug"
-            defaultValue={borrador?.slug ?? ""}
+            value={enlace}
+            onChange={(e) => setEnlace(e.target.value)}
             placeholder="se genera del título"
             disabled={enviando}
           />
