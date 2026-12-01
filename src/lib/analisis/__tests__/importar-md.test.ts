@@ -62,4 +62,33 @@ Segundo.`;
     const r = importarMarkdown("﻿# Título\r\n\r\nEntrada.\r\n\r\nCuerpo.");
     expect(r).toMatchObject({ titulo: "Título", entradilla: "Entrada.", cuerpo: "Cuerpo." });
   });
+
+  it("lee el formato con etiquetas TÍTULO / ENTRADILLA / CUERPO", () => {
+    const md = `TÍTULO
+El Barça no necesita un nueve
+
+ENTRADILLA
+Necesita un plan,
+y lo tiene en la cantera.
+
+CUERPO
+## La presión
+
+Título: esto ya es cuerpo y no se toca.`;
+    const r = importarMarkdown(md);
+    expect(r.titulo).toBe("El Barça no necesita un nueve");
+    expect(r.entradilla).toBe("Necesita un plan, y lo tiene en la cantera.");
+    expect(r.cuerpo).toBe("## La presión\n\nTítulo: esto ya es cuerpo y no se toca.");
+  });
+
+  it("acepta etiquetas con dos puntos, negrita y el texto en la misma línea", () => {
+    const md = "**Título:** Flick y la línea\n\nEntrada: Diez fueras de juego.\n\n# Cuerpo\n\nTexto.";
+    const r = importarMarkdown(md);
+    expect(r).toMatchObject({ titulo: "Flick y la línea", entradilla: "Diez fueras de juego.", cuerpo: "Texto." });
+  });
+
+  it("una frase que empieza por «Título» no activa las etiquetas", () => {
+    const r = importarMarkdown("# Real\n\nTítulo de liga en juego.\n\nCuerpo.");
+    expect(r).toMatchObject({ titulo: "Real", entradilla: "Título de liga en juego.", cuerpo: "Cuerpo." });
+  });
 });

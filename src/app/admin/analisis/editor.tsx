@@ -165,7 +165,7 @@ export default function Editor({ borrador, equiposLaLiga }: { borrador?: Borrado
           }}
         />
         <span className="text-xs text-zinc-500">
-          {aviso || "O arrástralo aquí. El «# Título» va al título, el primer párrafo a la entradilla y el resto al cuerpo."}
+          {aviso || "O arrástralo aquí. Vale con etiquetas (TÍTULO, ENTRADILLA, CUERPO) o con un «# Título» seguido de la entradilla y el cuerpo."}
         </span>
       </div>
 
