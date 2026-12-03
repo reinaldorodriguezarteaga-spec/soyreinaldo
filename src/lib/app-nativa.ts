@@ -7,8 +7,22 @@
 type PluginAppNativa = {
   guardarEquipo(o: { equipo: number | null }): Promise<void>;
   pedirValoracion(): Promise<void>;
+  /** Solo Android: «Iniciar sesión con Google» nativo (Credential Manager). */
+  entrarConGoogle?: (o: { nonce: string }) => Promise<{ idToken?: string; cancelado?: boolean }>;
 };
-type CapacitorGlobal = { isPluginAvailable?: (n: string) => boolean; Plugins?: Record<string, unknown> };
+type CapacitorGlobal = {
+  isPluginAvailable?: (n: string) => boolean;
+  getPlatform?: () => string;
+  Plugins?: Record<string, unknown>;
+};
+
+/** El plugin, solo en la app de Android 1.4+ (para el login con Google). */
+export function appNativaAndroid(): PluginAppNativa | null {
+  if (typeof window === "undefined") return null;
+  const cap = (window as unknown as { Capacitor?: CapacitorGlobal }).Capacitor;
+  if (cap?.getPlatform?.() !== "android") return null;
+  return appNativa();
+}
 
 export function appNativa(): PluginAppNativa | null {
   if (typeof window === "undefined") return null;

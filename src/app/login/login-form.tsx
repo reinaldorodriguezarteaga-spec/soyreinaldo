@@ -5,6 +5,7 @@ import { useActionState, useState } from "react";
 import { enviarSinBorrar } from "@/lib/enviar-sin-borrar";
 import OAuthButton from "@/components/OAuthButton";
 import AppleLogin from "@/components/AppleLogin";
+import GoogleLoginApp from "@/components/GoogleLoginApp";
 import CodeLogin from "./code-login";
 import ContextWarning from "./context-warning";
 import {
@@ -55,6 +56,7 @@ export default function LoginForm({
         </>
       )}
       {inApp && <AppleLogin redirect={redirect} />}
+      {inApp && <GoogleLoginApp redirect={redirect} />}
 
       {inApp && tab === "password" && (
         <p className="notice notice--info" style={{ marginBottom: 14, textAlign: "left" }}>

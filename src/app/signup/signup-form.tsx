@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState, useEffect, useRef } from "react";
 import OAuthButton from "@/components/OAuthButton";
 import AppleLogin from "@/components/AppleLogin";
+import GoogleLoginApp from "@/components/GoogleLoginApp";
 import ContextWarning from "@/app/login/context-warning";
 import { enviarSinBorrar } from "@/lib/enviar-sin-borrar";
 import { signUp, type SignupState } from "./actions";
@@ -50,6 +51,7 @@ export default function SignupForm({
         </>
       )}
       {inApp && <AppleLogin redirect={redirect} />}
+      {inApp && <GoogleLoginApp redirect={redirect} />}
 
       <form ref={formRef} onSubmit={enviarSinBorrar(action)}>
         <input type="hidden" name="redirect" value={redirect} />

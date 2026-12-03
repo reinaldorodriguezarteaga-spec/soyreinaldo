@@ -1278,6 +1278,9 @@ select.field { appearance: none; }
 /* Sign in with Apple (app 1.1): blanco sobre fondo oscuro, como pide Apple. */
 .btn-apple { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; border-radius: 12px; border: 0; background: #fff; color: #000; font-size: 1rem; font-weight: 600; font-family: -apple-system, BlinkMacSystemFont, var(--font-sans), sans-serif; cursor: pointer; }
 .btn-apple:disabled { opacity: 0.7; }
+/* «Continuar con Google» en la app de Android (1.4): blanco con el logo, como pide Google. */
+.btn-google-app { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 48px; border-radius: 12px; border: 1px solid #dadce0; background: #fff; color: #1f1f1f; font-size: 1rem; font-weight: 600; font-family: Roboto, var(--font-sans), sans-serif; cursor: pointer; }
+.btn-google-app:disabled { opacity: 0.7; }
 .divider { display: flex; align-items: center; gap: 14px; color: var(--text-dim); margin: 6px 0; font-family: var(--font-mono-stack); font-size: 0.66rem; letter-spacing: 0.14em; text-transform: uppercase; }
 .divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
 .auth__foot { text-align: center; color: var(--text-dim); font-size: 0.86rem; margin-top: 20px; }
