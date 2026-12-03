@@ -23,6 +23,7 @@ import {
   type FixtureGoal,
 } from "./api-football";
 import { readCache } from "./sports-cache";
+import { equiposEnEspanol } from "./nombres";
 import {
   CALENDAR_EXTRA_LEAGUES,
   type Competition,
@@ -253,6 +254,56 @@ export async function getWidgetData(): Promise<WidgetData> {
     base.push(f);
   }
   const [fixtures, next] = await Promise.all([attachEvents(base), buildNextClubes(seen)]);
+  return { mode: "clubs", fixtures, next, needsPolling: shouldPoll(fixtures) };
+}
+
+/**
+ * Widget del iPhone con el equipo favorito del usuario (3-dic-2026, app 1.4).
+ * Sin llamadas nuevas a API-Football en directo:
+ *  - en juego: la fila de `partidos_directo` (la escribe el cron `directo`
+ *    cada 15 s para todas nuestras competiciones);
+ *  - si no: últimos y próximos de getTeamFixtures, que van por caché (40 min).
+ * Sin eventos (el widget no los pinta). null si no hay nada que enseñar.
+ */
+export async function getWidgetDataEquipo(teamId: number): Promise<WidgetData | null> {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  let vivo: Fixture | null = null;
+  if (url && key) {
+    const db = createClient(url, key, { auth: { persistSession: false } });
+    const { data } = await db
+      .from("partidos_directo")
+      .select("data")
+      .or(`data->teams->home->>id.eq.${teamId},data->teams->away->>id.eq.${teamId}`)
+      .gte("actualizado", new Date(Date.now() - 5 * 60_000).toISOString())
+      .limit(1);
+    vivo = ((data ?? [])[0]?.data as Fixture | undefined) ?? null;
+  }
+
+  const { recent, upcoming } = await getTeamFixtures(teamId, { last: 1, next: 4 }).catch(() => ({
+    recent: [] as Fixture[],
+    upcoming: [] as Fixture[],
+  }));
+  let principal = vivo;
+  if (!principal) {
+    const ultimo = recent[0];
+    const hace = ultimo ? Date.now() - new Date(ultimo.fixture.date).getTime() : Infinity;
+    // Terminado hace menos de 4 h: el resultado manda (mismo criterio que
+    // getRelevantFixtureForTeam). Si no, el próximo.
+    principal = ultimo && isFinal(ultimo) && hace < 4 * 3600_000 ? ultimo : (upcoming[0] ?? ultimo ?? null);
+  }
+  if (!principal) return null;
+  const fijo = equiposEnEspanol(principal);
+  const next = equiposEnEspanol(upcoming)
+    .filter((f) => f.fixture.id !== fijo.fixture.id)
+    .slice(0, 3)
+    .map((f) => ({
+      id: f.fixture.id,
+      ts: Math.floor(new Date(f.fixture.date).getTime() / 1000),
+      home: { name: f.teams.home.name, logo: f.teams.home.logo },
+      away: { name: f.teams.away.name, logo: f.teams.away.logo },
+    }));
+  const fixtures: WcFixture[] = [{ ...fijo, ev: null }];
   return { mode: "clubs", fixtures, next, needsPolling: shouldPoll(fixtures) };
 }
 

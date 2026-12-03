@@ -43,7 +43,7 @@ export async function GET(request: Request) {
         tag: "racha-juegos",
       },
       // Caduca a medianoche, más o menos: un aviso de racha de ayer no sirve.
-      5 * 3600,
+      { ttl: 5 * 3600, tipo: "racha" },
     ).catch(() => 0);
   }
   return NextResponse.json({ ok: true, dia: hoy, avisados: lista.length, enviados });

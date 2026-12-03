@@ -2,11 +2,13 @@ import { ImageResponse } from "next/og";
 import { getFixtureById, getFixtureGoals, getFixturePlayers, isFinal, isLive } from "@/lib/sports/api-football";
 import { COMPETITIONS_BY_SLUG } from "@/lib/sports/competitions";
 import { equiposEnEspanol, nombreCorto } from "@/lib/sports/nombres";
+import { formatoImagen, relleno } from "@/lib/og-formato";
 
 /**
  * Imagen del partido para redes (21-oct, pedido del dueño): formato post de
  * Instagram (1080×1350) con marcador, goles y el mejor valorado. La sirve el
  * botón «Imagen para redes» de la ficha. Mismos datos y caché que la ficha.
+ * Con `?formato=historia`, en vertical para stories (lib/og-formato.ts).
  */
 // Al vuelo, como las demás ImageResponse (generarlas en el build fallaba).
 export const dynamic = "force-dynamic";
@@ -16,8 +18,9 @@ const TEXTO = "#eef1ff";
 const TENUE = "#8e9adc";
 const ACENTO = "#2c8fff";
 
-export async function GET(_req: Request, { params }: { params: Promise<{ slug: string; id: string }> }) {
+export async function GET(req: Request, { params }: { params: Promise<{ slug: string; id: string }> }) {
   const { slug, id } = await params;
+  const formato = formatoImagen(new URL(req.url).searchParams);
   const competition = COMPETITIONS_BY_SLUG[slug];
   const fixtureId = Number(id);
   const crudo = competition && Number.isInteger(fixtureId) ? await getFixtureById(fixtureId).catch(() => null) : null;
@@ -70,7 +73,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ slug: s
           alignItems: "center",
           background: `radial-gradient(circle at 50% 30%, #16225c 0%, ${FONDO} 70%)`,
           color: TEXTO,
-          padding: "70px 50px",
+          padding: relleno(formato, 70, 50),
           fontFamily: "sans-serif",
         }}
       >
@@ -121,8 +124,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ slug: s
       </div>
     ),
     {
-      width: 1080,
-      height: 1350,
+      width: formato.width,
+      height: formato.height,
       headers: { "Cache-Control": "public, max-age=300, s-maxage=600" },
     },
   );

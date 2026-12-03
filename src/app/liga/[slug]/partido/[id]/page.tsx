@@ -617,6 +617,7 @@ export default async function LigaPartidoPage({
               {played && (
                 <CompartirImagen
                   soloBoton
+                  historia
                   imagen={`/liga/${slug}/partido/${fixtureId}/imagen`}
                   nombreArchivo={`${home.name}-${away.name}.png`.replace(/\s+/g, "-")}
                   url={`https://www.soyreinaldo.com/liga/${slug}/partido/${fixtureId}`}

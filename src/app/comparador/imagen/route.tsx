@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import { formatoImagen, relleno } from "@/lib/og-formato";
 import { cargarLado, peticionDe } from "@/lib/comparador/cargar";
 import { filas, formatear } from "@/lib/comparador/datos";
 
@@ -8,6 +9,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
   const q = new URL(req.url).searchParams;
+  const formato = formatoImagen(q);
   const pa = peticionDe(q.get("a") ?? "154", q.get("ta") ?? undefined, q.get("ca") ?? undefined);
   const pb = peticionDe(q.get("b") ?? "874", q.get("tb") ?? undefined, q.get("cb") ?? undefined);
   const [a, b] = await Promise.all([pa ? cargarLado(pa) : null, pb ? cargarLado(pb) : null]);
@@ -35,7 +37,9 @@ export async function GET(req: Request) {
           background: "radial-gradient(circle at 50% 20%, #16225c 0%, #0a1030 70%)",
           color: "#eef1ff",
           fontFamily: "sans-serif",
-          padding: "56px 60px",
+          padding: relleno(formato, 56, 60),
+          // En story sobra alto: la tabla, centrada en vez de pegada arriba.
+          justifyContent: formato.arriba ? "center" : "flex-start",
         }}
       >
         <div style={{ display: "flex", fontSize: 28, letterSpacing: 8, color: "#8e9adc" }}>COMPARADOR · SOY REINALDO</div>
@@ -62,9 +66,9 @@ export async function GET(req: Request) {
             );
           })}
         </div>
-        <div style={{ display: "flex", marginTop: "auto", fontSize: 34, fontWeight: 800 }}>soyreinaldo.com/comparador</div>
+        <div style={{ display: "flex", marginTop: formato.arriba ? 60 : "auto", fontSize: 34, fontWeight: 800 }}>soyreinaldo.com/comparador</div>
       </div>
     ),
-    { width: 1080, height: 1350, headers: { "Cache-Control": "public, max-age=600, s-maxage=3600" } },
+    { width: formato.width, height: formato.height, headers: { "Cache-Control": "public, max-age=600, s-maxage=3600" } },
   );
 }

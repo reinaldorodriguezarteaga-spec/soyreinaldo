@@ -128,7 +128,7 @@ export async function GET(request: Request) {
             url: `/mi-jornada/${encodeURIComponent(p.username || p.id)}/${j.matchday}`,
             tag: `resumen-${j.matchday}`,
           },
-          2 * 86_400,
+          { ttl: 2 * 86_400, tipo: "resumen" },
         );
       } catch {
         // best-effort

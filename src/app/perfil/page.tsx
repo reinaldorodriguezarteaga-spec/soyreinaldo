@@ -7,6 +7,7 @@ import DeleteAccount from "./delete-account";
 import { setReminders } from "./actions";
 import GoalAlerts from "@/components/GoalAlerts";
 import AvisosApp from "@/components/AvisosApp";
+import AvisosALaCarta from "@/components/AvisosALaCarta";
 import { isAppRequest } from "@/lib/is-app";
 import { T } from "@/components/EnApp";
 
@@ -32,6 +33,12 @@ export default async function PerfilPage() {
         .eq("kind", "team")
     : { count: 0 };
   const tieneFavoritos = (favoritosEquipo ?? 0) > 0;
+
+  const { data: prefsAvisos } = await supabase
+    .from("avisos_preferencias")
+    .select("apagados")
+    .eq("user_id", user.id)
+    .maybeSingle<{ apagados: string[] }>();
 
   const { data: profile } = await supabase
     .from("profiles")
@@ -196,6 +203,7 @@ export default async function PerfilPage() {
           {/* Los avisos de gol son Web Push: dentro de la app no funcionan
               y pedirían añadir la web a la pantalla de inicio. */}
           {inApp ? <AvisosApp tieneFavoritos={tieneFavoritos} /> : <GoalAlerts />}
+          <AvisosALaCarta apagadosIniciales={prefsAvisos?.apagados ?? []} />
         </div>
       </section>
     </main>

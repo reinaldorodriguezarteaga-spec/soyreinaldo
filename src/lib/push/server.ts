@@ -134,14 +134,38 @@ export async function notificarEquipo(
   return total;
 }
 
-/** Avisa a TODOS los dispositivos de un usuario (recordatorio de la quiniela). */
+/**
+ * Tipos de aviso que cada usuario puede apagar (migración 121, «avisos a la
+ * carta»). Los textos de la pantalla viven en lib/push/tipos.ts.
+ */
+export type TipoAviso =
+  | EventoAviso
+  | "dia_partido"
+  | "recordatorios"
+  | "resumen"
+  | "racha"
+  | "menciones"
+  | "directo";
+
+type OpcionesAviso = { ttl?: number; tipo?: TipoAviso };
+
+/**
+ * Avisa a TODOS los dispositivos de un usuario (recordatorios, menciones…).
+ * Con `tipo`, solo si no lo ha apagado en sus avisos a la carta. El tercer
+ * argumento admite aún un número (el TTL), como antes.
+ */
 export async function notificarUsuario(
   userId: string,
   payload: PushPayload,
-  ttl = 6 * 3600,
+  opciones: number | OpcionesAviso = {},
 ): Promise<number> {
+  const { ttl = 6 * 3600, tipo } = typeof opciones === "number" ? { ttl: opciones } : opciones;
   const supabase = admin();
   if (!supabase) return 0;
+  if (tipo) {
+    const { data: quiere } = await supabase.rpc("usuario_quiere_aviso", { p_user: userId, p_tipo: tipo });
+    if (quiere === false) return 0;
+  }
   let total = 0;
   if (await configurar()) {
     const { data } = await supabase
@@ -156,6 +180,41 @@ export async function notificarUsuario(
     .eq("user_id", userId)
     .returns<(DispositivoApns & { plataforma: "ios" | "android" })[]>();
   const lista = moviles ?? [];
+  total += await enviarApns(supabase, lista.filter((m) => m.plataforma === "ios"), payload, ttl);
+  total += await enviarFcm(
+    supabase,
+    lista.filter((m) => m.plataforma === "android").map((m) => m.token),
+    payload,
+    ttl,
+  );
+  return total;
+}
+
+/**
+ * Avisa a TODOS los que tienen avisos activados (web, iPhone y Android) y no
+ * han apagado este tipo. Hoy solo para el directo de Reinaldo: uno por directo.
+ */
+export async function notificarATodos(payload: PushPayload, tipo: TipoAviso, ttl = 3600): Promise<number> {
+  const supabase = admin();
+  if (!supabase) return 0;
+  const { data: prefs } = await supabase
+    .from("avisos_preferencias")
+    .select("user_id")
+    .contains("apagados", [tipo]);
+  const fuera = new Set((prefs ?? []).map((p) => p.user_id as string));
+  let total = 0;
+  if (await configurar()) {
+    const { data } = await supabase.from("push_subscriptions").select("endpoint, p256dh, auth, user_id");
+    const destinos = ((data ?? []) as (Destino & { user_id: string | null })[]).filter(
+      (d) => !d.user_id || !fuera.has(d.user_id),
+    );
+    total += await enviar(supabase, destinos, payload, ttl);
+  }
+  const { data: moviles } = await supabase
+    .from("push_dispositivos")
+    .select("token, entorno, plataforma, user_id")
+    .returns<(DispositivoApns & { plataforma: "ios" | "android"; user_id: string })[]>();
+  const lista = (moviles ?? []).filter((m) => !fuera.has(m.user_id));
   total += await enviarApns(supabase, lista.filter((m) => m.plataforma === "ios"), payload, ttl);
   total += await enviarFcm(
     supabase,
