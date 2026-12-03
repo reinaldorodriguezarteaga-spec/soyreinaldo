@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
-import { getWidgetData, type WidgetData } from "@/lib/sports/widget-data";
+import { getWidgetData, getWidgetDataEquipo, type WidgetData } from "@/lib/sports/widget-data";
 
 export const runtime = "nodejs";
 
@@ -15,8 +15,16 @@ export const runtime = "nodejs";
  * que la ingesta acaba de leer (lq_matches, cada minuto) pisa al de la caché,
  * que puede llevar hasta 30 s de retraso y no traer aún el gol.
  */
-export async function GET() {
+export async function GET(request: Request) {
   try {
+    // App 1.4: el widget del iPhone sigue al equipo favorito (`?equipo=<id>`,
+    // lo guarda la web en el App Group). Solo equipos que alguien tiene en
+    // favoritos: un id cualquiera no abre llamadas nuevas a API-Football.
+    const equipo = Number(new URL(request.url).searchParams.get("equipo"));
+    if (Number.isInteger(equipo) && equipo > 0 && (await esFavoritoDeAlguien(equipo))) {
+      const propio = await getWidgetDataEquipo(equipo).catch(() => null);
+      if (propio) return NextResponse.json(await conMarcadorFresco(propio));
+    }
     const data = await getWidgetData();
     return NextResponse.json(await conMarcadorFresco(data));
   } catch {
@@ -71,4 +79,17 @@ async function conMarcadorFresco(data: WidgetData): Promise<WidgetData> {
   } catch {
     return data;
   }
+}
+
+async function esFavoritoDeAlguien(teamId: number): Promise<boolean> {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !key) return false;
+  const supabase = createClient(url, key, { auth: { persistSession: false } });
+  const { count } = await supabase
+    .from("user_favorites")
+    .select("ref_id", { count: "exact", head: true })
+    .eq("kind", "team")
+    .eq("ref_id", String(teamId));
+  return (count ?? 0) > 0;
 }

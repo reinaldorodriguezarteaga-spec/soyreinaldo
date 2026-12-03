@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { appNativa } from "@/lib/app-nativa";
 
 /**
  * Dentro de la app (1.1), le pasa al iPhone la llave del widget
@@ -20,11 +21,16 @@ type CapacitorGlobal = { isPluginAvailable?: (n: string) => boolean; Plugins?: R
 export default function PuenteWidget({ conSesion }: { conSesion: boolean }) {
   useEffect(() => {
     const cap = (window as unknown as { Capacitor?: CapacitorGlobal }).Capacitor;
-    if (!cap?.isPluginAvailable?.("WidgetPuente")) return;
-    const plugin = cap.Plugins?.WidgetPuente as PluginWidget | undefined;
-    if (!plugin) return;
+    const plugin = cap?.isPluginAvailable?.("WidgetPuente")
+      ? (cap.Plugins?.WidgetPuente as PluginWidget | undefined)
+      : undefined;
+    // App 1.4 (iOS y Android): el widget «Próximo partido» sigue al equipo
+    // favorito. En Android no hay WidgetPuente, solo este.
+    const nativa = appNativa();
+    if (!plugin && !nativa) return;
     if (!conSesion) {
-      void plugin.borrar().catch(() => {});
+      void plugin?.borrar().catch(() => {});
+      void nativa?.guardarEquipo({ equipo: null }).catch(() => {});
       // Si entra otra cuenta en este iPhone, el token se vuelve a mandar.
       try {
         localStorage.removeItem("la-token-inicio");
@@ -33,10 +39,12 @@ export default function PuenteWidget({ conSesion }: { conSesion: boolean }) {
     }
     fetch("/api/widget/token")
       .then((r) => (r.ok ? r.json() : null))
-      .then((d: { token: string | null } | null) => {
-        if (d?.token) void plugin.guardar({ token: d.token }).catch(() => {});
+      .then((d: { token: string | null; equipo?: number | null } | null) => {
+        if (d?.token) void plugin?.guardar({ token: d.token }).catch(() => {});
+        if (d) void nativa?.guardarEquipo({ equipo: d.equipo ?? null }).catch(() => {});
       })
       .catch(() => {});
+    if (!plugin) return;
     // Actividades en directo (migración 112): con el token de arranque, el
     // servidor enciende el marcador en la pantalla de bloqueo al empezar un
     // partido de un equipo favorito. Se manda solo si ha cambiado.

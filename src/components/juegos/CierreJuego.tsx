@@ -3,6 +3,7 @@ import { Flame } from "lucide-react";
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { momentoBueno } from "@/lib/app-nativa";
 import BotonCompartir from "@/components/BotonCompartir";
 import CompartirImagen from "@/components/CompartirImagen";
 import { guardarResultado } from "@/app/juegos/acciones";
@@ -51,6 +52,9 @@ export default function CierreJuego({
       .then((r) => {
         setEstado(r.ok ? (r.nuevo ? "nuevo" : "ya") : r.error === "sesion" ? "sesion" : "error");
         setRacha(r.ok ? Math.max(r.racha, 1) : local);
+        // App 1.4: reto del día nuevo y con puntos = buen momento para pedir
+        // la valoración de la tienda (lib/app-nativa.ts decide si toca).
+        if (r.ok && r.nuevo && puntos > 0) momentoBueno();
       })
       .catch(() => {
         setEstado("error");
