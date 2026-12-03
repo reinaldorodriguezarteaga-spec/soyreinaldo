@@ -140,7 +140,7 @@ export async function GET(request: Request) {
         ...avisoRecordatorio(faltan, ahora),
         url: "/adivina/partidos",
         tag: `recordatorio-${ahora.toISOString().slice(0, 10)}`,
-      });
+      }, { tipo: "recordatorios" });
     } catch {
       errores++;
     }

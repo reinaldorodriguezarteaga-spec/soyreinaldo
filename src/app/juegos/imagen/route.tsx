@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import { formatoImagen, relleno } from "@/lib/og-formato";
 import { NIVELES, NOMBRE_JUEGO, type JuegoRanking, type Nivel } from "@/lib/juegos/niveles";
 import { retoDelDia } from "@/lib/juegos/adivina-equipo";
 import { jugadorDelDia } from "@/lib/juegos/adivina-jugador";
@@ -188,6 +189,7 @@ function Avance({ juego, dia, q }: { juego: JuegoRanking; dia: number | null; q:
 
 export function GET(req: Request) {
   const q = new URL(req.url).searchParams;
+  const formato = formatoImagen(q);
   const juego = q.get("j") as JuegoRanking | null;
   const nivel = q.get("n") as Nivel | null;
   if (!juego || !(juego in NOMBRE_JUEGO) || !nivel || !(nivel in NIVELES)) return new Response("No válido", { status: 400 });
@@ -209,7 +211,7 @@ export function GET(req: Request) {
           background: "radial-gradient(circle at 50% 35%, #16225c 0%, #0a1030 70%)",
           color: "#eef1ff",
           fontFamily: "sans-serif",
-          padding: "56px 60px",
+          padding: relleno(formato, 56, 60),
         }}
       >
         <div style={{ display: "flex", fontSize: 28, letterSpacing: 8, color: TENUE }}>JUEGOS · SOY REINALDO</div>
@@ -243,6 +245,6 @@ export function GET(req: Request) {
         <div style={{ display: "flex", marginTop: 34, fontSize: 38, fontWeight: 800 }}>¿Me superas? soyreinaldo.com/juegos</div>
       </div>
     ),
-    { width: 1080, height: 1350, headers: { "Cache-Control": "public, max-age=3600, s-maxage=86400" } },
+    { width: formato.width, height: formato.height, headers: { "Cache-Control": "public, max-age=3600, s-maxage=86400" } },
   );
 }

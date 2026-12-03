@@ -95,7 +95,7 @@ export async function enviarMensaje(leagueId: string, textoBruto: string, mencio
             body: texto.length > 120 ? `${texto.slice(0, 117)}…` : texto,
             url,
             tag: `chat-${leagueId}`,
-          }).catch(() => 0),
+          }, { tipo: "menciones" }).catch(() => 0),
         ),
       ),
     );

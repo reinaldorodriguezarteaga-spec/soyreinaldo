@@ -94,7 +94,7 @@ export async function GET(request: Request) {
 
   let enviados = 0;
   for (const a of avisos) {
-    enviados += await notificarUsuario(a.userId, a.payload).catch(() => 0);
+    enviados += await notificarUsuario(a.userId, a.payload, { tipo: "dia_partido" }).catch(() => 0);
   }
   return NextResponse.json({ ok: true, hoy, avisos: avisos.length, enviados });
 }

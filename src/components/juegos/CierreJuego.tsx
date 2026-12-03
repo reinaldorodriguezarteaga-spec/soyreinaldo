@@ -109,6 +109,7 @@ export default function CierreJuego({
         {!sinCompartirTexto && <BotonCompartir url={url} texto={texto} etiqueta="Compartir resultado" />}
         <CompartirImagen
           soloBoton
+          historia
           imagen={`/juegos/imagen?${q}`}
           nombreArchivo={`${juego}-soyreinaldo.png`}
           url={url}

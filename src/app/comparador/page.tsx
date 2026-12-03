@@ -115,6 +115,7 @@ export default async function ComparadorPage({ searchParams }: { searchParams: P
                 </ul>
                 <div className="cmp-compartir">
                   <CompartirImagen
+                    historia
                     imagen={`/comparador/imagen?${q}`}
                     nombreArchivo={`${a.nombre}-vs-${b.nombre}.png`.replace(/\s+/g, "-")}
                     url={`https://www.soyreinaldo.com/comparador?${q}`}

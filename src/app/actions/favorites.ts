@@ -158,3 +158,21 @@ export async function ponerAvisosEquipo(
   if (!error) revalidatePath("/favoritos");
   return { ok: !error };
 }
+
+/**
+ * Avisos a la carta por tipo (migración 121): guarda los tipos que el usuario
+ * ha APAGADO. Vale para todos sus equipos y dispositivos.
+ */
+export async function guardarAvisosApagados(apagados: string[]): Promise<{ ok: boolean }> {
+  const { ES_TIPO_AVISO } = await import("@/lib/push/tipos");
+  const limpios = [...new Set(apagados)].filter((t) => ES_TIPO_AVISO.has(t));
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false };
+  const { error } = await supabase
+    .from("avisos_preferencias")
+    .upsert({ user_id: user.id, apagados: limpios, updated_at: new Date().toISOString() });
+  return { ok: !error };
+}

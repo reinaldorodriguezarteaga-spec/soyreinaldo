@@ -20,12 +20,18 @@ export default function DirectoReinaldo() {
 
   useEffect(() => {
     let vivo = true;
+    // Desde el aviso «Reinaldo está en directo» (url `/?directo=1`): el
+    // reproductor se abre solo en cuanto se confirma que sigue en vivo.
+    let abrirAlLlegar = new URLSearchParams(location.search).get("directo") === "1";
     const mirar = async () => {
       if (document.visibilityState === "hidden") return;
       try {
         const r = await fetch("/api/directo-youtube");
         const j = (await r.json()) as { directo: DirectoYoutube };
-        if (vivo) setDirecto(j.directo);
+        if (!vivo) return;
+        setDirecto(j.directo);
+        if (abrirAlLlegar && j.directo) setAbierto(true);
+        abrirAlLlegar = false;
       } catch {
         // Sin red: se queda como estaba.
       }
