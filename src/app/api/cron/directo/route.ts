@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import {
   competicionConPartidoCerca,
@@ -11,11 +11,14 @@ import {
   type FixtureEvent,
 } from "@/lib/sports/api-football";
 import { tiempoDisponible } from "@/lib/sports/presupuesto-directo";
+import { avisosDeCambio, type AvisoDirecto } from "@/lib/push/avisos-directo";
+import { notificarEquipo } from "@/lib/push/server";
 import { COMPETITIONS, EXTRA_POR_LIGA, extraAdmite } from "@/lib/sports/competitions";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-export const maxDuration = 15;
+// 30: los avisos (after) corren tras responder, dentro de este margen.
+export const maxDuration = 30;
 
 /**
  * Directo en tiempo real (pg_cron `directo`, cada 15 s, migración 061).
@@ -140,6 +143,7 @@ export async function GET(request: Request) {
     .filter((p) => !vivosAhora.has(p.fixture_id) && isLive(p.data))
     .map((p) => p.fixture_id);
 
+  const avisos: AvisoDirecto[] = [];
   async function guardar(partidos: Partido[]) {
     const cambios = partidos.filter((f) => previa.get(f.fixture.id)?.firma !== firma(f))
       .map((f) => ({ fixture_id: f.fixture.id, league_id: f.league.id,
@@ -151,7 +155,14 @@ export async function GET(request: Request) {
     }
     const { error } = await db.from("partidos_directo").upsert(cambios).abortSignal(senal(3_000, 750));
     if (error) parcial = true;
-    else escritos += cambios.length;
+    else {
+      escritos += cambios.length;
+      // Ligas extra: sus avisos salen de aquí (las de la quiniela, de la
+      // ingesta). Solo con la escritura hecha: así no se repiten.
+      for (const c of cambios) {
+        if (EXTRA_POR_LIGA.has(c.league_id)) avisos.push(...avisosDeCambio(previa.get(c.fixture_id)?.data, c.data));
+      }
+    }
     return !error;
   }
 
@@ -170,7 +181,11 @@ export async function GET(request: Request) {
     })(),
   ]);
   await cerrar(guardado);
+  // Los avisos, después de responder: nunca retrasan el directo.
+  if (avisos.length) {
+    after(() => Promise.allSettled(avisos.map((a) => notificarEquipo(a.equipos, a.payload, a.evento))));
+  }
 
   return NextResponse.json({ ok: true, activas: activas.length,
-    enJuego: nuestros.length, terminados: terminados.length, escritos, parcial });
+    enJuego: nuestros.length, terminados: terminados.length, escritos, avisos: avisos.length, parcial });
 }

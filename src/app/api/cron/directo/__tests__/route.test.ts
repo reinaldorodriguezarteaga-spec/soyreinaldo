@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Fixture } from "@/lib/sports/api-football";
 
-const { cerca, cercaExtra, vivos, porIds, operaciones, previas, fallos, upserts } = vi.hoisted(() => ({
-  cerca: vi.fn(), cercaExtra: vi.fn(), vivos: vi.fn(), porIds: vi.fn(),
+const { cerca, cercaExtra, vivos, porIds, operaciones, previas, fallos, upserts, notificar } = vi.hoisted(() => ({
+  cerca: vi.fn(), cercaExtra: vi.fn(), vivos: vi.fn(), porIds: vi.fn(), notificar: vi.fn(),
   operaciones: [] as { tabla: string; accion: string; signal?: AbortSignal }[],
   previas: [] as { fixture_id: number; firma: string; data: Fixture; league_id?: number }[],
   upserts: [] as { fixture_id: number }[][],
@@ -20,6 +20,11 @@ vi.mock("@/lib/sports/competitions", () => ({
   EXTRA_POR_LIGA: new Map([[78, { leagueId: 78, onlyTeamIds: [157] }]]),
   extraAdmite: (e: { onlyTeamIds: number[] }, f: Fixture) =>
     e.onlyTeamIds.includes(f.teams.home.id) || e.onlyTeamIds.includes(f.teams.away.id),
+}));
+vi.mock("@/lib/push/server", () => ({ notificarEquipo: notificar }));
+vi.mock("next/server", async (original) => ({
+  ...(await original<typeof import("next/server")>()),
+  after: (tarea: () => unknown) => { void tarea(); },
 }));
 vi.mock("@supabase/supabase-js", () => ({
   createClient: () => ({ from: (tabla: string) => {
@@ -58,6 +63,7 @@ beforeEach(() => {
   fallos.clear();
   cerca.mockReset().mockResolvedValue(true);
   cercaExtra.mockReset().mockResolvedValue(false);
+  notificar.mockReset().mockResolvedValue(1);
   vivos.mockReset().mockResolvedValue([partido(1)]);
   porIds.mockReset().mockResolvedValue([partido(2, "FT")]);
 });
@@ -108,5 +114,14 @@ describe("cron del directo", () => {
   it("con la llamada hecha por otra liga, guarda también el partido extra en juego", async () => {
     vivos.mockResolvedValue([partido(1), partido(10, "1H", 78, 157)]);
     expect(await (await GET(peticion())).json()).toMatchObject({ enJuego: 2 });
+  });
+  it("avisa del gol del Bayern y no de los de LaLiga (esos salen de la ingesta)", async () => {
+    previas.push(
+      { fixture_id: 10, firma: "antes", data: { ...partido(10, "1H", 78, 157), goals: { home: 0, away: 0 } }, league_id: 78 },
+      { fixture_id: 1, firma: "antes", data: { ...partido(1), goals: { home: 0, away: 0 } }, league_id: 140 },
+    );
+    vivos.mockResolvedValue([partido(1), partido(10, "1H", 78, 157)]);
+    expect(await (await GET(peticion())).json()).toMatchObject({ avisos: 1 });
+    expect(notificar).toHaveBeenCalledExactlyOnceWith([157, 1], expect.objectContaining({ tag: "gol-10" }), "gol");
   });
 });
