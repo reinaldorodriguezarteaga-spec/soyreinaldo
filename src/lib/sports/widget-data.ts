@@ -23,9 +23,11 @@ import {
   type FixtureGoal,
 } from "./api-football";
 import { readCache } from "./sports-cache";
+import { gruposDirectoExtras } from "./directo-extras";
 import { equiposEnEspanol } from "./nombres";
 import {
   CALENDAR_EXTRA_LEAGUES,
+  extraAdmite,
   type Competition,
   type FeaturedTeam,
 } from "./competitions";
@@ -430,9 +432,18 @@ export async function getHomeWidgetData(
 
   // Solo las competiciones con algo real que enseñar.
   const nonEmpty = results.filter((r) => r.group.live.length + r.group.finishedToday.length > 0);
-  const needsPolling = nonEmpty.some((r) => r.poll);
+  // Ligas extra (Bundesliga de los 4 grandes…), de la tabla del directo.
+  const extras = (await gruposDirectoExtras().catch(() => [])).map((g): CompetitionGroup => {
+    const competition = { slug: g.slug, name: g.name };
+    return {
+      competition,
+      live: g.live.map((f) => ({ ...f, ev: null, competition })),
+      finishedToday: g.finishedToday.map((f) => ({ ...f, ev: null, competition })),
+    };
+  });
+  const needsPolling = nonEmpty.some((r) => r.poll) || extras.some((g) => g.live.length > 0);
 
-  return { groups: nonEmpty.map((r) => r.group), needsPolling };
+  return { groups: [...nonEmpty.map((r) => r.group), ...extras], needsPolling };
 }
 
 /* ---------------------------------------------------------------------- *
@@ -451,10 +462,6 @@ const MADRID_TZ = "Europe/Madrid";
 const FRIENDLIES_LEAGUE_ID = 667;
 /** Competiciones UEFA cuyas rondas previas se excluyen del calendario. */
 const UEFA_SLUGS = new Set(["champions", "europa", "conference"]);
-/** Selección juvenil (U17/U20/U21…) o femenina — para `seniorOnly`. */
-function isYouthOrWomenTeam(name: string): boolean {
-  return /\bU-?\d{1,2}\b/i.test(name) || /\sW$/.test(name);
-}
 /** Techo de fixturas totales del calendario (across todas las fuentes), para
  * que la sección no crezca sin límite en temporada alta con las 9 ligas
  * activas a la vez. */
@@ -587,23 +594,7 @@ export async function getUpcomingCalendar(
           // `onlyTeamIds`: solo partidos donde juegue uno de esos equipos
           // (Bundesliga → los 4 grandes). `seniorOnly`: fuera juveniles y
           // femeninas (amistosos de selecciones → solo la absoluta).
-          .filter((f) => {
-            if (
-              entry.onlyTeamIds &&
-              !entry.onlyTeamIds.includes(f.teams.home.id) &&
-              !entry.onlyTeamIds.includes(f.teams.away.id)
-            ) {
-              return false;
-            }
-            if (
-              entry.seniorOnly &&
-              (isYouthOrWomenTeam(f.teams.home.name) ||
-                isYouthOrWomenTeam(f.teams.away.name))
-            ) {
-              return false;
-            }
-            return true;
-          })
+          .filter((f) => extraAdmite(entry, f))
           .map((f) => ({
             ...f,
             ev: null,

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import CompactMatchRow from "@/components/CompactMatchRow";
 import type { LiveGroup } from "@/lib/sports/live-now";
+import { hrefPartido } from "@/lib/sports/enlaces";
 
 /** Igual que el widget de portada: refresco cada 30 s, en pausa si la
  * pestaña no está a la vista (no gastar en quien no está mirando). */
@@ -91,7 +92,7 @@ export default function LiveList({ inicial }: { inicial: LiveGroup[] }) {
                 <CompactMatchRow
                   key={fx.fixture.id}
                   fx={fx}
-                  href={`/liga/${g.slug}/partido/${fx.fixture.id}`}
+                  href={hrefPartido(g.slug, fx.fixture.id)}
                 />
               ))}
             </div>

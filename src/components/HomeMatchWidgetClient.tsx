@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useDirecto } from "@/components/useDirecto";
 import type { CompetitionGroup, HomeWidgetData } from "@/lib/sports/widget-data";
 import CompactMatchRow from "@/components/CompactMatchRow";
+import { hrefPartido } from "@/lib/sports/enlaces";
 import { esDeFavoritos, useSoloFavoritos, type Seguidos } from "@/lib/solo-favoritos";
 
 // >45s (el TTL de getCompetitionFixturesWindow) para que la mayoría de polls
@@ -66,14 +67,16 @@ function CompetitionAccordion({ group }: { group: CompetitionGroup }) {
         <span className="mono" style={{ color: "var(--text-dim)", fontSize: "0.66rem" }}>
           {total} partido{total === 1 ? "" : "s"}
         </span>
-        <Link
-          href={base}
-          className="match__when"
-          style={{ color: "var(--accent)", textDecoration: "none" }}
-          onClick={(e) => e.stopPropagation()}
-        >
-          Ver todo →
-        </Link>
+        {hrefPartido(competition.slug, 0) && (
+          <Link
+            href={base}
+            className="match__when"
+            style={{ color: "var(--accent)", textDecoration: "none" }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            Ver todo →
+          </Link>
+        )}
       </summary>
       <div style={{ borderTop: "1px solid var(--line)", padding: "4px 12px 12px" }}>
         {live.length > 0 && (
@@ -81,7 +84,7 @@ function CompetitionAccordion({ group }: { group: CompetitionGroup }) {
             <GroupLabel>En juego</GroupLabel>
             <div className="hmrowlist">
               {live.map((fx) => (
-                <CompactMatchRow key={fx.fixture.id} fx={fx} href={`${base}/partido/${fx.fixture.id}`} />
+                <CompactMatchRow key={fx.fixture.id} fx={fx} href={hrefPartido(competition.slug, fx.fixture.id)} />
               ))}
             </div>
           </div>
@@ -91,7 +94,7 @@ function CompetitionAccordion({ group }: { group: CompetitionGroup }) {
             <GroupLabel>Finalizados hoy</GroupLabel>
             <div className="hmrowlist">
               {finishedToday.map((fx) => (
-                <CompactMatchRow key={fx.fixture.id} fx={fx} href={`${base}/partido/${fx.fixture.id}`} />
+                <CompactMatchRow key={fx.fixture.id} fx={fx} href={hrefPartido(competition.slug, fx.fixture.id)} />
               ))}
             </div>
           </div>
@@ -232,7 +235,7 @@ export default function HomeMatchWidgetClient({
                 <CompactMatchRow
                   key={fx.fixture.id}
                   fx={fx}
-                  href={`/liga/${competition.slug}/partido/${fx.fixture.id}`}
+                  href={hrefPartido(competition.slug, fx.fixture.id)}
                   badge={badgeFor(fx, competition.name)}
                 />
               ))}
@@ -247,7 +250,7 @@ export default function HomeMatchWidgetClient({
                 <CompactMatchRow
                   key={fx.fixture.id}
                   fx={fx}
-                  href={`/liga/${competition.slug}/partido/${fx.fixture.id}`}
+                  href={hrefPartido(competition.slug, fx.fixture.id)}
                   badge={badgeFor(fx, competition.name)}
                 />
               ))}
@@ -261,7 +264,7 @@ export default function HomeMatchWidgetClient({
                   <CompactMatchRow
                     key={fx.fixture.id}
                     fx={fx}
-                    href={`/liga/${competition.slug}/partido/${fx.fixture.id}`}
+                    href={hrefPartido(competition.slug, fx.fixture.id)}
                     badge={badgeFor(fx, competition.name)}
                   />
                 ))}

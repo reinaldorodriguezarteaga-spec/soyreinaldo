@@ -1,24 +1,32 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Fixture } from "@/lib/sports/api-football";
 
-const { cerca, vivos, porIds, operaciones, previas, fallos } = vi.hoisted(() => ({
-  cerca: vi.fn(), vivos: vi.fn(), porIds: vi.fn(),
+const { cerca, cercaExtra, vivos, porIds, operaciones, previas, fallos, upserts } = vi.hoisted(() => ({
+  cerca: vi.fn(), cercaExtra: vi.fn(), vivos: vi.fn(), porIds: vi.fn(),
   operaciones: [] as { tabla: string; accion: string; signal?: AbortSignal }[],
-  previas: [] as { fixture_id: number; firma: string; data: Fixture }[],
+  previas: [] as { fixture_id: number; firma: string; data: Fixture; league_id?: number }[],
+  upserts: [] as { fixture_id: number }[][],
   fallos: new Set<string>(),
 }));
 vi.mock("@/lib/sports/api-football", () => ({
-  competicionConPartidoCerca: cerca, getPartidosEnJuego: vivos, getPartidosPorIdsEnVivo: porIds,
+  competicionConPartidoCerca: cerca, ligaExtraConPartidoCerca: cercaExtra,
+  getPartidosEnJuego: vivos, getPartidosPorIdsEnVivo: porIds,
   isLive: (f: Fixture) => f.fixture.status.short === "1H",
   isFinal: (f: Fixture) => f.fixture.status.short === "FT",
 }));
-vi.mock("@/lib/sports/competitions", () => ({ COMPETITIONS: [{ leagueId: 140 }] }));
+vi.mock("@/lib/sports/competitions", () => ({
+  COMPETITIONS: [{ leagueId: 140 }],
+  // Bundesliga, solo el Bayern (157).
+  EXTRA_POR_LIGA: new Map([[78, { leagueId: 78, onlyTeamIds: [157] }]]),
+  extraAdmite: (e: { onlyTeamIds: number[] }, f: Fixture) =>
+    e.onlyTeamIds.includes(f.teams.home.id) || e.onlyTeamIds.includes(f.teams.away.id),
+}));
 vi.mock("@supabase/supabase-js", () => ({
   createClient: () => ({ from: (tabla: string) => {
     const operacion = { tabla, accion: "", signal: undefined as AbortSignal | undefined };
     const query = {
       select: () => { operacion.accion = "select"; return query; },
-      upsert: () => { operacion.accion = "upsert"; return query; },
+      upsert: (filas: { fixture_id: number }[]) => { operacion.accion = "upsert"; upserts.push(filas); return query; },
       delete: () => { operacion.accion = "delete"; return query; },
       lt: () => query,
       abortSignal: (signal: AbortSignal) => { operacion.signal = signal; return query; },
@@ -33,9 +41,10 @@ vi.mock("@supabase/supabase-js", () => ({
 }));
 import { GET } from "../route";
 
-const partido = (id: number, estado = "1H") => ({
+const partido = (id: number, estado = "1H", liga = 140, local = 529) => ({
   fixture: { id, status: { short: estado, elapsed: 10 } },
-  league: { id: 140 }, goals: { home: 1, away: 0 },
+  league: { id: liga }, goals: { home: 1, away: 0 },
+  teams: { home: { id: local, name: "Local" }, away: { id: 1, name: "Visitante" } },
 }) as Fixture;
 const peticion = () => new Request("http://localhost/api/cron/directo", { headers: { authorization: "Bearer secreto" } });
 
@@ -45,9 +54,10 @@ beforeEach(() => {
   vi.stubEnv("CRON_SECRET", "secreto");
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://ejemplo.supabase.co");
   vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "servicio");
-  operaciones.length = previas.length = 0;
+  operaciones.length = previas.length = upserts.length = 0;
   fallos.clear();
   cerca.mockReset().mockResolvedValue(true);
+  cercaExtra.mockReset().mockResolvedValue(false);
   vivos.mockReset().mockResolvedValue([partido(1)]);
   porIds.mockReset().mockResolvedValue([partido(2, "FT")]);
 });
@@ -81,5 +91,18 @@ describe("cron del directo", () => {
     previas.push({ fixture_id: 2, firma: "anterior", data: partido(2) });
     expect(await (await GET(peticion())).json()).toMatchObject({ parcial: false, escritos: 2, terminados: 1 });
     expect(porIds).toHaveBeenCalledExactlyOnceWith([2], expect.any(AbortSignal));
+  });
+  it("se despierta por el Bayern y guarda solo los partidos de los equipos que enseñamos", async () => {
+    cerca.mockResolvedValue(false);
+    cercaExtra.mockResolvedValue(true);
+    vivos.mockResolvedValue([partido(10, "1H", 78, 157), partido(11, "1H", 78, 160), partido(12, "1H", 39)]);
+    expect(await (await GET(peticion())).json()).toMatchObject({ activas: 1, enJuego: 1 });
+    expect(upserts.flat().filter((f) => "fixture_id" in f).map((f) => f.fixture_id)).toEqual([10]);
+  });
+  it("sigue despierto con un partido extra ya en juego aunque no esté en el calendario guardado", async () => {
+    cerca.mockResolvedValue(false);
+    previas.push({ fixture_id: 10, firma: "anterior", data: partido(10, "1H", 78, 157), league_id: 78 });
+    vivos.mockResolvedValue([partido(10, "1H", 78, 157)]);
+    expect(await (await GET(peticion())).json()).toMatchObject({ activas: 1, enJuego: 1 });
   });
 });

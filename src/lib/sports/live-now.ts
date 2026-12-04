@@ -1,6 +1,7 @@
 import { getCompetitionFixturesWindow, isLive } from "./api-football";
 import { COMPETITIONS, type Competition } from "./competitions";
 import { attachEvents, type WcFixture } from "./widget-data";
+import { gruposDirectoExtras } from "./directo-extras";
 
 /** Partidos en juego de una competición. */
 export type LiveGroup = {
@@ -35,5 +36,10 @@ export async function getLiveNow(
       }
     }),
   );
-  return grupos.filter((g): g is LiveGroup => g !== null);
+  // Ligas extra (Bundesliga de los 4 grandes…), de la tabla del directo:
+  // sin eventos (la fila compacta solo enseña marcador y minuto).
+  const extras = (await gruposDirectoExtras().catch(() => []))
+    .filter((g) => g.live.length > 0)
+    .map((g): LiveGroup => ({ slug: g.slug, name: g.name, fixtures: g.live.map((f) => ({ ...f, ev: null })) }));
+  return [...grupos.filter((g): g is LiveGroup => g !== null), ...extras];
 }

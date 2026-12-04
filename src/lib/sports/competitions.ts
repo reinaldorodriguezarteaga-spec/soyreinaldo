@@ -864,3 +864,31 @@ export const CALENDAR_EXTRA_LEAGUES: CalendarExtraLeague[] = [
   { leagueId: 10, season: 2026, name: "Amistoso · Selecciones", seniorOnly: true },
   // (la Nations League es Competition desde el 13-oct)
 ];
+
+/** Selección juvenil (U17/U20/U21…) o femenina — para `seniorOnly`. */
+export function esJuvenilOFemenino(nombre: string): boolean {
+  return /\bU-?\d{1,2}\b/i.test(nombre) || /\sW$/.test(nombre);
+}
+
+/** ¿Este partido de una liga extra entra en lo que enseñamos? Aplica
+ * `onlyTeamIds` (Bundesliga → los 4 grandes) y `seniorOnly`. */
+export function extraAdmite(
+  entry: CalendarExtraLeague,
+  f: { teams: { home: { id: number; name: string }; away: { id: number; name: string } } },
+): boolean {
+  const { home, away } = f.teams;
+  if (entry.onlyTeamIds && !entry.onlyTeamIds.includes(home.id) && !entry.onlyTeamIds.includes(away.id)) {
+    return false;
+  }
+  return !(entry.seniorOnly && (esJuvenilOFemenino(home.name) || esJuvenilOFemenino(away.name)));
+}
+
+/** Ligas extra SIN `Competition` propia, por id. Las que también son
+ * Competition (Coppa Italia, EFL Cup…) ya entran en el directo por su hub. */
+export const EXTRA_POR_LIGA = new Map(
+  CALENDAR_EXTRA_LEAGUES
+    .filter((e) => !COMPETITIONS.some((c) => c.leagueId === e.leagueId))
+    .map((e) => [e.leagueId, e]),
+);
+
+export { slugExtra } from "./enlaces";
