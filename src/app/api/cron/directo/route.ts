@@ -112,7 +112,10 @@ export async function GET(request: Request) {
     return NextResponse.json({ ok: true, activas: 0, parcial });
   }
 
-  const ligas = new Set(activas);
+  // Una vez hecha la llamada, las ligas extra entran siempre: no cuestan
+  // nada y así no se pierde un partido que ya empezó y que el calendario
+  // guardado (solo los PRÓXIMOS) ya no lista (4-dic: el Bayern, al desplegar).
+  const ligas = new Set([...activas, ...EXTRA_POR_LIGA.keys()]);
   const [enJuego, anteriores] = await Promise.all([
     getPartidosEnJuego(senal(6_000, 2_000)),
     db.from("partidos_directo").select("fixture_id, firma, data").abortSignal(senal(3_000)),

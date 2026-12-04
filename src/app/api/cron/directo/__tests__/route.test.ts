@@ -105,4 +105,8 @@ describe("cron del directo", () => {
     vivos.mockResolvedValue([partido(10, "1H", 78, 157)]);
     expect(await (await GET(peticion())).json()).toMatchObject({ activas: 1, enJuego: 1 });
   });
+  it("con la llamada hecha por otra liga, guarda también el partido extra en juego", async () => {
+    vivos.mockResolvedValue([partido(1), partido(10, "1H", 78, 157)]);
+    expect(await (await GET(peticion())).json()).toMatchObject({ enJuego: 2 });
+  });
 });
