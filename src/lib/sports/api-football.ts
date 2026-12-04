@@ -11,6 +11,7 @@ import { unstable_cache } from "next/cache";
 import {
   COMPETITIONS_BY_SLUG,
   WORLD_CUP_2026,
+  extraAdmite,
   type CalendarExtraLeague,
   type Competition,
   type KoStructureEntry,
@@ -774,6 +775,19 @@ async function calendarioGuardado(c: Competition, signal?: AbortSignal): Promise
 export async function competicionConPartidoCerca(c: Competition, signal?: AbortSignal): Promise<boolean> {
   const fx = await calendarioGuardado(c, signal);
   return fx.length === 0 || fx.some((f) => partidoCerca(f));
+}
+
+/** ¿Tiene esta liga extra (Bundesliga de los 4 grandes…) un partido que
+ * enseñamos en juego o cerca? Del calendario guardado, sin llamar. Sin
+ * calendario guardado responde que no: estas ligas no deben despertar el
+ * directo por sí solas a ciegas. */
+export async function ligaExtraConPartidoCerca(
+  entry: CalendarExtraLeague,
+  signal?: AbortSignal,
+): Promise<boolean> {
+  const fx =
+    (await readCache<Fixture[]>(upcomingExtraCacheKey(entry.leagueId), 7 * 86_400, signal).catch(() => null)) ?? [];
+  return fx.some((f) => extraAdmite(entry, f) && partidoCerca(f));
 }
 
 /**

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import {
   competicionConPartidoCerca,
+  ligaExtraConPartidoCerca,
   getPartidosEnJuego,
   getPartidosPorIdsEnVivo,
   isFinal,
@@ -10,7 +11,7 @@ import {
   type FixtureEvent,
 } from "@/lib/sports/api-football";
 import { tiempoDisponible } from "@/lib/sports/presupuesto-directo";
-import { COMPETITIONS } from "@/lib/sports/competitions";
+import { COMPETITIONS, EXTRA_POR_LIGA, extraAdmite } from "@/lib/sports/competitions";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -23,6 +24,10 @@ export const maxDuration = 15;
  * el calendario ya guardado, sin llamar), hace UNA llamada
  * `/fixtures?live=all` —todos los partidos en juego del mundo, con sus
  * eventos— y guarda en `partidos_directo` los de nuestras competiciones.
+ * También los de las ligas extra del calendario que enseñamos (4-dic-2026:
+ * el Bayern jugaba y no salía en En vivo ni en favoritos): Bundesliga y
+ * DFB Pokal solo de los 4 grandes, amistosos de selecciones absolutas. No
+ * cuestan llamadas: van en la misma `live=all`.
  * Solo escribe la fila si cambia algo visible (estado, minuto, goles,
  * eventos): cada escritura es un aviso de Realtime a los navegadores.
  *
@@ -67,11 +72,24 @@ export async function GET(request: Request) {
     AbortSignal.timeout(tiempoDisponible(limite, maximo, reserva));
 
   // Calendarios ya guardados, en paralelo y sin llamadas a API-Football.
-  const activas = (
-    await Promise.all(COMPETITIONS.map(async (c) =>
-      (await competicionConPartidoCerca(c, senal(3_000))) ? c : null,
-    ))
-  ).filter((c): c is (typeof COMPETITIONS)[number] => c !== null);
+  // Las ligas extra cuentan también si ya tienen un partido en juego en la
+  // tabla: su calendario guardado son los PRÓXIMOS y, tras el refresco, el
+  // que ha empezado ya no sale ahí.
+  const [activasComp, activasExtra, vivosGuardados] = await Promise.all([
+    Promise.all(COMPETITIONS.map(async (c) =>
+      (await competicionConPartidoCerca(c, senal(3_000))) ? c.leagueId : null,
+    )),
+    Promise.all([...EXTRA_POR_LIGA.values()].map(async (e) =>
+      (await ligaExtraConPartidoCerca(e, senal(3_000))) ? e.leagueId : null,
+    )),
+    db.from("partidos_directo").select("league_id, data").abortSignal(senal(3_000)),
+  ]);
+  const extraEnJuego = ((vivosGuardados.data ?? []) as { league_id: number; data: Partido }[])
+    .filter((p) => EXTRA_POR_LIGA.has(p.league_id) && isLive(p.data))
+    .map((p) => p.league_id);
+  const activas = [...new Set(
+    [...activasComp, ...activasExtra, ...extraEnJuego].filter((id): id is number => id !== null),
+  )];
 
   async function cerrar(conLatido: boolean) {
     const tareas = [];
@@ -94,7 +112,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ ok: true, activas: 0, parcial });
   }
 
-  const ligas = new Set(activas.map((c) => c.leagueId));
+  const ligas = new Set(activas);
   const [enJuego, anteriores] = await Promise.all([
     getPartidosEnJuego(senal(6_000, 2_000)),
     db.from("partidos_directo").select("fixture_id, firma, data").abortSignal(senal(3_000)),
@@ -105,7 +123,11 @@ export async function GET(request: Request) {
     return NextResponse.json({ ok: false, parcial: true, error: "No se pudo actualizar el directo" });
   }
 
-  const nuestros = enJuego.filter((f) => ligas.has(f.league.id));
+  const nuestros = enJuego.filter((f) => {
+    if (!ligas.has(f.league.id)) return false;
+    const extra = EXTRA_POR_LIGA.get(f.league.id);
+    return !extra || extraAdmite(extra, f);
+  });
   const previa = new Map(
     ((anteriores.data ?? []) as { fixture_id: number; firma: string; data: Partido }[])
       .map((p) => [p.fixture_id, p]),
