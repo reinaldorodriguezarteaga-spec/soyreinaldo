@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filtrarTexto, textoExactos } from "../chat";
+import { filtrarTexto, mencionaATodos } from "../chat";
 
 describe("chat de la quiniela", () => {
   it("limpia, tapa insultos graves y quita enlaces de fuera", () => {
@@ -12,9 +12,12 @@ describe("chat de la quiniela", () => {
     expect(filtrarTexto("qué penalti más tonto, joder")).toBe("qué penalti más tonto, joder");
   });
 
-  it("anuncia los exactos de un partido", () => {
-    expect(textoExactos("Barcelona", "Real Madrid", 1, 2, ["Ana"])).toBe("🎯 Exacto en Barcelona 1-2 Real Madrid: Ana. ¡Máquina!");
-    expect(textoExactos("Betis", "Celta", 0, 0, ["Ana", "Luis"])).toContain("Ana y Luis. ¡Máquinas!");
-    expect(textoExactos("A", "B", 2, 0, ["a", "b", "c", "d", "e"])).toContain("a, b, c y 2 más");
+  it("detecta @todos como palabra suelta", () => {
+    expect(mencionaATodos("@todos a votar")).toBe(true);
+    expect(mencionaATodos("ojo @Todos, que empieza")).toBe(true);
+    expect(mencionaATodos("vamos (@todos)")).toBe(true);
+    expect(mencionaATodos("@todosfuera")).toBe(false);
+    expect(mencionaATodos("correo@todos.com")).toBe(false);
+    expect(mencionaATodos("todos a votar")).toBe(false);
   });
 });

@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { notificarUsuario } from "@/lib/push/server";
 import { miembrosConNombre } from "@/lib/quiniela-liga/chat-sistema";
 import { clienteServicio } from "@/lib/quiniela-liga/jornada-datos";
-import { EMOJIS, REPORTES_PARA_OCULTAR, RITMO, filtrarTexto, type Emoji } from "@/lib/quiniela-liga/chat";
+import { EMOJIS, REPORTES_PARA_OCULTAR, RITMO, filtrarTexto, mencionaATodos, type Emoji } from "@/lib/quiniela-liga/chat";
 
 /**
  * Acciones del chat de la quiniela (migración 092). Todo lo escribe el
@@ -38,14 +38,16 @@ const MAX_MENCIONES = 10;
 /**
  * Envía un mensaje. `menciones`: ids de los miembros elegidos con «@» en el
  * buscador; solo valen los de la liga cuyo «@nombre» sigue en el texto. A
- * cada mencionado le llega un aviso al móvil (27-oct).
+ * cada mencionado le llega un aviso al móvil (27-oct). Los admins (de la
+ * liga o de la web) pueden escribir «@todos» para avisar a toda la liga (5-dic).
  */
 export async function enviarMensaje(leagueId: string, textoBruto: string, menciones: string[] = []): Promise<Resultado> {
   const user = await quienSoy();
   if (!user) return { ok: false, error: "Entra con tu cuenta para escribir." };
   const db = clienteServicio();
   if (!db) return { ok: false, error: "No se pudo enviar." };
-  if (!(await miembro(db, leagueId, user.id))) return { ok: false, error: "Solo pueden escribir los de esta liga." };
+  const rol = await miembro(db, leagueId, user.id);
+  if (!rol) return { ok: false, error: "Solo pueden escribir los de esta liga." };
   const texto = filtrarTexto(textoBruto ?? "");
   if (!texto) return { ok: false, error: "El mensaje está vacío." };
 
@@ -59,15 +61,19 @@ export async function enviarMensaje(leagueId: string, textoBruto: string, mencio
 
   const { data: perfil } = await db
     .from("profiles")
-    .select("display_name, username")
+    .select("display_name, username, is_admin")
     .eq("id", user.id)
-    .maybeSingle<{ display_name: string | null; username: string | null }>();
+    .maybeSingle<{ display_name: string | null; username: string | null; is_admin: boolean | null }>();
   const autor = perfil?.display_name || perfil?.username || "Anónimo";
 
+  // «@todos»: solo un admin de la liga o de la web; si no, se queda en texto.
+  const aTodos = (rol.role === "admin" || perfil?.is_admin === true) && mencionaATodos(texto);
   // Menciones: miembros de la liga, nunca uno mismo, y con su «@nombre» en el texto.
   const pedidas = [...new Set(menciones)].filter((id) => id !== user.id).slice(0, MAX_MENCIONES);
   let mencionados: string[] = [];
-  if (pedidas.length) {
+  if (aTodos) {
+    mencionados = (await miembrosConNombre(leagueId)).map((m) => m.id).filter((id) => id !== user.id);
+  } else if (pedidas.length) {
     const minus = texto.toLowerCase();
     mencionados = (await miembrosConNombre(leagueId, pedidas))
       .filter((m) => minus.includes(`@${m.nombre.toLowerCase()}`))
@@ -91,7 +97,7 @@ export async function enviarMensaje(leagueId: string, textoBruto: string, mencio
       Promise.all(
         mencionados.map((id) =>
           notificarUsuario(id, {
-            title: `💬 ${autor} te ha mencionado`,
+            title: aTodos ? `📣 ${autor} avisa a toda la liga` : `💬 ${autor} te ha mencionado`,
             body: texto.length > 120 ? `${texto.slice(0, 117)}…` : texto,
             url,
             tag: `chat-${leagueId}`,
