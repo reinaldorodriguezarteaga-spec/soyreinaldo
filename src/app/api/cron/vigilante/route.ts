@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { Resend } from "resend";
 import { COMPETITIONS } from "@/lib/sports/competitions";
+import { FILTRO_SIN_RESULTADO } from "@/lib/sports/partidos-sin-resultado";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -180,13 +181,13 @@ export async function GET(request: Request) {
     .from("lq_matches")
     .select("id, kickoff_at")
     .eq("finished", false)
-    .not("status", "in", "(PST,ABD,CANC)")
+    .not("status", "in", FILTRO_SIN_RESULTADO)
     .lt("kickoff_at", limite)
     .order("kickoff_at", { ascending: false })
     .limit(20)
     .returns<{ id: number; kickoff_at: string }[]>();
 
-  // Aplazados, suspendidos y cancelados ya no salen (filtro de arriba), así
+  // Aplazados, interrumpidos, cancelados y demás ya no salen (filtro de arriba), así
   // que basta UNO: el 12-oct el Levante–Sevilla se quedó sin marcador y la
   // jornada de la quiniela sin cerrar, y con el umbral de 3 nadie se enteró.
   if ((huerfanos?.length ?? 0) > 0) {
