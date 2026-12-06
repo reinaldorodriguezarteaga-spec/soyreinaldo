@@ -57,6 +57,8 @@ export default async function ChatQuinielaPage({ searchParams }: { searchParams:
       .from("lq_chat")
       .select("id, user_id, autor, tipo, texto, oculto, created_at, menciones")
       .eq("league_id", activa.id)
+      // Solo la gente: los avisos automáticos de antes (exactos, retos) ya no salen.
+      .eq("tipo", "usuario")
       .order("id", { ascending: false })
       .limit(INICIALES),
     supabase.from("lq_chat_silencios").select("silenciado").eq("user_id", user.id),

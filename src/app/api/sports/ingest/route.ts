@@ -5,7 +5,6 @@ import { refrescarWidgets } from "@/lib/push/apns";
 import { arrancarActividades, canalDelPartido, difundir } from "@/lib/push/actividad";
 import { TEAM_IDS } from "@/lib/sports/api-football";
 
-import { anunciarExactos } from "@/lib/quiniela-liga/chat-sistema";
 import { eventoPartido } from "@/lib/push/eventos-partido";
 
 /** Equipos cuyo partido enseña el widget del marcador de la app. */
@@ -205,8 +204,6 @@ export async function GET(request: Request) {
 
             // ¿Empieza o termina? Mismo público que los goles.
             const evento = prev ? eventoPartido(prev.status, st) : null;
-            // Al acabar, el chat de cada quiniela celebra los exactos (27-oct).
-            if (evento === "final") await anunciarExactos(fx.fixture.id);
             if (prev && evento) {
               const nLocal = prev.home?.name ?? "Local";
               const nVisitante = prev.away?.name ?? "Visitante";

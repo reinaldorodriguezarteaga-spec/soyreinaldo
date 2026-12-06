@@ -1,6 +1,6 @@
 /**
- * Chat de cada quiniela (27-oct, migración 092): reglas del texto y mensajes
- * automáticos del sistema. Lo que se escribe pasa siempre por el servidor.
+ * Chat de cada quiniela (27-oct, migración 092): reglas del texto y menciones
+ * (desde el 5-dic, sin mensajes automáticos: solo la gente de la liga). Lo que se escribe pasa siempre por el servidor.
  */
 
 export const MAX_TEXTO = 500;
@@ -40,11 +40,10 @@ export function filtrarTexto(bruto: string): string | null {
   return texto.length > 0 ? texto : null;
 }
 
-/** «🎯 Exacto en Barça 1-2 Madrid: Ana, Luis y 3 más». */
-export function textoExactos(local: string, visitante: string, gl: number, gv: number, nombres: string[]): string {
-  const lista =
-    nombres.length <= 3
-      ? nombres.join(nombres.length === 2 ? " y " : ", ")
-      : `${nombres.slice(0, 3).join(", ")} y ${nombres.length - 3} más`;
-  return `🎯 ${nombres.length === 1 ? "Exacto" : "Exactos"} en ${local} ${gl}-${gv} ${visitante}: ${lista}. ¡Máquina${nombres.length === 1 ? "" : "s"}!`;
+/** «@todos»: solo cuenta si lo escribe un admin (lo comprueba el servidor). */
+export const MENCION_TODOS = "todos";
+
+/** ¿El texto menciona a toda la liga con «@todos»? */
+export function mencionaATodos(texto: string): boolean {
+  return /(?:^|[^\p{L}\p{N}_])@todos(?![\p{L}\p{N}_])/iu.test(texto);
 }

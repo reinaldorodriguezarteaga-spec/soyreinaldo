@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { EMOJIS, MAX_TEXTO, type Emoji } from "@/lib/quiniela-liga/chat";
+import { EMOJIS, MAX_TEXTO, MENCION_TODOS, mencionaATodos, type Emoji } from "@/lib/quiniela-liga/chat";
 import { borrarMensaje, enviarMensaje, reaccionar, reportarMensaje, silenciar } from "./acciones";
 
 export type Mensaje = {
@@ -95,6 +95,11 @@ export default function ChatQuiniela({
           .filter((m) => normal(m.nombre).includes(normal(consulta)))
           .sort((a, b) => Number(!normal(a.nombre).startsWith(normal(consulta))) - Number(!normal(b.nombre).startsWith(normal(consulta))))
           .slice(0, 6);
+  // Los admins tienen «@todos» el primero de la lista.
+  const conTodos =
+    moderador && consulta != null && MENCION_TODOS.startsWith(normal(consulta))
+      ? [{ id: MENCION_TODOS, nombre: MENCION_TODOS }, ...sugerencias].slice(0, 6)
+      : sugerencias;
 
   /** ¿Se está escribiendo una mención? Lo que hay entre «@» y el cursor. */
   const mirarMencion = (valor: string, cursor: number) => {
@@ -108,7 +113,8 @@ export default function ChatQuiniela({
     const inicio = cursor - (consulta?.length ?? 0) - 1;
     const nuevo = `${texto.slice(0, inicio)}@${m.nombre} ${texto.slice(cursor)}`;
     setTexto(nuevo.slice(0, MAX_TEXTO));
-    setElegidas((prev) => new Map(prev).set(m.id, m.nombre));
+    // «@todos» no es una persona: lo resuelve el servidor.
+    if (m.id !== MENCION_TODOS) setElegidas((prev) => new Map(prev).set(m.id, m.nombre));
     setConsulta(null);
     requestAnimationFrame(() => {
       const pos = inicio + m.nombre.length + 2;
@@ -132,7 +138,7 @@ export default function ChatQuiniela({
     const canal = sb
       .channel(`chat-${leagueId}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "lq_chat", filter: `league_id=eq.${leagueId}` }, (p) => {
-        if (p.new && "id" in p.new) meter([p.new as Mensaje]);
+        if (p.new && "id" in p.new && (p.new as Mensaje).tipo === "usuario") meter([p.new as Mensaje]);
       })
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "lq_chat_reacciones", filter: `league_id=eq.${leagueId}` }, (p) => {
         const r = p.new as Reaccion;
@@ -154,6 +160,7 @@ export default function ChatQuiniela({
       .from("lq_chat")
       .select("id, user_id, autor, tipo, texto, oculto, created_at, menciones")
       .eq("league_id", leagueId)
+      .eq("tipo", "usuario")
       .gt("id", ultimo)
       .order("id")
       .limit(50);
@@ -211,18 +218,12 @@ export default function ChatQuiniela({
         }}
       >
         {visibles.length === 0 && (
-          <p className="chat__vacio">Aún no hay mensajes. ¡Rompe el hielo! Aquí también salen los exactos de cada partido y los retos.</p>
+          <p className="chat__vacio">Aún no hay mensajes. ¡Rompe el hielo!</p>
         )}
         {visibles.map((m) => {
-          if (m.tipo === "sistema") {
-            return (
-              <p key={m.id} className="chat__sistema">
-                {m.texto} <span>{hora(m.created_at)}</span>
-              </p>
-            );
-          }
           const mio = m.user_id === yo;
           const mencionados = (m.menciones ?? []).map((id) => nombrePorId.get(id)).filter((n): n is string => !!n);
+          if ((m.menciones ?? []).length > 0 && mencionaATodos(m.texto)) mencionados.push(MENCION_TODOS);
           const meMencionan = (m.menciones ?? []).includes(yo);
           const suyas = reacciones.filter((r) => r.mensaje_id === m.id);
           const cuenta = EMOJIS.map((e) => ({ e, n: suyas.filter((r) => r.emoji === e).length, mia: suyas.some((r) => r.emoji === e && r.user_id === yo) })).filter((x) => x.n > 0);
@@ -296,9 +297,9 @@ export default function ChatQuiniela({
         })}
       </div>
 
-      {sugerencias.length > 0 && (
+      {conTodos.length > 0 && (
         <ul className="chat__sugerencias" role="listbox" aria-label="Mencionar a">
-          {sugerencias.map((m) => (
+          {conTodos.map((m) => (
             <li key={m.id}>
               <button
                 type="button"
@@ -306,6 +307,7 @@ export default function ChatQuiniela({
                 onClick={() => elegir(m)}
               >
                 @{m.nombre}
+                {m.id === MENCION_TODOS && <span className="chat__todos"> · avisa a toda la liga</span>}
               </button>
             </li>
           ))}
@@ -327,9 +329,9 @@ export default function ChatQuiniela({
           }}
           onKeyDown={(e) => {
             // Con la lista de «@» abierta, Enter o Tab eligen al primero.
-            if (sugerencias.length > 0 && (e.key === "Enter" || e.key === "Tab")) {
+            if (conTodos.length > 0 && (e.key === "Enter" || e.key === "Tab")) {
               e.preventDefault();
-              elegir(sugerencias[0]);
+              elegir(conTodos[0]);
               return;
             }
             if (e.key === "Escape") setConsulta(null);
