@@ -52,8 +52,9 @@ export default function LienzoPrivacidadPage() {
                   acceso a ellos.
                 </li>
                 <li>
-                  <strong>Quitar el fondo con IA</strong> funciona dentro del dispositivo: el modelo
-                  viene incluido en la app y la foto nunca sale de tu iPhone o iPad.
+                  <strong>Quitar el fondo con IA</strong> usa el recorte de sujetos que trae iOS
+                  (iOS 17 o posterior) y se hace dentro del dispositivo: la foto nunca sale de tu
+                  iPhone o iPad.
                 </li>
                 <li>
                   Si borras la app, se borran con ella todos tus proyectos.
@@ -67,6 +68,10 @@ export default function LienzoPrivacidadPage() {
                 <li>
                   <strong>Fotos</strong>: para elegir las fotos que quieres usar y para guardar en tu
                   carrete las imágenes que descargas. Solo se lee lo que eliges tú.
+                </li>
+                <li>
+                  <strong>Cámara</strong>: solo si eliges hacer una foto para añadirla a tu diseño. La
+                  foto se queda en la app, como cualquier otra.
                 </li>
                 <li>
                   <strong>Compartir</strong>: cuando exportas una copia de un proyecto (.json), se
