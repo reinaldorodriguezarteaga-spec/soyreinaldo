@@ -7,7 +7,7 @@ export const metadata = {
     "Lienzo, el editor de diseños por capas para iPhone y iPad, no recoge ni envía ningún dato: tus fotos y proyectos se quedan en tu dispositivo.",
 };
 
-const lastUpdated = "6 de diciembre de 2026";
+const lastUpdated = "9 de diciembre de 2026";
 
 export default function LienzoPrivacidadPage() {
   const correo = <a href={`mailto:${CONTACTO_LEGAL}`}>{CONTACTO_LEGAL}</a>;
@@ -30,8 +30,8 @@ export default function LienzoPrivacidadPage() {
               <h2>1. Resumen</h2>
               <p>
                 <strong>Lienzo no recoge ningún dato.</strong> No tiene cuentas, ni anuncios, ni
-                analíticas, ni rastreadores, y no se conecta a ningún servidor: todo lo que
-                haces se queda en tu iPhone o iPad.
+                analíticas, ni rastreadores. Lo único que hace por internet es comprobar si hay una
+                versión nueva de la app, y todo lo que haces se queda en tu iPhone o iPad.
               </p>
             </section>
 
@@ -63,7 +63,19 @@ export default function LienzoPrivacidadPage() {
             </section>
 
             <section>
-              <h2>4. Permisos que pide la app</h2>
+              <h2>4. Actualizaciones</h2>
+              <p>
+                Cuando abres Lienzo, la app consulta en un servidor público (alojado en Vercel) si
+                hay una versión más nueva del editor y, si la hay, la descarga para usarla la próxima
+                vez que la abras. Esa consulta solo pide un archivo: no lleva tus fotos, tus diseños,
+                ningún identificador tuyo ni ningún otro dato de la app. Como cualquier servidor web,
+                el proveedor puede registrar de forma técnica y temporal la dirección IP desde la que
+                llega la petición; yo no uso esos registros para nada.
+              </p>
+            </section>
+
+            <section>
+              <h2>5. Permisos que pide la app</h2>
               <ul>
                 <li>
                   <strong>Fotos</strong>: para elegir las fotos que quieres usar y para guardar en tu
@@ -81,14 +93,14 @@ export default function LienzoPrivacidadPage() {
             </section>
 
             <section>
-              <h2>5. Menores</h2>
+              <h2>6. Menores</h2>
               <p>
                 Como la app no recoge datos de nadie, tampoco recoge datos de menores.
               </p>
             </section>
 
             <section>
-              <h2>6. Cambios y contacto</h2>
+              <h2>7. Cambios y contacto</h2>
               <p>
                 Si alguna vez la app empezara a tratar datos, actualizaré esta página antes de
                 publicar esa versión. Para cualquier duda: {correo}.
