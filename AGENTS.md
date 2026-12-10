@@ -71,6 +71,30 @@ scripts/db.mjs    ejecutar SQL
   en servidor.
 - Producto y commits, en **español**.
 
+## Crons en Hetzner (desde el 10-dic-2026)
+
+Para recortar la factura de Vercel, la mayoría de los crons ya NO corren en
+Vercel: los ejecuta una **copia privada de la web** en el VPS de Hetzner
+(`/opt/crons/web`, `next start` solo en `127.0.0.1:3100`, servicio
+`crons-web`), con temporizadores de systemd (`cron-<nombre>.timer`) que llaman
+a `/opt/crons/llamar.sh`. Si la copia local falla, `llamar.sh` cae a Vercel:
+ningún cron se pierde.
+
+- En el VPS: `directo` (15 s), `ingesta-marcadores`, `aviso-directo`,
+  `cache-deportes`, `refresco-post-partido`, `fechas-lq`, `goats`,
+  `dia-de-partido`, `rendimiento`, `racha-juegos`. Sus jobs de pg_cron siguen
+  existiendo pero **desactivados** (`cron.alter_job(id, active := false)`).
+- Siguen en pg_cron → Vercel: los que mandan correo (`boletin`,
+  `recordatorio-quiniela`, `resumen-jornada`, `vigilante`; la clave de Resend
+  no está en el VPS) y los de solo SQL.
+- ⚠️ **Al cambiar el código de esos crons (o lo que importan), tras el merge:
+  `scripts/desplegar-crons.sh`.** Si no, el VPS sigue con la versión vieja
+  (`cat /opt/crons/web/REVISION`).
+- Claves en `/opt/crons/web/.env.production.local` (solo las necesarias;
+  Stripe lleva un valor de relleno). Registros: `journalctl -u "cron-*"`.
+- Volver a Vercel un cron: `systemctl disable --now cron-<nombre>.timer` y
+  reactivar su job en pg_cron.
+
 ## Despliegue
 
 Rama → PR → merge a `main` cuando el dueño lo diga → **Vercel despliega solo**.
