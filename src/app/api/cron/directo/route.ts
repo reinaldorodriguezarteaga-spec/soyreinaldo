@@ -7,6 +7,7 @@ import {
   getPartidosPorIdsEnVivo,
   isFinal,
   isLive,
+  momentoDespertarDirecto,
   type Fixture,
   type FixtureEvent,
 } from "@/lib/sports/api-football";
@@ -14,6 +15,7 @@ import { tiempoDisponible } from "@/lib/sports/presupuesto-directo";
 import { avisosDeCambio, type AvisoDirecto } from "@/lib/push/avisos-directo";
 import { notificarEquipo } from "@/lib/push/server";
 import { COMPETITIONS, EXTRA_POR_LIGA, extraAdmite } from "@/lib/sports/competitions";
+import { despertar, dormir, durmiendo } from "@/lib/sports/sueno-directo";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -74,6 +76,13 @@ export async function GET(request: Request) {
   const senal = (maximo: number, reserva = 0) =>
     AbortSignal.timeout(tiempoDisponible(limite, maximo, reserva));
 
+  // Sin partidos cerca, la vuelta solo deja el latido (ver sueno-directo).
+  if (durmiendo()) {
+    const { error } = await db.from("directo_latido")
+      .upsert({ id: 1, latido: new Date().toISOString() }).abortSignal(senal(3_000));
+    return NextResponse.json({ ok: true, activas: 0, dormido: true, parcial: Boolean(error) });
+  }
+
   // Calendarios ya guardados, en paralelo y sin llamadas a API-Football.
   // Las ligas extra cuentan también si ya tienen un partido en juego en la
   // tabla: su calendario guardado son los PRÓXIMOS y, tras el refresco, el
@@ -111,10 +120,16 @@ export async function GET(request: Request) {
   }
 
   if (activas.length === 0) {
+    // Hasta el próximo partido no hace falta volver a mirar los calendarios.
+    if (tiempoDisponible(limite, 3_000) > 0) {
+      dormir(await momentoDespertarDirecto(COMPETITIONS, [...EXTRA_POR_LIGA.values()], senal(3_000))
+        .catch(() => 0));
+    }
     await cerrar(true);
     return NextResponse.json({ ok: true, activas: 0, parcial });
   }
 
+  despertar();
   // Una vez hecha la llamada, las ligas extra entran siempre: no cuestan
   // nada y así no se pierde un partido que ya empezó y que el calendario
   // guardado (solo los PRÓXIMOS) ya no lista (4-dic: el Bayern, al desplegar).

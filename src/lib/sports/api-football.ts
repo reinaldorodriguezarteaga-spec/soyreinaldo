@@ -791,6 +791,48 @@ export async function ligaExtraConPartidoCerca(
 }
 
 /**
+ * Cuándo entra en la ventana de «partido cerca» el primero de estos partidos
+ * (10-dic-2026, recorte de Vercel): `ahora` si alguno ya lo está,
+ * +Infinity si ninguno lo estará (todos jugados, o pasados sin jugarse).
+ * Con esto el cron del directo sabe hasta cuándo puede dormir sin mirar
+ * los calendarios en cada vuelta de 15 s.
+ */
+export function despertarDe(fx: Fixture[], ahora = Date.now()): number {
+  let primero = Infinity;
+  for (const f of fx) {
+    if (partidoCerca(f, ahora)) return ahora;
+    if (isFinal(f)) continue;
+    const entrada = Date.parse(f.fixture.date) - 30 * 60_000;
+    if (entrada > ahora && entrada < primero) primero = entrada;
+  }
+  return primero;
+}
+
+/** El primer momento en que alguna competición o liga extra tendrá un
+ * partido cerca, de los calendarios guardados y sin llamar. Una competición
+ * sin calendario guardado cuenta como «ya» (lo prudente, como
+ * `competicionConPartidoCerca`). */
+export async function momentoDespertarDirecto(
+  competiciones: Competition[],
+  extras: CalendarExtraLeague[],
+  signal?: AbortSignal,
+): Promise<number> {
+  const ahora = Date.now();
+  const momentos = await Promise.all([
+    ...competiciones.map(async (c) => {
+      const fx = await calendarioGuardado(c, signal);
+      return fx.length === 0 ? ahora : despertarDe(fx, ahora);
+    }),
+    ...extras.map(async (e) => {
+      const fx =
+        (await readCache<Fixture[]>(upcomingExtraCacheKey(e.leagueId), 7 * 86_400, signal).catch(() => null)) ?? [];
+      return despertarDe(fx.filter((f) => extraAdmite(e, f)), ahora);
+    }),
+  ]);
+  return Math.min(Infinity, ...momentos);
+}
+
+/**
  * ¿La edición configurada de esta competición ya terminó? (13-oct-2026: las
  * eliminatorias enseñaban la del Mundial 2026 como "actual".) Del
  * calendario guardado, sin llamar: todos los partidos cerrados y, en las

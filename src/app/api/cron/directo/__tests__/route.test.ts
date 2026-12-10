@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Fixture } from "@/lib/sports/api-football";
 
-const { cerca, cercaExtra, vivos, porIds, operaciones, previas, fallos, upserts, notificar } = vi.hoisted(() => ({
-  cerca: vi.fn(), cercaExtra: vi.fn(), vivos: vi.fn(), porIds: vi.fn(), notificar: vi.fn(),
+const { cerca, cercaExtra, vivos, porIds, operaciones, previas, fallos, upserts, notificar, despertarEn } = vi.hoisted(() => ({
+  cerca: vi.fn(), cercaExtra: vi.fn(), vivos: vi.fn(), porIds: vi.fn(), notificar: vi.fn(), despertarEn: vi.fn(),
   operaciones: [] as { tabla: string; accion: string; signal?: AbortSignal }[],
   previas: [] as { fixture_id: number; firma: string; data: Fixture; league_id?: number }[],
   upserts: [] as { fixture_id: number }[][],
@@ -10,7 +10,7 @@ const { cerca, cercaExtra, vivos, porIds, operaciones, previas, fallos, upserts,
 }));
 vi.mock("@/lib/sports/api-football", () => ({
   competicionConPartidoCerca: cerca, ligaExtraConPartidoCerca: cercaExtra,
-  getPartidosEnJuego: vivos, getPartidosPorIdsEnVivo: porIds,
+  getPartidosEnJuego: vivos, getPartidosPorIdsEnVivo: porIds, momentoDespertarDirecto: despertarEn,
   isLive: (f: Fixture) => f.fixture.status.short === "1H",
   isFinal: (f: Fixture) => f.fixture.status.short === "FT",
 }));
@@ -45,6 +45,7 @@ vi.mock("@supabase/supabase-js", () => ({
   } }),
 }));
 import { GET } from "../route";
+import { despertar } from "@/lib/sports/sueno-directo";
 
 const partido = (id: number, estado = "1H", liga = 140, local = 529) => ({
   fixture: { id, status: { short: estado, elapsed: 10 } },
@@ -66,6 +67,8 @@ beforeEach(() => {
   notificar.mockReset().mockResolvedValue(1);
   vivos.mockReset().mockResolvedValue([partido(1)]);
   porIds.mockReset().mockResolvedValue([partido(2, "FT")]);
+  despertarEn.mockReset().mockResolvedValue(Infinity);
+  despertar();
 });
 afterEach(() => { vi.useRealTimers(); vi.unstubAllEnvs(); });
 
@@ -123,5 +126,39 @@ describe("cron del directo", () => {
     vivos.mockResolvedValue([partido(1), partido(10, "1H", 78, 157)]);
     expect(await (await GET(peticion())).json()).toMatchObject({ avisos: 1 });
     expect(notificar).toHaveBeenCalledExactlyOnceWith([157, 1], expect.objectContaining({ tag: "gol-10" }), "gol");
+  });
+  it("sin partidos cerca se duerme: las vueltas siguientes solo dejan el latido", async () => {
+    cerca.mockResolvedValue(false);
+    despertarEn.mockResolvedValue(5 * 60_000); // primer partido: dentro de 5 min (menos 30)
+    await GET(peticion());
+    cerca.mockClear(); operaciones.length = 0;
+    vi.setSystemTime(60_000);
+    expect(await (await GET(peticion())).json()).toMatchObject({ dormido: true, activas: 0 });
+    expect(cerca).not.toHaveBeenCalled();
+    expect(operaciones.map((o) => o.tabla)).toEqual(["directo_latido"]);
+    // Llegada la hora del partido, vuelve a mirar los calendarios.
+    vi.setSystemTime(5 * 60_000);
+    cerca.mockResolvedValue(true);
+    expect(await (await GET(peticion())).json()).toMatchObject({ activas: 1, enJuego: 1 });
+  });
+  it("nunca duerme más de 10 min aunque no haya ningún partido a la vista", async () => {
+    cerca.mockResolvedValue(false);
+    await GET(peticion());
+    cerca.mockClear();
+    vi.setSystemTime(10 * 60_000 - 1);
+    await GET(peticion());
+    expect(cerca).not.toHaveBeenCalled();
+    vi.setSystemTime(10 * 60_000);
+    await GET(peticion());
+    expect(cerca).toHaveBeenCalled();
+  });
+  it("si no sabe cuándo es el próximo partido, no duerme", async () => {
+    cerca.mockResolvedValue(false);
+    despertarEn.mockRejectedValue(new Error("sin caché"));
+    await GET(peticion());
+    cerca.mockClear();
+    vi.setSystemTime(15_000);
+    await GET(peticion());
+    expect(cerca).toHaveBeenCalled();
   });
 });
