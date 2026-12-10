@@ -9,9 +9,9 @@ export const TITULAR = {
 };
 
 /**
- * Correo de contacto de las páginas legales. Es el Gmail porque
- * soyreinaldo.com no tiene registro MX: hola@soyreinaldo.com solo ENVÍA
- * (Resend) y lo que llegue ahí se pierde. Cuando haya reenvío (ImprovMX o
- * similar), cambiarlo aquí.
+ * Correo de contacto de toda la web (páginas legales, media kit, bajas…).
+ * Desde el 10-dic-2026 soyreinaldo.com RECIBE correo: Cloudflare Email
+ * Routing reenvía cualquier dirección del dominio al Gmail del dueño. Antes
+ * no había MX y aquí iba el Gmail personal.
  */
-export const CONTACTO_LEGAL = "reinaldorodriguezarteaga@gmail.com";
+export const CONTACTO_LEGAL = "hola@soyreinaldo.com";

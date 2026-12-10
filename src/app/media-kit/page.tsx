@@ -1,3 +1,4 @@
+import { CONTACTO_LEGAL } from "@/lib/legal";
 import Link from "next/link";
 import {
   FacebookLogo,
@@ -85,7 +86,7 @@ const PLATFORM_META = [
  */
 const PERIODO_IG = "13 oct – 11 nov 2026";
 
-const CORREO = "reinaldorodriguezarteaga@gmail.com";
+const CORREO = CONTACTO_LEGAL;
 
 const igStats: Metric[] = [
   { key: "views", label: "Reproducciones", value: "15,6M" },
