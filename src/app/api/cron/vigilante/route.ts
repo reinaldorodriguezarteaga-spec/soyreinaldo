@@ -30,6 +30,11 @@ const CACHE_MAX_MIN = 45;
 /** Un partido que acabó hace más de 4h y sigue sin marcador se perdió. */
 const PARTIDO_SIN_MARCADOR_H = 4;
 
+/** Crons que siguen en pg_cron → Vercel (los que mandan correo). */
+const CRONS_PG_CRON = ["recordatorio-quiniela", "resumen-jornada", "boletin"];
+/** El directo late cada 15 s desde el VPS; a los 10 min, el VPS se ha caído. */
+const LATIDO_VPS_MAX_MIN = 10;
+
 /** Margen sobre el ritmo uniforme (100% a las 24:00 UTC) antes de avisar. */
 const CUOTA_MARGEN_PUNTOS = 15;
 const CUOTA_ALERTA_PCT = 85;
@@ -234,29 +239,41 @@ export async function GET(request: Request) {
     if (temporadas) problemas.push(temporadas);
   }
 
-  // 3. ¿Están programados los crons?
+  // 3. ¿Están programados los crons que siguen en pg_cron? Desde el 10-dic la
+  //    mayoría corre en el VPS de Hetzner (ver AGENTS.md) y sus jobs de
+  //    pg_cron están desactivados A PROPÓSITO; aquí solo quedan los de correo.
   const { data: jobsRaw } = await supabase.rpc("cron_jobs_activos");
   const jobs = (jobsRaw ?? null) as { jobname: string }[] | null;
   if (jobs) {
-    const esperados = [
-      "ingesta-marcadores",
-      "cache-deportes",
-      "fechas-lq",
-      "recordatorio-quiniela",
-      "resumen-jornada",
-      "refresco-post-partido",
-      "directo",
-      "boletin",
-    ];
-    const faltan = esperados.filter(
+    const faltan = CRONS_PG_CRON.filter(
       (e) => !jobs.some((j) => j.jobname === e),
     );
     if (faltan.length > 0) {
       problemas.push(
-        `Estos crons ya no están programados o están desactivados: ${faltan.join(", ")}. ` +
-          `Se reponen aplicando supabase/migrations/038, 043, 055, 059, 061 y 063.`,
+        `Estos crons ya no están programados o están desactivados en pg_cron: ${faltan.join(", ")}. ` +
+          `Se reponen aplicando su migración (boletín, recordatorio y resumen de jornada).`,
       );
     }
+  }
+
+  // 3b. ¿Sigue vivo el VPS de Hetzner? El cron del directo deja el latido en
+  //     CADA vuelta (15 s), duerma o no: si se para, se han parado todos los
+  //     crons del VPS (ingesta, caché, directo…).
+  const { data: latido } = await supabase
+    .from("directo_latido")
+    .select("latido")
+    .eq("id", 1)
+    .maybeSingle<{ latido: string }>();
+  const latidoMin = latido
+    ? Math.round((Date.now() - Date.parse(latido.latido)) / 60000)
+    : null;
+  if (latidoMin === null || latidoMin > LATIDO_VPS_MAX_MIN) {
+    problemas.push(
+      `Los crons del VPS de Hetzner llevan ${latidoMin ?? "?"} min sin correr ` +
+        `(el directo debería latir cada 15 s). Revisa el servidor: ` +
+        `systemctl status crons-web y journalctl -u "cron-*". Plan B: reactivar ` +
+        `sus jobs en pg_cron (cron.alter_job(id, active := true)).`,
+    );
   }
 
   if (problemas.length === 0) {
