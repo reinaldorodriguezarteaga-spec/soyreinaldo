@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { competicionEs, type EstadisticaJugadorApi } from "@/lib/sports/api-football";
 import Eficacia from "./eficacia";
+import SelectorTotales from "./selector-totales";
 import { esAmistoso, nombreTemporada, sumar, type FechasEdicion, type Totales } from "@/lib/comparador/datos";
 
 /**
@@ -18,6 +19,7 @@ export default function TemporadaCompeticiones({
   temporadas,
   aparte = [],
   base,
+  ligaPagina,
 }: {
   filas: EstadisticaJugadorApi[];
   temporada: number;
@@ -26,6 +28,8 @@ export default function TemporadaCompeticiones({
   aparte?: { fila: EstadisticaJugadorApi; fechas: FechasEdicion }[];
   /** Ruta de la ficha, para los enlaces del selector. */
   base: string;
+  /** Id de liga de la página: su pestaña de totales sale elegida. */
+  ligaPagina?: number;
 }) {
   const oficiales = filas
     .filter((s) => !esAmistoso(s) && (s.games.appearences ?? 0) > 0)
@@ -123,13 +127,41 @@ export default function TemporadaCompeticiones({
         )}
       </div>
 
-      {oficiales.length > 0 && <DetalleTotales t={total} />}
+      {oficiales.length > 1 ? (
+        <SelectorTotales
+          inicial={pestanaInicial(oficiales, ligaPagina)}
+          paneles={[
+            ...oficiales.map((s, i) => ({
+              clave: String(i),
+              nombre: nombrePestana(s, oficiales),
+              contenido: <DetalleTotales t={sumar([s])} sub={`${competicionEs(s.league.name)} · ${s.team.name}`} />,
+            })),
+            { clave: "total", nombre: "Total", contenido: <DetalleTotales t={total} /> },
+          ]}
+        />
+      ) : (
+        oficiales.length > 0 && <DetalleTotales t={total} />
+      )}
     </>
   );
 }
 
-/** El resto de números de la temporada, sumando todas las competiciones. */
-function DetalleTotales({ t }: { t: Totales }) {
+/** La pestaña de la competición de la página; si no la ha jugado, el total. */
+function pestanaInicial(filas: EstadisticaJugadorApi[], liga: number | undefined): string {
+  const i = filas.findIndex((s) => s.league.id === liga);
+  return i < 0 ? "total" : String(i);
+}
+
+/** Nombre de la pestaña: la competición, y el equipo si hay dos filas de la
+ * misma (fichado a mitad de temporada). */
+function nombrePestana(s: EstadisticaJugadorApi, todas: EstadisticaJugadorApi[]): string {
+  const nombre = competicionEs(s.league.name);
+  const repetida = todas.filter((x) => competicionEs(x.league.name) === nombre).length > 1;
+  return repetida ? `${nombre} (${s.team.name})` : nombre;
+}
+
+/** El resto de números de la temporada: de una competición o de todas. */
+function DetalleTotales({ t, sub = "Todas las competiciones" }: { t: Totales; sub?: string }) {
   const lineas: { label: string; value: string | number | null }[] = [
     { label: "Titularidades", value: t.titular },
     { label: "Tiros", value: t.tiros != null ? (t.tirosPuerta != null ? `${t.tiros} (${t.tirosPuerta} a puerta)` : t.tiros) : null },
@@ -160,7 +192,7 @@ function DetalleTotales({ t }: { t: Totales }) {
           </span>
         )}
       </div>
-      <p style={{ margin: "4px 16px 0", color: "var(--text-dim)", fontSize: "0.8rem" }}>Todas las competiciones</p>
+      <p style={{ margin: "4px 16px 0", color: "var(--text-dim)", fontSize: "0.8rem" }}>{sub}</p>
       <div style={{ padding: "8px 0 0" }}>
         {lineas.map((l, i) => (
           <div
