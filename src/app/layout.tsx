@@ -22,6 +22,7 @@ import { hayPartidoEnJuego } from "@/lib/sports/directo";
 import DirectoReinaldo from "@/components/DirectoReinaldo";
 import { EnAppProvider } from "@/components/EnApp";
 import Actividad from "@/components/Actividad";
+import ChatBurbuja from "@/components/chat/ChatBurbuja";
 
 /**
  * Google AdSense (Auto Ads) — monetización del sitio. Todo queda apagado
@@ -217,6 +218,7 @@ export default async function RootLayout({
         {children}
         <Footer enApp={inApp} />
         <BarraInferior />
+        <ChatBurbuja conSesion={!!user} />
         </EnAppProvider>
         {anuncios && <CookieConsent />}
         {/* Vercel Web Analytics: visitas y páginas vistas sin cookies ni

@@ -9,7 +9,7 @@ export const metadata = {
     "Cómo trato tus datos personales en soyreinaldo.com y sus apps: qué recojo, para qué, con qué base legal, quién más los trata y tus derechos.",
 };
 
-const lastUpdated = "25 de noviembre de 2026";
+const lastUpdated = "12 de diciembre de 2026";
 
 const ext = { target: "_blank", rel: "noopener noreferrer" } as const;
 
@@ -61,6 +61,15 @@ export default function PrivacidadPage() {
                 <li>
                   <strong>Avisos</strong>: si activas las notificaciones, guardo el identificador
                   que tu navegador o tu móvil da para enviártelas.
+                </li>
+                <li>
+                  <strong>Chat «Pregúntale a Reinaldo»</strong>: lo que escribes en el chat
+                  se envía a un modelo de inteligencia artificial para generar la respuesta.
+                  Guardo el texto de las preguntas durante 90 días <strong>sin saber quién
+                  las hizo</strong>, para mejorar el chat y saber qué interesa. Para el límite
+                  diario de preguntas cuento cuántas haces, ligado a tu cuenta o a una huella
+                  cifrada de tu IP, y ese recuento se borra a los 7 días. No escribas datos
+                  personales en el chat.
                 </li>
                 <li>
                   <strong>Datos técnicos</strong>: dirección IP, tipo de navegador y páginas
@@ -127,8 +136,9 @@ export default function PrivacidadPage() {
                   </a>
                 </li>
                 <li>
-                  <strong>Vercel</strong>: alojamiento de la web y estadísticas de visitas sin
-                  cookies.{" "}
+                  <strong>Vercel</strong>: alojamiento de la web, estadísticas de visitas sin
+                  cookies y, a través de Vercel AI Gateway, el envío de las preguntas del chat
+                  al modelo de IA (Nemotron, de NVIDIA) que las responde.{" "}
                   <a href="https://vercel.com/legal/privacy-policy" {...ext}>
                     Política
                   </a>

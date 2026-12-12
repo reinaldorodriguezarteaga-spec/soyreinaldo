@@ -95,6 +95,20 @@ ningún cron se pierde.
 - Volver a Vercel un cron: `systemctl disable --now cron-<nombre>.timer` y
   reactivar su job en pg_cron.
 
+## Chat «Pregúntale a Reinaldo» (desde el 12-dic-2026)
+
+Burbuja en toda la web + `/pregunta`. Nemotron 3 Ultra por **Vercel AI Gateway**
+(`src/lib/chat/`, `src/app/api/chat/route.ts`, migración 122).
+
+- En Vercel autentica solo (OIDC). En local: `npx vercel env pull` a un archivo
+  aparte y copiar `VERCEL_OIDC_TOKEN` a `.env.development.local` (caduca en ~12 h).
+- Las herramientas **solo leen `sports_cache` y la BD**: nunca API-Football.
+- Límites en Postgres (`chat_reservar`): 3 preguntas/día sin sesión, 30 con
+  sesión, tope de **1 $/día** (`config.ts`). Gasto: `select * from chat_gasto`.
+  Lo que pregunta la gente (anónimo, 90 días): `chat_preguntas`.
+- Habla en primera persona como Reinaldo: opiniones SOLO de sus análisis
+  publicados (`buscar_articulos`); si no hay, lo dice.
+
 ## Despliegue
 
 Rama → PR → merge a `main` cuando el dueño lo diga → **Vercel despliega solo**.
