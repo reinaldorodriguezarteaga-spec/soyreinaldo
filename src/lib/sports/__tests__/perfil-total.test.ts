@@ -75,6 +75,12 @@ describe("competicionesDelPerfil", () => {
     expect(r[1].nombre).toBe(CHAMPIONS.name);
     expect(r[2].nombre).toBe("Liga 999");
   });
+
+  it("las competiciones que no son nuestras salen en español (el Mundial no era «World Cup»)", () => {
+    const mundial = { ...partido("2026-07-10T19:00:00Z", BARCA, 2, 0, 1, LALIGA.season), league: { id: 1, name: "World Cup", season: LALIGA.season } } as unknown as Fixture;
+    const r = competicionesDelPerfil([mundial], BARCA, LALIGA);
+    expect(r[1].nombre).toBe("Mundial");
+  });
 });
 
 describe("sumarPerfiles", () => {
