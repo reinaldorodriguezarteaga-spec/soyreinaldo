@@ -109,6 +109,15 @@ Burbuja en toda la web + `/pregunta`. Nemotron 3 Ultra por **Vercel AI Gateway**
 - Habla en primera persona como Reinaldo: opiniones SOLO de sus análisis
   publicados (`buscar_articulos`); si no hay, lo dice.
 
+## Borrador automático tras cada partido del Barça (desde el 12-dic-2026)
+
+`/api/cron/borrador-cronica` (pg_cron en Vercel cada 30 min, migraciones
+123-124): Nemotron redacta un BORRADOR en `/admin/analisis` y avisa por correo.
+**Nunca publica.** Goles, notas, números y tabla los monta el código
+(`src/lib/cronica-ia/componer.ts`); la IA solo pone la prosa, y
+`revisar.ts` marca arriba lo que no sale de los datos. Ensayo sin guardar:
+`?ensayo=<fixtureId>`. Registro y gasto: tabla `cronicas_ia`.
+
 ## Despliegue
 
 Rama → PR → merge a `main` cuando el dueño lo diga → **Vercel despliega solo**.
