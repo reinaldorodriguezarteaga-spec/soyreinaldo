@@ -65,7 +65,9 @@ export type Fixture = {
     status: { long: string; short: FixtureStatusShort; elapsed: number | null };
     venue: { name: string | null; city: string | null };
   };
-  league: { id: number; name: string; logo: string; round: string };
+  /** `season` viene siempre en la respuesta de la API (opcional aquí porque
+   * hay partidos fabricados a mano, p. ej. en los tests). */
+  league: { id: number; name: string; logo: string; round: string; season?: number };
   teams: {
     home: { id: number; name: string; logo: string; winner: boolean | null };
     away: { id: number; name: string; logo: string; winner: boolean | null };
