@@ -126,6 +126,11 @@ export async function POST(req: Request) {
     messages: await convertToModelMessages(mensajes),
     tools: crearHerramientas((n) => usadas.push(n)),
     stopWhen: isStepCount(MAX_PASOS),
+    // El último paso es para responder: sin herramientas. Si no, el modelo
+    // podía gastar los 5 pasos buscando y leyendo y el usuario no veía nada
+    // (pasó el 12-dic con «¿qué opinas de la defensa del Barça?»).
+    prepareStep: ({ stepNumber }) =>
+      stepNumber >= MAX_PASOS - 1 ? { toolChoice: "none", activeTools: [] } : {},
     maxOutputTokens: MAX_TOKENS_SALIDA,
     temperature: 0.4,
     abortSignal: req.signal,

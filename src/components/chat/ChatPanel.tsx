@@ -168,9 +168,18 @@ export default function ChatPanel({
           </div>
         )}
 
-        {messages.map((m) => {
+        {messages.map((m, i) => {
           const t = textoDe(m);
-          if (!t.trim()) return null;
+          if (!t.trim()) {
+            // Respuesta terminada sin texto: mejor decirlo que dejar el hueco.
+            const acabada = m.role === "assistant" && (i < messages.length - 1 || !ocupado);
+            if (!acabada) return null;
+            return (
+              <div key={m.id} className="chatr__msg">
+                No me ha salido la respuesta. Prueba a preguntármelo de otra forma.
+              </div>
+            );
+          }
           return (
             <div key={m.id} className={m.role === "user" ? "chatr__msg chatr__msg--yo" : "chatr__msg"}>
               {m.role === "user" ? t : <Texto texto={t} />}
