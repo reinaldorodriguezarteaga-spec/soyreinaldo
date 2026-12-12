@@ -1,4 +1,4 @@
-import { isFinal, type Fixture, type MinuteMap, type TeamSeasonStats } from "./api-football";
+import { competicionEs, isFinal, type Fixture, type MinuteMap, type TeamSeasonStats } from "./api-football";
 import { COMPETITIONS } from "./competitions";
 
 /**
@@ -36,7 +36,7 @@ export function competicionesDelPerfil(
     if (previo) previo.n += 1;
     else
       cuenta.set(f.league.id, {
-        c: { leagueId: f.league.id, season, nombre: nuestra?.name ?? f.league.name },
+        c: { leagueId: f.league.id, season, nombre: nuestra?.name ?? competicionEs(f.league.name) },
         n: 1,
       });
   }
