@@ -238,6 +238,7 @@ export default async function LigaJugadorPage({
               temporadas={temporadas}
               aparte={colocadas.aparte}
               base={`/liga/${competition.slug}/jugador/${pid}`}
+              ligaPagina={competition.leagueId}
             />
           ) : (
             p && <SeasonStats p={p} />
