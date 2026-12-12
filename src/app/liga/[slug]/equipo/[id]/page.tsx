@@ -28,6 +28,8 @@ import FavoriteStar from "@/components/FavoriteStar";
 import { StandingsTableView } from "@/components/competition/tab-views";
 import TeamStats from "./team-stats";
 import { perfilAlDia } from "@/lib/sports/perfil-al-dia";
+import { competicionesDelPerfil, sumarPerfiles } from "@/lib/sports/perfil-total";
+import PerfilSelector from "./perfil-selector";
 import TeamTabs from "./team-tabs";
 import TeamFixturesList from "./fixtures-list";
 import TeamOverview from "./team-overview";
@@ -65,10 +67,14 @@ export async function generateMetadata({
 
 export default async function LigaEquipoPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string; id: string }>;
+  /** `comp`: competición del "Perfil de la temporada" (id de liga o "total"). */
+  searchParams: Promise<{ comp?: string }>;
 }) {
   const { slug, id } = await params;
+  const { comp } = await searchParams;
   const competition: Competition | undefined = COMPETITIONS_BY_SLUG[slug];
   if (!competition) notFound();
 
@@ -196,7 +202,13 @@ export default async function LigaEquipoPage({
             />
           </Suspense>
           <Suspense fallback={null}>
-            <TeamSeason statsPromise={statsPromise} partidos={allFixtures} teamId={teamId} />
+            <TeamSeason
+              statsPromise={statsPromise}
+              partidos={allFixtures}
+              teamId={teamId}
+              competition={competition}
+              comp={comp}
+            />
           </Suspense>
 
           <Suspense fallback={<TeamFixturesList fixtures={allFixtures} slug={competition.slug} />}>
@@ -304,19 +316,81 @@ function SquadList({ competition, squad }: { competition: Competition; squad: Sq
 }
 
 
+/**
+ * Perfil de la temporada con selector de competición (13-dic). Por defecto,
+ * la de la página: la misma llamada de siempre. Las demás y el "Total" solo
+ * se piden al elegirlas, y comparten caché con la ficha de cada competición.
+ */
 async function TeamSeason({
   statsPromise,
   partidos,
   teamId,
+  competition,
+  comp,
 }: {
   statsPromise: Promise<TeamSeasonStats | null>;
   partidos: Fixture[];
   teamId: number;
+  competition: Competition;
+  comp: string | undefined;
 }) {
-  const stats = await statsPromise;
-  if (!stats) return null;
-  const alDia = perfilAlDia(stats, partidos, teamId);
-  return <TeamStats stats={alDia.stats} minutosHasta={alDia.minutosHasta} />;
+  const opciones = competicionesDelPerfil(partidos, teamId, competition);
+  const total = comp === "total" && opciones.length > 1;
+  const elegida = total ? null : opciones.find((o) => String(o.leagueId) === comp) ?? opciones[0];
+
+  const pedir = (o: (typeof opciones)[number]) =>
+    o.leagueId === competition.leagueId && o.season === competition.season
+      ? statsPromise
+      : getTeamStatistics(teamId, { league: o.leagueId, season: o.season }).catch(() => null);
+
+  const selector =
+    opciones.length > 1 ? (
+      <PerfilSelector
+        opciones={opciones.map((o) => ({ valor: String(o.leagueId), nombre: o.nombre }))}
+        activa={total ? "total" : String(elegida!.leagueId)}
+        porDefecto={String(competition.leagueId)}
+        ruta={`/liga/${competition.slug}/equipo/${teamId}`}
+      />
+    ) : null;
+
+  if (elegida) {
+    const stats = await pedir(elegida);
+    if (!stats) return null;
+    const alDia = perfilAlDia(stats, partidos, teamId);
+    return <TeamStats stats={alDia.stats} minutosHasta={alDia.minutosHasta} selector={selector} />;
+  }
+
+  const crudos = await Promise.all(opciones.map(pedir));
+  const conDatos = opciones
+    .map((o, i) => ({ o, s: crudos[i] }))
+    .filter((x): x is { o: (typeof opciones)[number]; s: TeamSeasonStats } => x.s != null);
+  if (conDatos.length === 0) return null;
+  const alDia = conDatos.map((x) => perfilAlDia(x.s, partidos, teamId));
+  const atrasados = alDia.some((a) => a.minutosHasta != null);
+  const stats = sumarPerfiles(
+    alDia.map((a) => a.stats),
+    partidos,
+    teamId,
+    conDatos.map((x) => x.o),
+  );
+  const minutosHasta = atrasados
+    ? conDatos.reduce((n, x) => n + (x.s.fixtures?.played?.total ?? 0), 0)
+    : null;
+  return (
+    <TeamStats
+      stats={stats}
+      minutosHasta={minutosHasta}
+      selector={selector}
+      aviso={
+        conDatos.length < opciones.length
+          ? `Sin datos ahora de: ${opciones
+              .filter((o) => !conDatos.some((x) => x.o === o))
+              .map((o) => o.nombre)
+              .join(", ")}.`
+          : undefined
+      }
+    />
+  );
 }
 
 async function TeamCoach({ coachPromise }: { coachPromise: Promise<Coach | null> }) {

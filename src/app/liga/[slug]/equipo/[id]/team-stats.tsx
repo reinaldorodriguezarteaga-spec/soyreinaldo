@@ -162,14 +162,33 @@ function FormDots({ form }: { form: string }) {
 export default function TeamStats({
   stats,
   minutosHasta = null,
+  selector = null,
+  aviso,
 }: {
   stats: TeamSeasonStats;
+  /** Pestañas de competición (solo si el equipo juega más de una). */
+  selector?: React.ReactNode;
+  /** Nota bajo el selector (p. ej. una competición sin datos en el Total). */
+  aviso?: string;
   /** Si los goles por minuto van por detrás del balance (la API aún no
    * sumó el último partido), hasta qué partido llegan. */
   minutosHasta?: number | null;
 }) {
   const played = stats.fixtures?.played?.total ?? 0;
-  if (played === 0) return null; // sin partidos en la competición: nada que enseñar
+  if (played === 0) {
+    // Sin partidos en esta competición. Con selector, se deja para poder
+    // cambiar a otra; sin él, nada que enseñar.
+    if (!selector) return null;
+    return (
+      <div className="panel" style={{ padding: "18px 20px" }}>
+        <div className="shead" style={{ marginBottom: 16 }}>
+          <h2>Perfil de la temporada</h2>
+        </div>
+        {selector}
+        <p style={{ color: "var(--text-dim)", fontSize: "0.9rem" }}>Todavía no hay partidos en esta competición.</p>
+      </div>
+    );
+  }
 
   const w = stats.fixtures.wins.total;
   const d = stats.fixtures.draws.total;
@@ -192,6 +211,12 @@ export default function TeamStats({
         <h2>Perfil de la temporada</h2>
         {stats.form && <FormDots form={stats.form} />}
       </div>
+      {selector}
+      {aviso && (
+        <p className="mono" style={{ fontSize: "0.62rem", color: "var(--text-dim)", margin: "-8px 0 12px" }}>
+          {aviso}
+        </p>
+      )}
 
       <div
         style={{
