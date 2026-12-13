@@ -15,6 +15,9 @@ export function numeroDelDia(ahora = new Date()): number {
   return Math.max(1, Math.floor((Date.UTC(y, m - 1, d) - INICIO) / 86_400_000) + 1);
 }
 
+/** Fecha (00:00 UTC) del reto número `dia`. */
+export const fechaDelReto = (dia: number): Date => new Date(INICIO + (dia - 1) * 86_400_000);
+
 /** Primer día (lunes) de la semana del reto `hoy`. El día 1 (22-oct-2026)
  * fue jueves. */
 export const lunesDeLaSemana = (hoy: number) => Math.max(1, hoy - ((hoy + 2) % 7));

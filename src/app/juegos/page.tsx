@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import Icono from "@/components/Icono";
 import RachaJuegos from "@/components/juegos/RachaJuegos";
+import InsigniasJuegos from "@/components/juegos/InsigniasJuegos";
 import SegmentosJuegos from "@/components/juegos/SegmentosJuegos";
 import ArribaAlEntrar from "@/components/juegos/ArribaAlEntrar";
 import HechoHoy from "@/components/juegos/HechoHoy";
@@ -158,6 +159,7 @@ export default function JuegosPage() {
           <SegmentosJuegos actual="/juegos" />
           <RetoDelDia />
           <RachaJuegos />
+          <InsigniasJuegos />
           <section className="lista-grupo">
             <h2 className="lista-grupo__h">Todos los juegos</h2>
             <ul className="lista">

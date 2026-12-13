@@ -6,7 +6,8 @@ import { useEffect, useRef, useState } from "react";
 import { momentoBueno } from "@/lib/app-nativa";
 import BotonCompartir from "@/components/BotonCompartir";
 import CompartirImagen from "@/components/CompartirImagen";
-import { guardarResultado } from "@/app/juegos/acciones";
+import { contarPartidaSinCuenta, guardarResultado } from "@/app/juegos/acciones";
+import type { Insignia } from "@/lib/juegos/insignias";
 import { NIVELES, NOMBRE_JUEGO, type JuegoRanking, type Nivel } from "@/lib/juegos/niveles";
 import { apuntarDia, rachaLocal } from "@/lib/juegos/racha";
 import { rutaDelJuego } from "@/lib/juegos/reto-del-dia";
@@ -41,6 +42,7 @@ export default function CierreJuego({
 }) {
   const [estado, setEstado] = useState<"guardando" | "nuevo" | "ya" | "sesion" | "nada" | "error">(dia ? "guardando" : "nada");
   const [racha, setRacha] = useState(0);
+  const [nuevas, setNuevas] = useState<Insignia[]>([]);
   const enviado = useRef(false);
 
   useEffect(() => {
@@ -52,6 +54,8 @@ export default function CierreJuego({
       .then((r) => {
         setEstado(r.ok ? (r.nuevo ? "nuevo" : "ya") : r.error === "sesion" ? "sesion" : "error");
         setRacha(r.ok ? Math.max(r.racha, 1) : local);
+        if (r.ok) setNuevas(r.insignias);
+        if (!r.ok && r.error === "sesion") contarSinCuenta(juego, dia);
         // App 1.4: reto del día nuevo y con puntos = buen momento para pedir
         // la valoración de la tienda (lib/app-nativa.ts decide si toca).
         if (r.ok && r.nuevo && puntos > 0) momentoBueno();
@@ -89,6 +93,11 @@ export default function CierreJuego({
           )}
         </p>
       )}
+      {nuevas.map((i) => (
+        <p key={i.clave} className="jc__insignia">
+          🏅 ¡Insignia nueva: <b>{i.nombre}</b>! <Link href="/juegos#insignias">Ver tus insignias →</Link>
+        </p>
+      ))}
       <p className="jc__ranking">
         {estado === "guardando" && "Apuntando en el ranking…"}
         {estado === "nuevo" && (
@@ -122,4 +131,19 @@ export default function CierreJuego({
       </div>
     </div>
   );
+}
+
+/** Partidas sin cuenta (13-dic): una vez por reto y navegador, aunque se
+ * recargue la página con la partida ya terminada. */
+const CONTADAS = "jg-contadas-v1";
+function contarSinCuenta(juego: JuegoRanking, dia: number) {
+  try {
+    const clave = `${juego}-${dia}`;
+    const hechas = (JSON.parse(localStorage.getItem(CONTADAS) ?? "[]") as string[]).filter((c) => Number(c.split("-").at(-1)) >= dia - 7);
+    if (hechas.includes(clave)) return;
+    localStorage.setItem(CONTADAS, JSON.stringify([...hechas, clave]));
+  } catch {
+    return; // Sin almacenamiento no se puede evitar contar dos veces: mejor no contar.
+  }
+  contarPartidaSinCuenta({ juego, dia }).catch(() => {});
 }
