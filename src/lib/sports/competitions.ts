@@ -498,7 +498,9 @@ export const US_OPEN_CUP: Competition = {
   anual: true,
 };
 
-/** Leagues Cup (MLS contra Liga MX): 2026 se jugó del 4-ago al 7-sep. */
+/** Leagues Cup (MLS contra Liga MX): 2026 se jugó del 4-ago al 7-sep. La
+ * 2027 (3-12 ago) ya sale como actual en el API, pero sin calendario: se
+ * sube cuando lo tenga (el vigilante avisa). */
 export const LEAGUES_CUP: Competition = {
   slug: "leagues-cup",
   leagueId: 772,

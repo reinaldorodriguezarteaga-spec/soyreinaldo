@@ -106,11 +106,28 @@ async function revisarTemporadas(): Promise<string | null> {
       signal: AbortSignal.timeout(10_000),
     });
     const j = (await r.json()) as {
-      response?: { seasons: { year: number; current: boolean }[] }[];
+      response?: {
+        seasons: {
+          year: number;
+          current: boolean;
+          start?: string;
+          coverage?: { fixtures?: { events?: boolean } };
+        }[];
+      }[];
     };
     const seasons = j.response?.[0]?.seasons ?? [];
+    const actual = seasons.find((x) => x.current);
     return {
-      actual: seasons.find((x) => x.current)?.year ?? null,
+      actual: actual?.year ?? null,
+      // El API marca la edición siguiente como «current» meses antes de
+      // publicar su calendario (Leagues Cup 2027, el 13-dic-2026). Subirla
+      // entonces dejaría la página vacía: mientras tanto se enseña la
+      // terminada con su aviso. Solo cuenta cuando ya tiene partidos o
+      // empieza en menos de un mes.
+      lista:
+        actual != null &&
+        (actual.coverage?.fixtures?.events === true ||
+          (actual.start != null && Date.parse(actual.start) - Date.now() < 30 * 86_400_000)),
       max: Math.max(0, ...seasons.map((x) => x.year)),
     };
   };
@@ -118,7 +135,7 @@ async function revisarTemporadas(): Promise<string | null> {
     const nuevas: string[] = [];
     for (const c of COMPETITIONS) {
       const t = await leer(c.leagueId);
-      if (t.actual != null && t.actual > c.season) {
+      if (t.actual != null && t.actual > c.season && t.lista) {
         nuevas.push(`${c.name} (tenemos ${c.season}, el API ya va por ${t.actual})`);
       }
     }
