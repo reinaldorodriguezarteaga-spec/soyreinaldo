@@ -3,6 +3,7 @@ import Link from "next/link";
 import { competicionEs, type EstadisticaJugadorApi } from "@/lib/sports/api-football";
 import Eficacia from "./eficacia";
 import SelectorTotales from "./selector-totales";
+import CompartirFoto from "@/components/CompartirFoto";
 import { esAmistoso, nombreTemporada, sumar, type FechasEdicion, type Totales } from "@/lib/comparador/datos";
 
 /**
@@ -20,6 +21,7 @@ export default function TemporadaCompeticiones({
   aparte = [],
   base,
   ligaPagina,
+  jugador,
 }: {
   filas: EstadisticaJugadorApi[];
   temporada: number;
@@ -30,7 +32,10 @@ export default function TemporadaCompeticiones({
   base: string;
   /** Id de liga de la página: su pestaña de totales sale elegida. */
   ligaPagina?: number;
+  /** Para «Compartir foto». */
+  jugador?: { nombre: string; foto?: string | null };
 }) {
+  const foto = { titulo: jugador?.nombre ?? "Jugador", logo: jugador?.foto, temporada: nombreTemporada(temporada) };
   const oficiales = filas
     .filter((s) => !esAmistoso(s) && (s.games.appearences ?? 0) > 0)
     .sort((a, b) => (b.games.appearences ?? 0) - (a.games.appearences ?? 0));
@@ -130,6 +135,7 @@ export default function TemporadaCompeticiones({
       {oficiales.length > 1 ? (
         <SelectorTotales
           inicial={pestanaInicial(oficiales, ligaPagina)}
+          foto={foto}
           paneles={[
             ...oficiales.map((s, i) => ({
               clave: String(i),
@@ -140,7 +146,17 @@ export default function TemporadaCompeticiones({
           ]}
         />
       ) : (
-        oficiales.length > 0 && <DetalleTotales t={total} />
+        oficiales.length > 0 && (
+          <CompartirFoto
+            titulo={foto.titulo}
+            subtitulo={`${nombrePestana(oficiales[0], oficiales)} · Temporada ${foto.temporada}`}
+            logo={foto.logo}
+            redondo
+            texto={`${foto.titulo} · ${nombrePestana(oficiales[0], oficiales)} · Temporada ${foto.temporada} — soyreinaldo.com`}
+          >
+            <DetalleTotales t={total} sub={competicionEs(oficiales[0].league.name)} />
+          </CompartirFoto>
+        )
       )}
     </>
   );

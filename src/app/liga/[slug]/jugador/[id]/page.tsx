@@ -239,6 +239,7 @@ export default async function LigaJugadorPage({
               aparte={colocadas.aparte}
               base={`/liga/${competition.slug}/jugador/${pid}`}
               ligaPagina={competition.leagueId}
+              jugador={p ? { nombre: p.name, foto: p.photo } : undefined}
             />
           ) : (
             p && <SeasonStats p={p} />

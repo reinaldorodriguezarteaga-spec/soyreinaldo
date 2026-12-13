@@ -23,7 +23,7 @@ export default function PerfilSelector({
 }) {
   const todas = [...opciones, { valor: "total", nombre: "Total" }];
   return (
-    <nav className="tabs tabs--scroll" aria-label="Competición" style={{ marginBottom: 16 }}>
+    <nav className="tabs tabs--scroll" aria-label="Competición" data-no-foto style={{ marginBottom: 16 }}>
       {todas.map((o) => (
         <Link
           key={o.valor}

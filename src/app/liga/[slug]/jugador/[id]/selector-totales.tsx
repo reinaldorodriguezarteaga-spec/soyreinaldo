@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import CompartirFoto from "@/components/CompartirFoto";
 
 /**
  * Selector de competición de los "Totales de la temporada" del jugador
@@ -11,14 +12,27 @@ import { useState } from "react";
 export default function SelectorTotales({
   paneles,
   inicial,
+  foto,
 }: {
   paneles: { clave: string; nombre: string; contenido: React.ReactNode }[];
   inicial: string;
+  /** Para «Compartir foto»: de quién es y de qué temporada. La foto es la
+   * pestaña que se está viendo. */
+  foto: { titulo: string; logo?: string | null; temporada: string };
 }) {
   const [activa, setActiva] = useState(inicial);
+  const panel = paneles.find((p) => p.clave === activa) ?? paneles[0];
+  const queComp = panel.clave === "total" ? "Todas las competiciones" : panel.nombre;
+  const sub = `${queComp} · Temporada ${foto.temporada}`;
   return (
-    <div>
-      <div className="tabs tabs--scroll" role="tablist" aria-label="Competición" style={{ marginBottom: 12 }}>
+    <CompartirFoto
+      titulo={foto.titulo}
+      subtitulo={sub}
+      logo={foto.logo}
+      redondo
+      texto={`${foto.titulo} · ${sub} — soyreinaldo.com`}
+    >
+      <div className="tabs tabs--scroll" role="tablist" aria-label="Competición" data-no-foto style={{ marginBottom: 12 }}>
         {paneles.map((p) => (
           <button
             key={p.clave}
@@ -37,6 +51,6 @@ export default function SelectorTotales({
           {p.contenido}
         </div>
       ))}
-    </div>
+    </CompartirFoto>
   );
 }
