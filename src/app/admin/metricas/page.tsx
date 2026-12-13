@@ -1,5 +1,6 @@
 import Icono from "@/components/Icono";
 import { Swords, Vote, Star, Bell } from "lucide-react";
+import { fechaDelReto, numeroDelDia } from "@/lib/juegos/diario";
 import Link from "next/link";
 import { exigirSeccion } from "@/lib/permisos";
 import { clienteServicio } from "@/lib/quiniela-liga/jornada-datos";
@@ -35,8 +36,27 @@ const corto = (dia: string) =>
 export default async function AdminMetricasPage() {
   await exigirSeccion("admin");
   const db = clienteServicio();
-  const { data } = db ? await db.rpc("admin_metricas") : { data: null };
+  const hoy = numeroDelDia();
+  const desde = hoy - 29;
+  const [{ data }, { data: anonimas }, { data: conCuenta }] = db
+    ? await Promise.all([
+        db.rpc("admin_metricas"),
+        db.from("juego_partidas_anonimas").select("dia, partidas").gte("dia", desde),
+        db.from("juego_resultados").select("dia").gte("dia", desde),
+      ])
+    : [{ data: null }, { data: null }, { data: null }];
   const m = data as Metricas | null;
+  // Retos del día terminados (13-dic): con cuenta salen de juego_resultados;
+  // sin cuenta, del contador anónimo (migración 125, cuenta desde ese día).
+  const retos = Array.from({ length: hoy - desde + 1 }, (_, k) => {
+    const dia = desde + k;
+    return {
+      etiqueta: corto(fechaDelReto(dia).toISOString()),
+      sin: ((anonimas ?? []) as { dia: number; partidas: number }[]).filter((a) => a.dia === dia).reduce((t, a) => t + a.partidas, 0),
+      con: ((conCuenta ?? []) as { dia: number }[]).filter((r) => r.dia === dia).length,
+    };
+  });
+  const ultimos7 = retos.slice(-7);
   if (!m) {
     return <main className="page"><div className="wrap" style={{ padding: 40 }}>No se pudieron cargar las métricas.</div></main>;
   }
@@ -68,6 +88,20 @@ export default async function AdminMetricasPage() {
           />
         </div>
 
+        <div className="met-tiles">
+          <Tile valor={ultimos7.reduce((t, r) => t + r.sin, 0)} etiqueta="Retos sin cuenta" nota="juegos, últimos 7 días" />
+          <Tile valor={ultimos7.reduce((t, r) => t + r.con, 0)} etiqueta="Retos con cuenta" nota="juegos, últimos 7 días" />
+        </div>
+        <Barras
+          titulo="Retos del día sin cuenta (se cuentan desde el 13-dic-2026)"
+          puntos={retos.map((r) => ({ etiqueta: r.etiqueta, n: r.sin }))}
+          unidad="retos"
+        />
+        <Barras
+          titulo="Retos del día con cuenta"
+          puntos={retos.map((r) => ({ etiqueta: r.etiqueta, n: r.con }))}
+          unidad="retos"
+        />
         <Barras
           titulo="Altas por día (30 días)"
           puntos={m.altas.map((a) => ({ etiqueta: corto(a.dia), n: a.n }))}

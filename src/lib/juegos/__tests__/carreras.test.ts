@@ -30,5 +30,6 @@ describe("carreras", () => {
       expect(new Set([...t.filas, ...t.columnas]).size).toBe(6);
       for (const f of t.filas) for (const c of t.columnas) expect(jugaronEnAmbos(f, c).length).toBeGreaterThan(0);
     }
-  });
+    // 365 tableros tardan ~10 s: el límite por defecto (5 s) lo hacía fallar.
+  }, 30_000);
 });
