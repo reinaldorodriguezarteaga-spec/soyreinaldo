@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Script from "next/script";
-import { Saira_Condensed, Archivo } from "next/font/google";
+import localFont from "next/font/local";
 import Header, { type FavoriteNavItem } from "@/components/Header";
 import BarraInferior from "@/components/BarraInferior";
 import Footer from "@/components/Footer";
@@ -34,18 +34,28 @@ import ChatBurbuja from "@/components/chat/ChatBurbuja";
  */
 const ADSENSE_CLIENT_ID = process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID;
 
-const saira = Saira_Condensed({
+// Fuentes dentro del proyecto (13-dic): con next/font/google, Vercel las
+// descargaba en cada compilación y dos despliegues a producción seguidos
+// fallaron porque no llegó a bajarlas ("Can't resolve
+// '@vercel/turbopack-next/internal/font/google/font'"). Son los mismos
+// archivos de Google Fonts (subset latin, licencia OFL), ahora en
+// src/app/fonts. Archivo es variable: un solo archivo para todos los pesos.
+const saira = localFont({
   variable: "--font-saira",
-  weight: ["700", "800", "900"],
-  subsets: ["latin"],
+  src: [
+    { path: "./fonts/saira-condensed-700.woff2", weight: "700", style: "normal" },
+    { path: "./fonts/saira-condensed-800.woff2", weight: "800", style: "normal" },
+    { path: "./fonts/saira-condensed-900.woff2", weight: "900", style: "normal" },
+  ],
   display: "swap",
+  fallback: ["Arial Narrow", "sans-serif"],
 });
 
-const archivo = Archivo({
+const archivo = localFont({
   variable: "--font-archivo",
-  weight: ["400", "500", "600", "700", "900"],
-  subsets: ["latin"],
+  src: [{ path: "./fonts/archivo-latin.woff2", weight: "100 900", style: "normal" }],
   display: "swap",
+  fallback: ["system-ui", "sans-serif"],
 });
 
 export const metadata: Metadata = {

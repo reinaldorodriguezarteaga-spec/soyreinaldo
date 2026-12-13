@@ -30,6 +30,8 @@ import TeamStats from "./team-stats";
 import { perfilAlDia } from "@/lib/sports/perfil-al-dia";
 import { competicionesDelPerfil, sumarPerfiles } from "@/lib/sports/perfil-total";
 import PerfilSelector from "./perfil-selector";
+import CompartirFoto from "@/components/CompartirFoto";
+import { nombreTemporada } from "@/lib/comparador/datos";
 import TeamTabs from "./team-tabs";
 import TeamFixturesList from "./fixtures-list";
 import TeamOverview from "./team-overview";
@@ -208,6 +210,7 @@ export default async function LigaEquipoPage({
               teamId={teamId}
               competition={competition}
               comp={comp}
+              team={team}
             />
           </Suspense>
 
@@ -327,12 +330,14 @@ async function TeamSeason({
   teamId,
   competition,
   comp,
+  team,
 }: {
   statsPromise: Promise<TeamSeasonStats | null>;
   partidos: Fixture[];
   teamId: number;
   competition: Competition;
   comp: string | undefined;
+  team: { name: string; logo: string } | null;
 }) {
   const opciones = competicionesDelPerfil(partidos, teamId, competition);
   const total = comp === "total" && opciones.length > 1;
@@ -353,11 +358,33 @@ async function TeamSeason({
       />
     ) : null;
 
+  // «Compartir foto» (13-dic): la foto es la pestaña que se está viendo.
+  const temporada = competition.anual ? String(competition.season) : nombreTemporada(competition.season);
+  const conFoto = (contenido: React.ReactNode, queComp: string) => {
+    const nombre = team?.name ?? "Equipo";
+    const sub = `${queComp} · Temporada ${temporada}`;
+    return (
+      <CompartirFoto
+        titulo={nombre}
+        subtitulo={sub}
+        logo={team?.logo}
+        texto={`${nombre} · ${sub} — soyreinaldo.com`}
+      >
+        {contenido}
+      </CompartirFoto>
+    );
+  };
+
   if (elegida) {
     const stats = await pedir(elegida);
     if (!stats) return null;
     const alDia = perfilAlDia(stats, partidos, teamId);
-    return <TeamStats stats={alDia.stats} minutosHasta={alDia.minutosHasta} selector={selector} />;
+    if ((alDia.stats.fixtures?.played?.total ?? 0) === 0)
+      return <TeamStats stats={alDia.stats} minutosHasta={alDia.minutosHasta} selector={selector} />;
+    return conFoto(
+      <TeamStats stats={alDia.stats} minutosHasta={alDia.minutosHasta} selector={selector} />,
+      elegida.nombre,
+    );
   }
 
   const crudos = await Promise.all(opciones.map(pedir));
@@ -376,7 +403,7 @@ async function TeamSeason({
   const minutosHasta = atrasados
     ? conDatos.reduce((n, x) => n + (x.s.fixtures?.played?.total ?? 0), 0)
     : null;
-  return (
+  return conFoto(
     <TeamStats
       stats={stats}
       minutosHasta={minutosHasta}
@@ -389,7 +416,8 @@ async function TeamSeason({
               .join(", ")}.`
           : undefined
       }
-    />
+    />,
+    "Todas las competiciones",
   );
 }
 
