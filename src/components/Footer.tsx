@@ -1,3 +1,4 @@
+import { Play } from "lucide-react";
 import Link from "next/link";
 import ReportarFallo from "@/components/ReportarFallo";
 import {
@@ -63,16 +64,9 @@ export default function Footer({ enApp = false }: { enApp?: boolean }) {
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/app-store-es.svg" alt="Descárgalo en el App Store" width={120} height={40} />
             </a>
-            <a className="foot__store" href={GOOGLE_PLAY_URL} target="_blank" rel="noopener noreferrer">
-              {/* Insignia oficial de Google Play, servida por Google. */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="https://play.google.com/intl/en_us/badges/static/images/badges/es_badge_web_generic.png"
-                alt="Disponible en Google Play"
-                width={155}
-                height={60}
-                className="foot__store--play"
-              />
+            <a className="foot__store foot__store--play" href={GOOGLE_PLAY_URL} target="_blank" rel="noopener noreferrer">
+              <Play size={22} fill="currentColor" aria-hidden />
+              <span>Disponible en <strong>Google Play</strong></span>
             </a>
           </div>
         )}

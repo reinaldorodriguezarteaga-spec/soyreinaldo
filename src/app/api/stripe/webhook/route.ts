@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import type Stripe from "stripe";
 import { createClient } from "@supabase/supabase-js";
 import { stripe } from "@/lib/stripe/server";
-import { tipoDeCompra } from "@/lib/stripe/compra";
+import { pagoReembolsado, tipoDeCompra } from "@/lib/stripe/compra";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -16,6 +16,7 @@ export const dynamic = "force-dynamic";
  * cierre la pestaña.
  *
  * Eventos manejados:
+ *   - charge.refunded → marca las asesorías reembolsadas por completo.
  *   - checkout.session.completed → registra donación o asesoría según
  *     `metadata.type`.
  *
@@ -51,6 +52,19 @@ export async function POST(request: Request) {
       err instanceof Error ? err.message : err,
     );
     return NextResponse.json({ error: "Invalid signature" }, { status: 400 });
+  }
+
+  if (event.type === "charge.refunded") {
+    const pago = pagoReembolsado(event.data.object);
+    if (pago) {
+      const { error } = await createClient(supabaseUrl, serviceRoleKey)
+        .from("consultations")
+        .update({ refunded_at: new Date(event.created * 1000).toISOString(), status: "reembolsada" })
+        .eq("stripe_payment_intent_id", pago)
+        .is("refunded_at", null);
+      if (error) return NextResponse.json({ error: "No se pudo registrar el reembolso" }, { status: 500 });
+    }
+    return NextResponse.json({ received: true });
   }
 
   if (event.type !== "checkout.session.completed") {
@@ -93,7 +107,8 @@ export async function POST(request: Request) {
           email: session.customer_details?.email ?? null,
           completed_at: new Date().toISOString(),
         },
-        { onConflict: "stripe_checkout_session_id" },
+        // Un reenvío del pago no debe deshacer un reembolso posterior.
+        { onConflict: "stripe_checkout_session_id", ignoreDuplicates: true },
       );
       if (error) throw error;
     } else {

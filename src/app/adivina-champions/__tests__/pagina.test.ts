@@ -3,6 +3,7 @@ import { renderToReadableStream } from "react-dom/server";
 import Pagina from "../page";
 
 const { leer, ranking } = vi.hoisted(() => ({ leer: vi.fn(), ranking: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("@/lib/quiniela-liga/baremo", () => ({ getBaremoPublico: async () => ({ exacto: 5, acierto: 2 }) }));
 vi.mock("../../adivina/match-card", () => ({ default: () => "FORMULARIO" }));
 vi.mock("@/lib/supabase/server", () => ({
@@ -26,7 +27,7 @@ it("no inventa la jornada 1 si el calendario falla", async () => {
   const contenido = await html();
   expect(contenido).toContain("No se pudo cargar el calendario");
   expect(contenido).not.toContain("Jornada 1");
-  expect(contenido).toContain("Reintentar");
+  expect(contenido).toMatch(/<button[^>]*>Reintentar<\/button>/);
 });
 
 it("mantiene los partidos en consulta sin abrir campos si faltan los datos propios", async () => {

@@ -3,7 +3,8 @@ import { describe, expect, it, vi } from "vitest";
 import { estadoAgenda, firmaValida, reservaCal } from "../reserva";
 import { POST } from "@/app/api/cal/webhook/route";
 
-const rpc = vi.hoisted(() => vi.fn());
+const { rpc, avisar } = vi.hoisted(() => ({ rpc: vi.fn(), avisar: vi.fn() }));
+vi.mock("@/lib/aviso-admin", () => ({ avisarAdmin: avisar }));
 vi.mock("@/lib/quiniela-liga/jornada-datos", () => ({ clienteServicio: () => ({ rpc }) }));
 
 const payload = { uid: "cita1", metadata: { session_id: "cs_test_123" }, startTime: "2026-12-20T14:00:00+01:00" };
@@ -33,12 +34,18 @@ describe("Reservas de asesoría", () => {
   });
 
   it("tras validar el pago, espera a Stripe solo con webhook y bloquea la cita ocupada", () => {
-    const ocupada = { booked_at: "2026-12-15", scheduled_at: payload.startTime };
+    const ocupada = { refunded_at: null, booked_at: "2026-12-15", scheduled_at: payload.startTime };
     expect(estadoAgenda(false, ocupada)).toBe("calendario");
     expect(estadoAgenda(false)).toBe("calendario");
     expect(estadoAgenda(true, null)).toBe("pendiente");
     expect(estadoAgenda(true, ocupada)).toBe("reservada");
-    expect(estadoAgenda(true, { booked_at: null, scheduled_at: null })).toBe("calendario");
+    expect(estadoAgenda(true, { refunded_at: null, booked_at: null, scheduled_at: null })).toBe("calendario");
+  });
+
+  it.each([true, false])("el reembolso prevalece incluso con una cita anterior (Cal conectado: %s)", configurada => {
+    expect(estadoAgenda(configurada, {
+      refunded_at: "2026-12-16", booked_at: "2026-12-15", scheduled_at: payload.startTime,
+    })).toBe("reembolsada");
   });
 
   it("la ruta comprueba el secreto y la firma antes de escribir", async () => {
@@ -53,11 +60,27 @@ describe("Reservas de asesoría", () => {
       expect((await enviar("0".repeat(64))).status).toBe(401);
       expect((await enviar(createHmac("sha256", "clave").update("{}").digest("hex"), "{}")).status).toBe(200);
       expect(rpc).not.toHaveBeenCalled();
-      rpc.mockResolvedValueOnce({ error: null });
+      rpc.mockResolvedValueOnce({ data: "vinculada", error: null });
       expect((await enviar(firma)).status).toBe(200);
       expect(rpc).toHaveBeenCalledWith("registrar_reserva_cal", {
         p_uid: "cita1", p_sesion: "cs_test_123", p_inicio: "2026-12-20T13:00:00.000Z",
       });
+      for (const data of ["repetida", "cancelada"]) {
+        rpc.mockResolvedValueOnce({ data });
+        expect((await enviar(firma)).status).toBe(200);
+      }
+      expect(avisar).not.toHaveBeenCalled();
+      for (const data of ["otra_reserva", "sin_compra"]) {
+        rpc.mockResolvedValueOnce({ data });
+        avisar.mockResolvedValueOnce(true);
+        expect((await enviar(firma)).status).toBe(200);
+        expect(avisar).toHaveBeenLastCalledWith("Revisar reserva de Cal.com", { text: expect.stringContaining(payload.uid) });
+      }
+      expect(avisar).toHaveBeenCalledTimes(2);
+      rpc.mockRejectedValueOnce(new Error("Sin conexión"));
+      expect((await enviar(firma)).status).toBe(503);
+      rpc.mockResolvedValueOnce({ error: new Error() });
+      expect((await enviar(firma)).status).toBe(503);
     } finally {
       vi.unstubAllEnvs();
     }

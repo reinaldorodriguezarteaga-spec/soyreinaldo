@@ -453,13 +453,13 @@ export default async function MediaKitPage() {
   const stats = await getSocialStats();
   const platforms = PLATFORM_META.map((p) => ({
     ...p,
-    metric: stats[p.key],
+    metric: stats?.[p.key],
   }));
-  const ytStatsLive: Metric[] = [
+  const ytStatsLive: Metric[] = stats ? [
     { key: "subscribers", label: "Suscriptores fieles", value: stats.yt_subscribers },
     { key: "views", label: "Visualizaciones / mes", value: stats.yt_views_monthly },
     ytStats[2],
-  ];
+  ] : [];
 
   return (
     <main className="page">
@@ -475,13 +475,14 @@ export default async function MediaKitPage() {
           </p>
           <p className="mk-contacto">
             <a href={`mailto:${CORREO}`}>{CORREO}</a>
-            <span>Instagram y audiencia: {PERIODO_IG}</span>
+            {stats && <span>Instagram y audiencia: {PERIODO_IG}</span>}
           </p>
         </div>
       </section>
 
       <section className="section">
         <div className="wrap">
+          {stats && <>
           {/* Audiencia total */}
           <div className="brandband">
             <div className="flex flex-wrap items-end justify-between gap-6">
@@ -714,6 +715,8 @@ export default async function MediaKitPage() {
               ))}
             </div>
           </div>
+
+          </>}
 
           {/* Marketing */}
           <div className="shead" style={{ marginTop: 64 }}>

@@ -54,7 +54,7 @@ export async function publicarPizarra(datos: {
     }
   }
   if (!local || !visitante) {
-    const porId = new Map((await equiposPizarra()).flatMap((g) => g.equipos.map((e) => [e.id, e] as const)));
+    const porId = new Map((await equiposPizarra().catch(() => [])).flatMap((g) => g.equipos.map((e) => [e.id, e] as const)));
     local = porId.get(datos.local) ?? null;
     visitante = datos.visitante == null ? null : (porId.get(datos.visitante) ?? null);
   }

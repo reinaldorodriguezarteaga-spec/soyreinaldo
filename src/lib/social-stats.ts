@@ -16,29 +16,6 @@ export type SocialStats = {
   updated_at: string;
 };
 
-/**
- * Defaults para fallback si la query falla. Mantienen la web mostrando
- * algo sensato aunque la BD esté caída.
- */
-const FALLBACK: SocialStats = {
-  ig_followers: "54,5K",
-  ig_views_monthly: "+7,7M",
-  fb_followers: "43K",
-  fb_views_monthly: "+8,4M",
-  tt_followers: "34,4K",
-  tt_views_monthly: "+4M",
-  yt_subscribers: "+9.000",
-  yt_views_monthly: "+1,8M",
-  threads_followers: "8,7K",
-  total_followers: "+149.000",
-  updated_at: new Date().toISOString(),
-};
-
-/**
- * Lee los stats actuales. Server component / server action only.
- * Next.js cachea el resultado del fetch interno hasta la siguiente
- * `revalidatePath` (que se dispara desde el form de admin).
- */
 /** Etiqueta de caché: el formulario de /admin/seguidores la invalida. */
 export const SOCIAL_STATS_TAG = "social-stats";
 
@@ -52,7 +29,7 @@ export const getSocialStats = unstable_cache(leerSocialStats, ["social-stats"], 
   tags: [SOCIAL_STATS_TAG],
 });
 
-async function leerSocialStats(): Promise<SocialStats> {
+async function leerSocialStats(): Promise<SocialStats | null> {
   try {
     const supabase = clientePublico();
     const { data } = await supabase
@@ -62,7 +39,7 @@ async function leerSocialStats(): Promise<SocialStats> {
       )
       .eq("id", 1)
       .maybeSingle<SocialStats>();
-    if (!data) return FALLBACK;
+    if (!data) return null;
 
     // El total NO se lee: se suma. Escribiéndolo a mano se descuadraba —el
     // 20-ago el media kit decía 169.100 con 169.800 reales— y es un número
@@ -80,6 +57,6 @@ async function leerSocialStats(): Promise<SocialStats> {
       total_followers: total > 0 ? formatearTotal(total) : data.total_followers,
     };
   } catch {
-    return FALLBACK;
+    return null;
   }
 }

@@ -20,10 +20,15 @@ export const equiposPizarra = unstable_cache(
   async (): Promise<GrupoEquipos[]> => {
     const vistos = new Set<number>();
     const grupos: GrupoEquipos[] = [];
-    for (const slug of [...LIGAS, ...EUROPA]) {
+    const tablas = await Promise.all([...LIGAS, ...EUROPA].map(async slug => {
       const comp = COMPETITIONS_BY_SLUG[slug];
-      if (!comp) continue;
-      const filas = ((await getCompetitionStandings(comp).catch(() => null)) ?? []) as StandingRow[];
+      if (!comp) return null;
+      const filas = await getCompetitionStandings(comp).catch(() => null);
+      return filas && { slug, comp, filas };
+    }));
+    for (const tabla of tablas) {
+      if (!tabla) continue;
+      const { slug, comp, filas } = tabla;
       // Ligas con varias tablas (MLS por conferencias, Argentina por zonas)
       // repiten equipo: uno por id.
       const unicos = new Map<number, StandingRow["team"]>();
@@ -40,6 +45,7 @@ export const equiposPizarra = unstable_cache(
         });
       }
     }
+    if (!grupos.length) throw new Error("No se pudo cargar el catálogo de equipos");
     return grupos;
   },
   ["pizarra-equipos-v2"],

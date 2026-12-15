@@ -841,8 +841,11 @@ img {
 .foot__store img { display: block; height: 40px; width: auto; }
 .foot__stores { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 28px; }
 .foot__stores .foot__store { margin-top: 0; }
-/* La insignia de Google trae margen transparente propio: más alta para igualar a la de Apple. */
-.foot__store img.foot__store--play { height: 55px; margin: -8px -7px; }
+.foot__store--play {
+  display: inline-flex; align-items: center; gap: 7px; height: 40px; padding: 0 10px;
+  border: 1px solid #aaa; border-radius: 7px; background: #000; color: #fff; font-size: 10px; line-height: 1.1;
+}
+.foot__store--play strong { display: block; font-size: 16px; }
 .foot__copy { color: var(--text-dim); font-size: 0.8rem; margin-top: 28px; }
 /* Móvil (31-oct, estilo iOS): sin la palabra gigante, que en páginas cortas
    llenaba la pantalla y quedaba bajo la barra de abajo. Enlaces en dos
@@ -3538,11 +3541,16 @@ a.lista__fila:hover { background: color-mix(in oklch, var(--accent) 8%, transpar
 .chatr-burbuja {
   position: fixed; right: 18px; z-index: 47;
   bottom: calc(18px + var(--tabbar-alto, env(safe-area-inset-bottom, 0px)));
-  display: inline-flex; align-items: center; gap: 8px; padding: 4px 14px 4px 4px;
-  border-radius: 999px; border: 1px solid var(--line-strong); background: var(--surface-2);
+  display: inline-flex; flex-direction: row-reverse; align-items: center; padding: 0;
+  border-radius: 999px; border: 0; background: var(--surface-2);
   color: var(--text); font-weight: 600; font-size: 0.9rem; cursor: pointer; box-shadow: var(--glow), 0 10px 30px -12px rgba(0,0,0,0.6);
 }
 @media (width < 1100px) { .chatr-burbuja { display: none; } }
+.chatr-burbuja__texto { max-width: 0; overflow: hidden; white-space: nowrap; }
+.chatr-burbuja:is(:hover, :focus-visible) .chatr-burbuja__texto { max-width: 12em; padding: 0 8px 0 14px; }
+@media (prefers-reduced-motion: no-preference) {
+  .chatr-burbuja__texto { transition: max-width 180ms ease, padding 180ms ease; }
+}
 .chatr-burbuja img { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; }
 /* Si Reinaldo está en directo, su píldora va abajo a la derecha: la burbuja se sube. */
 body:has(.ytpill) .chatr-burbuja { bottom: calc(80px + var(--tabbar-alto, env(safe-area-inset-bottom, 0px))); }

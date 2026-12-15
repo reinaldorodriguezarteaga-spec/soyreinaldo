@@ -1,4 +1,5 @@
 import { comunidadJornada, partidosPropios } from "../adivina/partidos/datos";
+import Reintentar from "../adivina/reintentar";
 import Aficion from "../adivina/partidos/aficion";
 import type { Baremo } from "@/lib/quiniela-liga/scoring";
 import type { Metadata } from "next";
@@ -130,7 +131,7 @@ export default async function QuinielaChampionsPage({
 }
 
 function Aviso({ texto }: { texto: string }) {
-  return <div role="alert" className="panel mt-6">{texto} <a href="">Reintentar</a></div>;
+  return <div role="alert" className="panel mt-6">{texto} <Reintentar /></div>;
 }
 
 async function Partidos({ jornada, userId, now, baremo }: {

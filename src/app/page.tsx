@@ -128,24 +128,26 @@ export default async function Home() {
               <a href="#partidos" className="btn btn--ghost">Ver partidos ↓</a>
             </div>
 
-            <div className="stats">
-              <div className="stat">
-                <div className="stat__num">{stats?.total_followers}</div>
-                <div className="stat__lbl">Seguidores</div>
-              </div>
-              <div className="stat">
-                <div className="stat__num">
-                  {stats?.ig_views_monthly.replace(/^\+/, "")}
+            {stats && (
+              <div className="stats">
+                <div className="stat">
+                  <div className="stat__num">{stats.total_followers}</div>
+                  <div className="stat__lbl">Seguidores</div>
                 </div>
-                <div className="stat__lbl">Vistas/mes</div>
-              </div>
-              <div className="stat">
-                <div className="stat__num">
-                  5<span>+</span>
+                <div className="stat">
+                  <div className="stat__num">
+                    {stats.ig_views_monthly.replace(/^\+/, "")}
+                  </div>
+                  <div className="stat__lbl">Vistas/mes</div>
                 </div>
-                <div className="stat__lbl">Plataformas</div>
+                <div className="stat">
+                  <div className="stat__num">
+                    5<span>+</span>
+                  </div>
+                  <div className="stat__lbl">Plataformas</div>
+                </div>
               </div>
-            </div>
+            )}
           </div>
         </div>
       </section>

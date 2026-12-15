@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { CalendarDay, HomeWidgetData } from "@/lib/sports/widget-data";
-import { diaMadrid, medianocheMadrid, siguienteSaque, vistaHoy } from "@/lib/sports/hoy";
+import { diaMadrid, fusionarParcial, medianocheMadrid, siguienteSaque, vistaHoy } from "@/lib/sports/hoy";
 import HomeMatchWidgetClient from "@/components/HomeMatchWidgetClient";
 import HomeCalendarView from "@/components/HomeCalendarView";
 import HomeFechas from "@/components/HomeFechas";
@@ -33,7 +33,7 @@ export default function HomeScoreboardTabs({
   if (base !== widgetData) {
     setBase(widgetData);
     const conservar = data && diaMadrid(data.actualizado) === hoy && (!widgetData || (widgetData.parcial && !widgetData.groups.length));
-    if (!conservar) setData(widgetData);
+    if (!conservar) setData(widgetData && fusionarParcial(data, widgetData));
     setFallo(!!conservar);
   }
 
@@ -42,18 +42,19 @@ export default function HomeScoreboardTabs({
     if (diaMadrid(Date.now()) !== hoy) return router.refresh();
     enCurso.current = true;
     try {
-      const res = await fetch("/api/sports/home-widget", { cache: "no-store" });
+      const res = await fetch("/api/sports/home-widget", { cache: "no-store", signal: AbortSignal.timeout(12_000) });
       if (!res.ok) throw new Error();
       const nuevo: HomeWidgetData = await res.json();
       if (!Array.isArray(nuevo.groups)) throw new Error();
       const aviso = ultimoAviso.current;
       setData(prev => {
         if (prev && nuevo.actualizado < prev.actualizado) return prev;
-        if (nuevo.parcial && !nuevo.groups.length && prev?.groups.length) return prev;
+        if (nuevo.parcial && !nuevo.groups.length && prev?.groups.length && diaMadrid(prev.actualizado) === diaMadrid(nuevo.actualizado)) return prev;
+        const datos = fusionarParcial(prev, nuevo);
         if (prev?.needsPolling && nuevo.proximoSaque === aviso && !nuevo.needsPolling && nuevo.proximoSaque) {
-          return { ...nuevo, needsPolling: true, finVentana: prev.finVentana };
+          return { ...datos, needsPolling: true, finVentana: prev.finVentana };
         }
-        return nuevo;
+        return datos;
       });
       setFallo(nuevo.parcial);
     } catch {

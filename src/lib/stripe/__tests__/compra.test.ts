@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { esAsesoriaPagada, tipoDeCompra } from "../compra";
+import { esAsesoriaPagada, pagoReembolsado, tipoDeCompra } from "../compra";
 
 const asesoria = {
   mode: "payment",
@@ -29,5 +29,17 @@ describe("tipoDeCompra", () => {
     expect(tipoDeCompra({ metadata: { type: "donacion" } })).toBe("donacion");
     expect(tipoDeCompra({ metadata: {} })).toBe("donacion");
     expect(tipoDeCompra({ metadata: { type: "otra_cosa" } })).toBeNull();
+  });
+});
+
+describe("pagoReembolsado", () => {
+  it("identifica el pago con el identificador o con el objeto expandido", () => {
+    expect(pagoReembolsado({ refunded: true, payment_intent: "pi_1" })).toBe("pi_1");
+    expect(pagoReembolsado({ refunded: true, payment_intent: { id: "pi_1" } })).toBe("pi_1");
+  });
+
+  it("ignora reembolsos parciales y cargos sin pago asociado", () => {
+    expect(pagoReembolsado({ refunded: false, payment_intent: "pi_1" })).toBeNull();
+    expect(pagoReembolsado({ refunded: true, payment_intent: null })).toBeNull();
   });
 });
