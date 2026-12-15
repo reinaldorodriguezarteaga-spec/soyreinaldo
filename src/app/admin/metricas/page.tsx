@@ -62,6 +62,7 @@ export default async function AdminMetricasPage() {
   if (!m) {
     return <main className="page"><div className="wrap" style={{ padding: 40 }}>No se pudieron cargar las métricas.</div></main>;
   }
+  const calSinConectar = process.env.NODE_ENV === "production" && !process.env.CAL_WEBHOOK_SECRET;
   const ultimaJornada = m.jugadores_jornada.at(-1);
 
   return (
@@ -77,6 +78,9 @@ export default async function AdminMetricasPage() {
             El uso de la web incluye a visitantes con y sin cuenta.
             La actividad app/web se cuenta desde el 17 de octubre de 2026.
           </p>
+          {calSinConectar && (
+            <p className="mt-2 text-sm text-amber-300">Cal.com sin conectar: las reservas no se registran</p>
+          )}
         </header>
 
         <div className="met-tiles">
@@ -240,14 +244,15 @@ function UsoWeb({ datos, hoy }: { datos: CuentaDiaria[] | null; hoy: string }) {
     <>
       <section className="panel met-chart">
         <h2>Velocidad real</h2>
-        <p className="text-sm text-zinc-400">Mediciones buenas en los últimos 7 días · Muestra del 20 % de las vistas</p>
+        <p className="text-sm text-zinc-400">Últimos 7 días</p>
+        <p className="text-sm text-zinc-400">Porcentaje de visitas rápidas (muestra del 20 %), no es el percentil 75</p>
         <dl className="mt-3 grid grid-cols-3 gap-3">
           {velocidad.map(({ vital, porcentaje, total }) => (
             <div key={vital}>
               <dt className="mono">{vital.toUpperCase()}</dt>
               <dd>{porcentaje === null ? "Aún sin datos" : (
                 <><strong className="text-xl">{porcentajeEs(porcentaje)}</strong>
-                  <span className="block text-xs text-zinc-400">{total} mediciones</span></>
+                  <span className="block text-xs text-zinc-400">{total} {total === 1 ? "medición" : "mediciones"}</span></>
               )}</dd>
             </div>
           ))}

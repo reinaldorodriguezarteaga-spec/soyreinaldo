@@ -22,9 +22,10 @@ export function reservaCal(evento: unknown) {
   return { uid, sesion, inicio: new Date(startTime).toISOString() };
 }
 
-type Consulta = { booked_at: string | null; scheduled_at: string | null };
+type Consulta = { refunded_at: string | null; booked_at: string | null; scheduled_at: string | null };
 
 export function estadoAgenda(configurada: boolean, consulta?: Consulta | null) {
+  if (consulta?.refunded_at) return "reembolsada";
   if (!configurada) return "calendario";
   if (!consulta) return "pendiente";
   return consulta.booked_at ? "reservada" : "calendario";

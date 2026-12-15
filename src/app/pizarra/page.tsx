@@ -69,7 +69,7 @@ export default async function PizarraPage({
   const { local, visitante, p, partido } = await searchParams;
   const [grupos, {
     data: { user },
-  }] = await Promise.all([equiposPizarra(), (await createClient()).auth.getUser()]);
+  }] = await Promise.all([equiposPizarra().catch(() => []), (await createClient()).auth.getUser()]);
   const porId = new Map<number, EquipoPizarra>(grupos.flatMap((g) => g.equipos.map((e) => [e.id, e])));
 
   // ¿Viene de un partido?

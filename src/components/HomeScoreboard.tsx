@@ -1,3 +1,4 @@
+import { aligerarDirecto, pronosticosPortada } from "@/lib/sports/marcadores-servidor";
 import {
   fixtureLigero as ligero,
   getHomeWidgetData,
@@ -78,25 +79,27 @@ export default async function HomeScoreboard() {
     widgetPromise,
     calendarioPortada(favorites),
   ]);
-  const widgetData = widgetRaw && {
-    ...widgetRaw,
-    groups: widgetRaw.groups.map((g) => ({
-      ...g,
-      live: g.live.map(ligero),
-      finishedToday: g.finishedToday.map(ligero),
-    })),
-  };
   const calendarDays = calendarRaw && calendarRaw.map((d) => ({ ...d, fixtures: d.fixtures.map(ligero) }));
 
+  const [widgetData, pronosticos] = await Promise.all([
+    widgetRaw && aligerarDirecto(widgetRaw),
+    pronosticosPortada([
+      ...(widgetRaw?.groups.flatMap(g => [...g.live, ...g.finishedToday]) ?? []),
+      ...(calendarDays?.flatMap(d => d.fixtures) ?? []),
+    ]).catch(() => ({})),
+  ]);
+
+  const fecha = new Date();
   return (
     <HomeScoreboardTabs
+      pronosticos={pronosticos}
+      ahora={fecha.getTime()}
       widgetData={widgetData}
       respaldo={respaldo}
       errorCalendario={errorCalendario || !calendarRaw}
       calendarDays={calendarDays}
-      favoriteTeamIds={favorites.map((f) => f.id)}
       seguidos={{ equipos: favorites.map((f) => f.id) }}
-      hoy={new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid" }).format(new Date())}
+      hoy={new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid" }).format(fecha)}
     />
   );
 }

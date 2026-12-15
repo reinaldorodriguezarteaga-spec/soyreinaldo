@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
-import { Resend } from "resend";
+import { avisarAdmin } from "@/lib/aviso-admin";
 import { COMPETITIONS } from "@/lib/sports/competitions";
 import { FILTRO_SIN_RESULTADO } from "@/lib/sports/partidos-sin-resultado";
 
@@ -22,8 +22,6 @@ export const dynamic = "force-dynamic";
  * bien no envía nada — un vigilante que avisa cuando todo está bien se acaba
  * ignorando.
  */
-
-const AVISAR_A = "reinaldo_r@live.com";
 
 /** Caché: el cron la refresca cada 10 min; a los 45 algo pasa. */
 const CACHE_MAX_MIN = 45;
@@ -322,20 +320,13 @@ export async function GET(request: Request) {
   const resendKey = process.env.RESEND_API_KEY;
   let avisado = false;
   if (resendKey) {
-    const resend = new Resend(resendKey);
     const html = `
       <p>El vigilante ha encontrado ${problemas.length} problema(s) en soyreinaldo.com:</p>
       <ul>${problemas.map((p) => `<li>${p}</li>`).join("")}</ul>
       <p style="color:#666;font-size:13px">
         Este correo solo se envía cuando algo falla. Si no llega nada, todo va bien.
       </p>`;
-    const { error } = await resend.emails.send({
-      from: "Vigilante <hola@soyreinaldo.com>",
-      to: [AVISAR_A],
-      subject: `⚠️ soyreinaldo: ${problemas.length} problema(s)`,
-      html,
-    });
-    avisado = !error;
+    avisado = await avisarAdmin(`⚠️ soyreinaldo: ${problemas.length} problema(s)`, { html });
   }
   if (avisado) {
     await supabase

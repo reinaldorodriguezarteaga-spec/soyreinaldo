@@ -60,7 +60,9 @@ export default async function MatchPrevia({
   ]);
   const anfitrion = ((anf ?? []) as { hecho: boolean }[])[0];
 
-  const frases = textoPrevia({
+  const parrafos = textoPrevia({
+    fixtureId,
+    tabla: { filas: standings, localId: home.id, visitanteId: away.id },
     local: conTildes(home.name),
     visitante: conTildes(away.name),
     formaLocal: forma.get(home.id) ?? null,
@@ -70,7 +72,7 @@ export default async function MatchPrevia({
     anfitrionHecho: auth.user?.id === ANFITRION_ID ? null : (anfitrion?.hecho ?? null),
     anfitrionNombre: ANFITRION_NOMBRE,
   });
-  if (frases.length === 0) return null;
+  if (parrafos.length === 0) return null;
 
   return (
     <div style={{ marginTop: 28 }}>
@@ -79,7 +81,9 @@ export default async function MatchPrevia({
         <span className="sh-note">en datos</span>
       </div>
       <div className="panel" style={{ padding: 20 }}>
-        <p style={{ margin: 0, lineHeight: 1.6 }}><T>{frases.join(" ")}</T></p>
+        {parrafos.map((texto, i) => (
+          <p key={i} style={{ margin: i ? "0.75em 0 0" : 0, lineHeight: 1.6 }}><T>{texto}</T></p>
+        ))}
       </div>
     </div>
   );

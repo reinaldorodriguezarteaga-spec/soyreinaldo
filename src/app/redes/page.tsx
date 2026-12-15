@@ -33,35 +33,35 @@ export default async function RedesPage() {
     {
       name: "Instagram",
       handle: "@SoyReinaldoR",
-      foll: s.ig_followers,
+      foll: s?.ig_followers,
       href: "https://www.instagram.com/soyreinaldor/",
       Logo: InstagramLogo,
     },
     {
       name: "TikTok",
       handle: "@SoyReinaldoR",
-      foll: s.tt_followers,
+      foll: s?.tt_followers,
       href: "https://www.tiktok.com/@soyreinaldor",
       Logo: TikTokLogo,
     },
     {
       name: "Facebook",
       handle: "Fútbol con Reinaldo",
-      foll: s.fb_followers,
+      foll: s?.fb_followers,
       href: "https://www.facebook.com/SoyReinaldo",
       Logo: FacebookLogo,
     },
     {
       name: "YouTube",
       handle: "Fútbol con Reinaldo",
-      foll: s.yt_subscribers,
+      foll: s?.yt_subscribers,
       href: "https://www.youtube.com/@SoyReinaldoR",
       Logo: YouTubeLogo,
     },
     {
       name: "Threads",
       handle: "@SoyReinaldoR",
-      foll: s.threads_followers,
+      foll: s?.threads_followers,
       href: "https://www.threads.com/@soyreinaldor",
       Logo: ThreadsLogo,
     },
@@ -79,20 +79,22 @@ export default async function RedesPage() {
             Sígueme donde más uses. Análisis, reacciones y debate de fútbol —
             siempre desde la pasión culé.
           </p>
-          <div className="phero__meta">
-            <div className="mi">
-              <b><Foll value={s.total_followers} /></b>
-              <span className="l">Seguidores</span>
+          {s && (
+            <div className="phero__meta">
+              <div className="mi">
+                <b><Foll value={s.total_followers} /></b>
+                <span className="l">Seguidores</span>
+              </div>
+              <div className="mi">
+                <b><Foll value={s.ig_views_monthly} /></b>
+                <span className="l">Visualizaciones/mes</span>
+              </div>
+              <div className="mi">
+                <b>5<span>+</span></b>
+                <span className="l">Plataformas</span>
+              </div>
             </div>
-            <div className="mi">
-              <b><Foll value={s.ig_views_monthly} /></b>
-              <span className="l">Visualizaciones/mes</span>
-            </div>
-            <div className="mi">
-              <b>5<span>+</span></b>
-              <span className="l">Plataformas</span>
-            </div>
-          </div>
+          )}
         </div>
       </section>
 
@@ -116,9 +118,11 @@ export default async function RedesPage() {
                   <div className="plat__h">{p.name}</div>
                   <div className="plat__handle">{p.handle}</div>
                 </div>
-                <div className="plat__foll">
-                  <Foll value={p.foll} />
-                </div>
+                {p.foll && (
+                  <div className="plat__foll">
+                    <Foll value={p.foll} />
+                  </div>
+                )}
                 <span className="plat__go">
                   Seguir <span className="arr">→</span>
                 </span>
@@ -128,27 +132,29 @@ export default async function RedesPage() {
         </div>
       </section>
 
-      <section className="comu">
-        <div className="wrap section">
-          <div
-            className="panel"
-            style={{ padding: "clamp(28px,5vw,56px)", textAlign: "center" }}
-          >
-            <p className="eyebrow" style={{ justifyContent: "center" }}>
-              Comunidad total
-            </p>
+      {s && (
+        <section className="comu">
+          <div className="wrap section">
             <div
-              className="display"
-              style={{ fontSize: "clamp(3rem,9vw,6rem)", marginTop: 14 }}
+              className="panel"
+              style={{ padding: "clamp(28px,5vw,56px)", textAlign: "center" }}
             >
-              <Foll value={s.total_followers} />
+              <p className="eyebrow" style={{ justifyContent: "center" }}>
+                Comunidad total
+              </p>
+              <div
+                className="display"
+                style={{ fontSize: "clamp(3rem,9vw,6rem)", marginTop: 14 }}
+              >
+                <Foll value={s.total_followers} />
+              </div>
+              <p style={{ color: "var(--text-dim)", marginTop: 10 }}>
+                personas siguiéndome en redes
+              </p>
             </div>
-            <p style={{ color: "var(--text-dim)", marginTop: 10 }}>
-              personas siguiéndome en redes
-            </p>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
     </main>
   );
 }

@@ -15,7 +15,7 @@ export const equiposVistaPrevia = cache(async (local?: string, visitante?: strin
       return { local: teams.home, visitante: teams.away };
     }
   }
-  const equipos = (await equiposPizarra()).flatMap((g) => g.equipos);
+  const equipos = (await equiposPizarra().catch(() => [])).flatMap((g) => g.equipos);
   const l = equipos.find((e) => e.id === Number(local));
   const v = equipos.find((e) => e.id === Number(visitante));
   return l && v ? { local: l, visitante: v } : null;

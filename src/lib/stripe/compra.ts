@@ -33,3 +33,13 @@ export function esAsesoriaPagada(s: SesionMinima, priceId: string | undefined): 
   if (tipoDeCompra(s) !== "asesoria") return false;
   return (s.line_items?.data ?? []).some((l) => l.price?.id === priceId);
 }
+
+/** Stripe solo marca refunded cuando se ha devuelto todo el cargo. */
+export function pagoReembolsado(cargo: {
+  refunded: boolean;
+  payment_intent: string | { id: string } | null;
+}) {
+  if (!cargo.refunded) return null;
+  const pago = cargo.payment_intent;
+  return typeof pago === "string" ? pago : pago?.id ?? null;
+}

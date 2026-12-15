@@ -43,12 +43,19 @@ export default async function AgendarPage({
 
   // Esperamos al registro de Stripe para que el webhook de Cal tenga una fila que actualizar.
   const configurada = Boolean(process.env.CAL_WEBHOOK_SECRET);
-  const db = configurada ? clienteServicio() : null;
-  const consulta = db ? (await db.from("consultations")
-    .select("booked_at, scheduled_at")
+  const db = clienteServicio();
+  const resultado = db ? await db.from("consultations")
+    .select("booked_at, scheduled_at, refunded_at")
     .eq("stripe_checkout_session_id", session_id)
-    .maybeSingle()).data : null;
+    .maybeSingle() : null;
+  if (!resultado || resultado.error) {
+    return <Invalid reason="No hemos podido comprobar el estado del pago. Recarga en unos segundos." />;
+  }
+  const consulta = resultado.data;
   const estado = estadoAgenda(configurada, consulta);
+  if (estado === "reembolsada") {
+    return <Invalid reason="El pago de esta asesoría se reembolsó. Esta compra ya no permite reservar una cita." />;
+  }
   if (estado === "pendiente") {
     return <Invalid reason="Pago confirmado. Aún no hemos podido comprobar tu reserva. Recarga en unos segundos." />;
   }
@@ -128,7 +135,7 @@ function Invalid({ reason }: { reason: string }) {
           <div className="statecard" style={{ textAlign: "left" }}>
             <div className="notice notice--err">
               <p style={{ fontWeight: 700, margin: 0 }}>
-                No se puede agendar todavía.
+                No se puede agendar.
               </p>
               <p style={{ margin: "8px 0 0" }}>{reason}</p>
             </div>

@@ -32,18 +32,20 @@ export default async function AdminSocialStatsPage() {
             Cambia lo que quieras y pulsa guardar — la web se actualiza
             inmediatamente en todos los sitios.
           </p>
-          <p className="mt-3 text-xs text-zinc-500">
-            Última actualización:{" "}
-            <span className="text-zinc-300">
-              {new Date(stats.updated_at).toLocaleString("es-ES", {
-                dateStyle: "long",
-                timeStyle: "short",
-              })}
-            </span>
-          </p>
+          {stats && (
+            <p className="mt-3 text-xs text-zinc-500">
+              Última actualización:{" "}
+              <span className="text-zinc-300">
+                {new Date(stats.updated_at).toLocaleString("es-ES", {
+                  dateStyle: "long",
+                  timeStyle: "short",
+                })}
+              </span>
+            </p>
+          )}
         </header>
 
-        <StatsForm initial={stats} />
+        {stats ? <StatsForm initial={stats} /> : <p role="alert">No se pudieron cargar</p>}
       </div>
     </main>
   );

@@ -3,6 +3,13 @@ import type { CalendarDay, HomeWidgetData } from "./widget-data";
 const madrid = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid" });
 export const diaMadrid = (ms: number) => madrid.format(ms);
 
+export function fusionarParcial(prev: HomeWidgetData | null, nuevo: HomeWidgetData): HomeWidgetData {
+  if (!nuevo.parcial || !prev || diaMadrid(prev.actualizado) !== diaMadrid(nuevo.actualizado)) return nuevo;
+  const recibidos = new Set(nuevo.groups.map(g => g.competition.slug));
+  const faltantes = prev.groups.filter(g => !recibidos.has(g.competition.slug));
+  return { ...nuevo, groups: [...nuevo.groups, ...faltantes] };
+}
+
 // Busca el primer milisegundo del día siguiente, también en días de 23 o 25 h.
 export function medianocheMadrid(ahora: number) {
   const hoy = diaMadrid(ahora);

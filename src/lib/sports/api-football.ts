@@ -22,12 +22,10 @@ import { eventosDirecto, filasDirecto, filasDirectoVigentes, superponer } from "
 import { FUERA_DE_PLANTILLA, equiposEnEspanol, nombreVisible } from "./nombres";
 import { goleadoresAlDia, partidosPendientes } from "./goleadores-al-dia";
 
-const BASE = "https://v3.football.api-sports.io";
+import { isFinal, isLive } from "./estado-partido";
+export { TEAM_IDS, isFinal, isLive } from "./estado-partido";
 
-export const TEAM_IDS = {
-  barcelona: 529,
-  realMadrid: 541,
-} as const;
+const BASE = "https://v3.football.api-sports.io";
 
 export const WORLD_CUP = {
   leagueId: 1,
@@ -75,24 +73,6 @@ export type Fixture = {
   goals: { home: number | null; away: number | null };
   score?: { penalty?: { home: number | null; away: number | null } | null };
 };
-
-const LIVE_STATES: FixtureStatusShort[] = [
-  "1H",
-  "HT",
-  "2H",
-  "ET",
-  "BT",
-  "P",
-  "LIVE",
-];
-const FINAL_STATES: FixtureStatusShort[] = ["FT", "AET", "PEN"];
-
-export function isLive(f: Fixture) {
-  return LIVE_STATES.includes(f.fixture.status.short);
-}
-export function isFinal(f: Fixture) {
-  return FINAL_STATES.includes(f.fixture.status.short);
-}
 
 /**
  * Llamada CRUDA a API-Football (una sola por cache-miss). Loguea `[apif]` solo
@@ -510,7 +490,7 @@ function temporadaCerrada(params: Record<string, string | number>): boolean {
 
 function partidoCerrado(f: unknown): boolean {
   const fx = f as Fixture | undefined;
-  if (!fx?.fixture?.status || !FINAL_STATES.includes(fx.fixture.status.short)) return false;
+  if (!fx?.fixture?.status || !isFinal(fx)) return false;
   return Date.parse(fx.fixture.date) + HORAS_CIERRE_PARTIDO * 3_600_000 < Date.now();
 }
 
@@ -1692,7 +1672,7 @@ export async function getFixtureGoals(
   return goalsFromEvents(r.response);
 }
 
-function goalsFromEvents(events: FixtureEvent[]): FixtureGoal[] {
+export function goalsFromEvents(events: FixtureEvent[]): FixtureGoal[] {
   return events
     .filter((e) => e.type === "Goal" && e.detail !== "Missed Penalty")
     .map((e) => ({
@@ -1766,7 +1746,7 @@ export async function getFixtureCards(
   return cardsFromEvents(r.response);
 }
 
-function cardsFromEvents(events: FixtureEvent[]): FixtureCard[] {
+export function cardsFromEvents(events: FixtureEvent[]): FixtureCard[] {
   return events
     .filter((e) => e.type === "Card")
     .map((e) => {

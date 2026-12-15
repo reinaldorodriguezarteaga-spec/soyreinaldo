@@ -1,37 +1,25 @@
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+
 export const tituloOG = { fontFamily: "Saira Condensed", fontWeight: 800 } as const;
 
-export function extraerUrlTTF(css: string) {
-  return /url\(\s*["']?(https:\/\/fonts\.gstatic\.com\/[^"'()\s]+)["']?\s*\)\s*format\(\s*["']truetype["']\s*\)/i.exec(css)?.[1] ?? null;
-}
-
-async function descargar(name: string, weight: 400 | 700 | 800, signal: AbortSignal) {
-  // Con navegadores modernos Google sirve woff2, incompatible con Satori.
-  const familia = name.replaceAll(" ", "+");
-  const css = await fetch(`https://fonts.googleapis.com/css2?family=${familia}:wght@${weight}`, {
-    headers: { "User-Agent": "Mozilla/5.0 (X11; Linux i686; rv:1.9.1) Gecko/20090624 Firefox/3.5" },
-    signal,
-  });
-  const url = css.ok && extraerUrlTTF(await css.text());
-  if (!url) throw new Error("No hay versión TrueType");
-  const respuesta = await fetch(url, { signal });
-  if (!respuesta.ok) throw new Error("No se pudo descargar la fuente");
-  const data = await respuesta.arrayBuffer();
-  if (new DataView(data).getUint32(0) !== 0x00010000) throw new Error("TTF inválido");
+async function leer(name: string, weight: 400 | 700 | 800, archivo: string) {
+  const data = await readFile(join(process.cwd(), "assets/og", archivo));
+  if (data.readUInt32BE(0) !== 0x00010000) throw new Error("TTF inválido");
   return { name, weight, data, style: "normal" as const };
 }
 
-type Fuente = Awaited<ReturnType<typeof descargar>>;
+type Fuente = Awaited<ReturnType<typeof leer>>;
 let carga: Promise<Fuente[]> | undefined;
 
 export function fuentes() {
   if (!carga) {
-    const signal = AbortSignal.timeout(2500);
     carga = Promise.all([
-      descargar("Archivo", 400, signal),
-      descargar("Archivo", 700, signal),
-      descargar("Saira Condensed", 800, signal),
+      leer("Archivo", 400, "archivo-400.ttf"),
+      leer("Archivo", 700, "archivo-700.ttf"),
+      leer("Saira Condensed", 800, "saira-condensed-800.ttf"),
     ]).catch(() => {
-      // Sin red ahora: esta imagen sale con la letra por defecto y la
+      // Si falla la lectura, esta imagen sale con la letra por defecto y la
       // siguiente vuelve a intentarlo (no se queda sin fuente para siempre).
       carga = undefined;
       return [];

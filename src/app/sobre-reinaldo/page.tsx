@@ -59,8 +59,9 @@ export default async function SobreReinaldoPage() {
         <div className="wrap prosa" style={{ maxWidth: 760 }}>
           <p>
             Soy Reinaldo, {AUTOR.usuario} en redes. Hago contenido de fútbol cada día: opinión sin filtro,
-            análisis de los partidos y la actualidad del Barça y de LaLiga, con una comunidad de más de{" "}
-            <strong>{stats.total_followers.replace(/^\+/, "")} seguidores</strong> entre Instagram, TikTok, Facebook, YouTube y Threads.
+            análisis de los partidos y la actualidad del Barça y de LaLiga
+            {stats && <>, con una comunidad de más de{" "}
+              <strong>{stats.total_followers.replace(/^\+/, "")} seguidores</strong> entre Instagram, TikTok, Facebook, YouTube y Threads</>}.
           </p>
           <p>
             soyreinaldo.com es la casa de esa comunidad: marcadores en directo de las grandes ligas, mis{" "}

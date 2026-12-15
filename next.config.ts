@@ -1,6 +1,11 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  outputFileTracingIncludes: {
+    "/**/imagen": ["./assets/og/*.ttf"],
+    "/**/historia": ["./assets/og/*.ttf"],
+    "/**/opengraph-image*": ["./assets/og/*.ttf"],
+  },
   // AVIF primero (17-oct): pesa ~30-50% menos que WebP; el navegador que no
   // lo entienda recibe WebP. La foto de la portada era el elemento más lento.
   images: { formats: ["image/avif", "image/webp"] },

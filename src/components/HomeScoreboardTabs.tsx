@@ -3,22 +3,25 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { CalendarDay, HomeWidgetData } from "@/lib/sports/widget-data";
-import { diaMadrid, medianocheMadrid, siguienteSaque, vistaHoy } from "@/lib/sports/hoy";
-import HomeMatchWidgetClient from "@/components/HomeMatchWidgetClient";
+import { diaMadrid, fusionarParcial, medianocheMadrid, siguienteSaque, vistaHoy } from "@/lib/sports/hoy";
+import { Marcadores } from "./HomeMarcadores";
+import { detectarGoles, type Lado } from "@/lib/sports/marcadores";
+import type { Pronosticos } from "@/lib/sports/marcadores-servidor";
 import HomeCalendarView from "@/components/HomeCalendarView";
 import HomeFechas from "@/components/HomeFechas";
 import { useDirecto } from "@/components/useDirecto";
 import type { Seguidos } from "@/lib/favoritos-puros";
 
 export default function HomeScoreboardTabs({
-  widgetData, calendarDays, errorCalendario, respaldo, favoriteTeamIds, seguidos, hoy,
+  widgetData, calendarDays, errorCalendario, respaldo, pronosticos, ahora, seguidos, hoy,
 }: {
   hoy: string;
   widgetData: HomeWidgetData | null;
   calendarDays: CalendarDay[] | null;
   errorCalendario: boolean;
   respaldo: boolean;
-  favoriteTeamIds: number[];
+  pronosticos: Pronosticos;
+  ahora: number;
   seguidos: Seguidos;
 }) {
   const router = useRouter();
@@ -33,7 +36,7 @@ export default function HomeScoreboardTabs({
   if (base !== widgetData) {
     setBase(widgetData);
     const conservar = data && diaMadrid(data.actualizado) === hoy && (!widgetData || (widgetData.parcial && !widgetData.groups.length));
-    if (!conservar) setData(widgetData);
+    if (!conservar) setData(widgetData && fusionarParcial(data, widgetData));
     setFallo(!!conservar);
   }
 
@@ -42,18 +45,19 @@ export default function HomeScoreboardTabs({
     if (diaMadrid(Date.now()) !== hoy) return router.refresh();
     enCurso.current = true;
     try {
-      const res = await fetch("/api/sports/home-widget", { cache: "no-store" });
+      const res = await fetch("/api/sports/home-widget", { cache: "no-store", signal: AbortSignal.timeout(12_000) });
       if (!res.ok) throw new Error();
       const nuevo: HomeWidgetData = await res.json();
       if (!Array.isArray(nuevo.groups)) throw new Error();
       const aviso = ultimoAviso.current;
       setData(prev => {
         if (prev && nuevo.actualizado < prev.actualizado) return prev;
-        if (nuevo.parcial && !nuevo.groups.length && prev?.groups.length) return prev;
+        if (nuevo.parcial && !nuevo.groups.length && prev?.groups.length && diaMadrid(prev.actualizado) === diaMadrid(nuevo.actualizado)) return prev;
+        const datos = fusionarParcial(prev, nuevo);
         if (prev?.needsPolling && nuevo.proximoSaque === aviso && !nuevo.needsPolling && nuevo.proximoSaque) {
-          return { ...nuevo, needsPolling: true, finVentana: prev.finVentana };
+          return { ...datos, needsPolling: true, finVentana: prev.finVentana };
         }
-        return nuevo;
+        return datos;
       });
       setFallo(nuevo.parcial);
     } catch {
@@ -116,14 +120,37 @@ export default function HomeScoreboardTabs({
   }, [errorCalendario, hoy, refrescar, router, viendoHoy]);
 
   const { calendario, error, vacio } = vistaHoy(data, calendarDays, errorCalendario);
-  const equipos = new Set(favoriteTeamIds);
-  const primero = data?.groups.some(g => g.live.some(f => equipos.has(f.teams.home.id) || equipos.has(f.teams.away.id)));
-  const directo = data && data.groups.length > 0 ? (
-    <HomeMatchWidgetClient key="directo" initial={data} liveOnly favoriteTeamIds={favoriteTeamIds} seguidos={seguidos} />
-  ) : null;
+  const [reloj, setReloj] = useState(ahora);
+  useEffect(() => {
+    const timer = setInterval(() => setReloj(Date.now()), 60_000);
+    return () => clearInterval(timer);
+  }, []);
+
+  // Comparar únicamente instantáneas aceptadas tras la fusión de G1.
+  const [anterior, setAnterior] = useState(data);
+  const [goles, setGoles] = useState(() => new Map<number, Lado[]>());
+  if (data !== anterior) {
+    setAnterior(data);
+    if (anterior && data) {
+      const previos = anterior.groups.flatMap(g => [...g.live, ...g.finishedToday]);
+      const actuales = data.groups.flatMap(g => [...g.live, ...g.finishedToday]);
+      const cambios = detectarGoles(previos, actuales);
+      if (cambios.size) setGoles(new Map([...goles, ...cambios]));
+    }
+  }
+  // Un gol en otro campo no debe acortar ni reiniciar los ocho segundos.
+  const expirar = useCallback((id: number) => {
+    setGoles(prev => {
+      const copia = new Map(prev);
+      copia.delete(id);
+      return copia;
+    });
+  }, []);
+
   const aviso = error || fallo || offline;
   return (
-    <div aria-label="Marcador y calendario">
+    <Marcadores.Provider value={{ seguidos, ahora: reloj, pronosticos, goles }}>
+      {Array.from(goles, ([id, lados]) => <AvisoGol key={id} id={id} lados={lados} expirar={expirar} />)}
       <HomeFechas hoy={hoy} seguidos={seguidos} elegido={fecha ?? hoy} cambiarFecha={dia => {
         setFecha(dia === hoy ? null : dia);
         if (!viendoHoy && dia === hoy) void refrescar();
@@ -136,11 +163,19 @@ export default function HomeScoreboardTabs({
             <button type="button" className="backbtn" onClick={() => router.refresh()}>Reintentar</button>
           </div>
         )}
-        {calendario.length ? (
-          <HomeCalendarView days={calendario} liveContent={directo} vivoPrimero={primero} seguidos={seguidos} />
-        ) : directo}
+        {!!(calendario.length || data?.groups.length) && (
+          <HomeCalendarView days={calendario} data={data} hoy={hoy} seguidos={seguidos} />
+        )}
         {!aviso && vacio && <p className="panel hfechas__aviso">Hoy no hay partidos de nuestras competiciones.</p>}
       </HomeFechas>
-    </div>
+    </Marcadores.Provider>
   );
+}
+
+function AvisoGol({ id, lados, expirar }: { id: number; lados: Lado[]; expirar: (id: number) => void }) {
+  useEffect(() => {
+    const timer = setTimeout(() => expirar(id), 8000);
+    return () => clearTimeout(timer);
+  }, [id, lados, expirar]);
+  return null;
 }
