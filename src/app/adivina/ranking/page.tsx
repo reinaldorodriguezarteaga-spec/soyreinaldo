@@ -68,37 +68,36 @@ export default async function QuinielaLigaRankingPage({
   const active = pickLeague(leagues, liga);
   const leagueId = active?.id ?? PUBLIC_LEAGUE_ID;
 
-  const baremo = await getBaremoDeLiga(leagueId);
-
-  const { data } = await supabase.rpc("lq_leaderboard", {
-    p_league_id: leagueId,
-  });
-  const rows = (data ?? []) as Row[];
   const meId = user?.id ?? null;
+  const [
+    baremo,
+    leaderboard,
+    { data: resumenRachas },
+    jornadasJugador,
+    { data: miPerfil },
+    { data: partidos },
+  ] = await Promise.all([
+    getBaremoDeLiga(leagueId),
+    supabase.rpc("lq_leaderboard", { p_league_id: leagueId }),
+    supabase.rpc("lq_rachas_resumen", { p_league_id: leagueId }),
+    meId ? jornadasDeLaLiga(supabase, leagueId) : [],
+    meId
+      ? supabase.from("profiles").select("username").eq("id", meId).maybeSingle<{ username: string | null }>()
+      : { data: null },
+    supabase
+      .from("lq_matches")
+      .select("matchday, finished, status")
+      .eq("counts_for_scoring", true)
+      .returns<PartidoJornada[]>(),
+  ]);
 
-  // Rachas (16-oct): jornadas seguidas jugando y aciertos seguidos.
-  const { data: resumenRachas } = await supabase.rpc("lq_rachas_resumen", { p_league_id: leagueId });
+  const errorRanking = leaderboard.error || leaderboard.data == null;
+  const rows = (leaderboard.data ?? []) as Row[];
   const rachas = rachasDeResumen((resumenRachas ?? []) as FilaRachas[]);
   const miRacha = meId ? rachas.get(meId) : undefined;
-
-  // Medallas (17-oct): las del usuario, a partir de sus jornadas.
-  const jornadasJugador = meId ? await jornadasDeLaLiga(supabase, leagueId) : null;
-  const misMedallas = meId
-    ? medallasDe(jornadasJugador ?? [], meId, ANFITRION_ID)
-    : [];
-  // Cómo se nombra al usuario en las URLs de sus logros (usuario o id).
-  const { data: miPerfil } = meId
-    ? await supabase.from("profiles").select("username").eq("id", meId).maybeSingle<{ username: string | null }>()
-    : { data: null };
+  const misMedallas = meId ? medallasDe(jornadasJugador, meId, ANFITRION_ID) : [];
   const miUsuarioUrl = meId ? miPerfil?.username || meId : null;
 
-  // Estado de cada jornada (los aplazados no cuentan): cuáles están
-  // terminadas del todo y cuáles tienen ya algún partido jugado.
-  const { data: partidos } = await supabase
-    .from("lq_matches")
-    .select("matchday, finished, status")
-    .eq("counts_for_scoring", true)
-    .returns<PartidoJornada[]>();
   const { conPartidos, terminadas, ultimaTerminada, ultimaConPartidos } = estadoJornadas(partidos ?? []);
 
   // Pestaña "Jornada": la pedida en ?j=, o la más reciente con partidos.
@@ -139,18 +138,10 @@ export default async function QuinielaLigaRankingPage({
 
   // "Compartir mi jornada": la última terminada, si el usuario juega.
   let tarjeta: { href: string; jornada: number } | null = null;
-  if (meId && yo && ultimaTerminada != null) {
-    const { data: perfil } = await supabase
-      .from("profiles")
-      .select("username")
-      .eq("id", meId)
-      .maybeSingle<{ username: string | null }>();
-    // Si no jugó esa jornada, la tarjeta le explica que no participó
-    // (antes daba 404; 16-oct, pedido del dueño).
-    const usuario = perfil?.username || meId;
+  if (miUsuarioUrl && yo && ultimaTerminada != null) {
     tarjeta = {
       jornada: ultimaTerminada,
-      href: `/mi-jornada/${encodeURIComponent(usuario)}/${ultimaTerminada}`,
+      href: `/mi-jornada/${encodeURIComponent(miUsuarioUrl)}/${ultimaTerminada}`,
     };
   }
 
@@ -280,7 +271,9 @@ export default async function QuinielaLigaRankingPage({
               ))}
             </nav>
           )}
-          {enVistaDuelos ? (
+          {errorRanking || (enVistaJornada && filasJornadaData == null) ? (
+            <p className="panel" role="alert">No se pudo cargar la clasificación. Vuelve a intentarlo.</p>
+          ) : enVistaDuelos ? (
             <DuelosVista
               leagueId={leagueId}
               meId={meId}

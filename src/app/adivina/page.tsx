@@ -50,58 +50,61 @@ export default async function QuinielaLigaIndex({
     data: { user },
   } = await supabase.auth.getUser();
 
-  // En paralelo (17-oct): iban una detrás de otra.
-  const [leagues, baremo, { data: publicLeague }] = await Promise.all([
-    user ? getMyClubLeagues(user.id) : Promise.resolve([]),
+  const [leagues, baremo] = await Promise.all([
+    user ? getMyClubLeagues(user.id) : [],
     getBaremoPublico(),
-    // Datos EN VIVO de la liga pública (código incluido) — es is_public, así
-    // que la RLS deja leerla a cualquiera, con o sin sesión.
-    supabase.from("leagues").select("code, name, description").eq("id", PUBLIC_LEAGUE_ID).maybeSingle(),
   ]);
-  const inPublic = leagues.some((l) => l.isPublic);
 
-  // Quinielas privadas anunciadas (con candado: el botón lleva al formulario
-  // del código, nunca entra directo — el código sigue siendo la llave). Se
-  // anuncian desde la gestión de cada liga (columna `anunciada`, migración
-  // 102); antes era una lista en este archivo. Solo las que el usuario aún
-  // NO tiene: si ya es miembro, su tarjeta normal de arriba basta.
-  const memberIds = new Set(leagues.map((l) => l.id));
-  const { data: anunciadas } = await supabase.rpc("ligas_anunciadas");
-  const featuredPrivate = ((anunciadas ?? []) as PrivatePreview[]).filter((p) => !memberIds.has(p.id));
-
-  // La quiniela de la Champions va aparte (27-oct, pedido del dueño: dentro
-  // de la de los Conos «se pierde»): su propia tarjeta, con tu puesto.
-  const { data: rankingChampions } = await supabase.rpc("lq_ranking_competicion", {
-    p_comp: COMPETICION_CHAMPIONS,
-    p_season: TEMPORADA_CHAMPIONS,
-    p_exacto: baremo.exacto,
-    p_acierto: baremo.acierto,
-  });
-  const filasChampions = (rankingChampions ?? []) as { user_id: string; puntos: number }[];
-  const idxChampions = user ? filasChampions.findIndex((r) => r.user_id === user.id) : -1;
-
-  // Con una sola quiniela (y sin jugar la Champions) no hay nada que elegir:
-  // directo a pronosticar (2-nov, pedido del dueño). Para volver a ver todas,
-  // las pestañas de dentro llevan «Todas las quinielas» → `?todas=1`.
-  if (leagues.length === 1 && idxChampions < 0 && todas !== "1") {
-    const [l] = leagues;
-    redirect(l.isPublic ? "/adivina/partidos" : `/adivina/partidos?liga=${encodeURIComponent(l.id)}`);
+  if (user && leagues.length === 1 && todas !== "1") {
+    // Mismos requisitos que lq_ranking_competicion (084). Basta una fila
+    // para saber si juega la Champions. Ante la duda, mostrar el selector.
+    const { data, error } = await supabase
+      .from("lq_predictions")
+      .select("match_id, lq_matches!inner(id)")
+      .eq("user_id", user.id)
+      .eq("lq_matches.competition", COMPETICION_CHAMPIONS)
+      .eq("lq_matches.season", TEMPORADA_CHAMPIONS)
+      .eq("lq_matches.finished", true)
+      .not("lq_matches.score_home", "is", null)
+      .not("lq_matches.score_away", "is", null)
+      .gte("lq_matches.matchday", 1)
+      .lte("lq_matches.matchday", 99)
+      .limit(1);
+    if (!error && data?.length === 0) {
+      const [l] = leagues;
+      redirect(l.isPublic ? "/adivina/partidos" : `/adivina/partidos?liga=${encodeURIComponent(l.id)}`);
+    }
   }
 
-  // Posición y puntos de cada liga (son pocas; una consulta por liga).
-  const stats = new Map<string, { pos: number | null; points: number; members: number }>();
-  await Promise.all(
-    leagues.map(async (l) => {
-      const { data } = await supabase.rpc("lq_leaderboard", { p_league_id: l.id });
-      const rows = (data ?? []) as LbRow[];
+  const inPublic = leagues.some((l) => l.isPublic);
+  const [{ data: publicLeague }, { data: anunciadas }, champions, stats] = await Promise.all([
+    inPublic
+      ? { data: null }
+      : supabase.from("leagues").select("code, name, description").eq("id", PUBLIC_LEAGUE_ID).maybeSingle(),
+    supabase.rpc("ligas_anunciadas"),
+    supabase.rpc("lq_ranking_competicion", {
+      p_comp: COMPETICION_CHAMPIONS,
+      p_season: TEMPORADA_CHAMPIONS,
+      p_exacto: baremo.exacto,
+      p_acierto: baremo.acierto,
+    }),
+    Promise.all(leagues.map(async (l) => {
+      const { data, error } = await supabase.rpc("lq_leaderboard", { p_league_id: l.id });
+      if (error || data == null) return undefined;
+      const rows = data as LbRow[];
       const idx = rows.findIndex((r) => r.user_id === user?.id);
-      stats.set(l.id, {
+      return {
         pos: idx >= 0 ? idx + 1 : null,
         points: idx >= 0 ? rows[idx].total_points : 0,
         members: rows.length,
-      });
-    }),
-  );
+      };
+    })),
+  ]);
+
+  const memberIds = new Set(leagues.map((l) => l.id));
+  const featuredPrivate = ((anunciadas ?? []) as PrivatePreview[]).filter((p) => !memberIds.has(p.id));
+  const filasChampions = (champions.data ?? []) as { user_id: string; puntos: number }[];
+  const idxChampions = user ? filasChampions.findIndex((r) => r.user_id === user.id) : -1;
 
   return (
     <main className="page">
@@ -122,8 +125,8 @@ export default async function QuinielaLigaIndex({
 
       <section className="section" style={{ paddingTop: 20 }}>
         <div className="wrap" style={{ display: "grid", gap: 16 }}>
-          {leagues.map((l) => (
-            <LeagueCard key={l.id} league={l} stats={stats.get(l.id)} />
+          {leagues.map((l, i) => (
+            <LeagueCard key={l.id} league={l} stats={stats[i]} />
           ))}
 
           <div className="panel qcard-champions" style={{ padding: 24 }}>
@@ -138,11 +141,13 @@ export default async function QuinielaLigaIndex({
                 Adivina la Champions jornada a jornada, de la fase liga a la final, con su propia clasificación:
                 aquí no suman los puntos de LaLiga.
               </T>
-              {idxChampions >= 0
-                ? ` Vas ${idxChampions + 1}.º de ${filasChampions.length} con ${filasChampions[idxChampions].puntos} puntos.`
-                : filasChampions.length > 0
-                  ? ` Ya juegan ${filasChampions.length}.`
-                  : ""}
+              {champions.error || champions.data == null
+                ? " Clasificación no disponible."
+                : idxChampions >= 0
+                  ? ` Vas ${idxChampions + 1}.º de ${filasChampions.length} con ${filasChampions[idxChampions].puntos} puntos.`
+                  : filasChampions.length > 0
+                    ? ` Ya juegan ${filasChampions.length}.`
+                    : ""}
             </p>
             <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
               <Link href="/adivina-champions" className="btn btn--accent">
@@ -282,12 +287,14 @@ function LeagueCard({
         </T>
       </p>
 
-      {stats && (
+      {stats ? (
         <p style={{ margin: "0 0 16px", fontSize: "0.9rem" }}>
           {stats.pos ? `Vas ${stats.pos}º` : "Sin puntuar todavía"} ·{" "}
           {stats.points} pts · {stats.members}{" "}
           {stats.members === 1 ? "jugador" : "jugadores"}
         </p>
+      ) : (
+        <p style={{ margin: "0 0 16px", fontSize: "0.9rem" }}>Clasificación no disponible.</p>
       )}
 
       <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
