@@ -1,5 +1,5 @@
 "use client";
-import { Star } from "lucide-react";
+import InterruptorFavoritos from "./InterruptorFavoritos";
 
 import { useState } from "react";
 import { delDirecto, tuPartido } from "@/lib/sports/marcadores";
@@ -23,7 +23,7 @@ export default function HomeCalendarView({ days, data, hoy, seguidos }: {
   hoy: string;
   seguidos: Seguidos;
 }) {
-  const [soloFav, setSoloFav] = useSoloFavoritos();
+  const [soloFav] = useSoloFavoritos();
   const tieneSeguidos = seguidos.equipos.length > 0;
   const favorito = (f: CalendarFixture) => esDeFavoritos(seguidos, f.teams.home.id, f.teams.away.id);
   const vivos = data?.groups.flatMap(g => g.live.map(delDirecto)) ?? [];
@@ -77,17 +77,7 @@ export default function HomeCalendarView({ days, data, hoy, seguidos }: {
       {destacado && visible(destacado) && <TuPartido fx={destacado} />}
       <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
         {tieneSeguidos && (
-          <label className="solofav">
-            <input
-              type="checkbox"
-              checked={soloFav}
-              onChange={(e) => setSoloFav(e.target.checked)}
-            />
-            <span>
-              <Star size={15} aria-hidden fill={soloFav ? "currentColor" : "none"} className="solofav__estrella" />
-              Solo mis favoritos
-            </span>
-          </label>
+          <InterruptorFavoritos />
         )}
         {days.some(d => d.label !== "Hoy") && <button
           type="button"
