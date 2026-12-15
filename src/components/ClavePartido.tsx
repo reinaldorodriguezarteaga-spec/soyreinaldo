@@ -49,6 +49,17 @@ export async function ClavePartido({ fixtureId, slug }: Partido) {
     return "";
   }
 
+  if (!data) {
+    return (
+      <details id="clave" key={fixtureId} className="mx-auto mt-2 max-w-2xl text-left">
+        <summary className="w-fit cursor-pointer list-none text-sm text-text-dim hover:underline">
+          ＋ Añadir la clave de Reinaldo (opcional)
+        </summary>
+        <EditorClave guardar={guardar} />
+      </details>
+    );
+  }
+
   return (
     <aside id="clave" className="panel mx-auto mt-4 max-w-2xl p-4 text-left">
       <div className="flex items-center gap-3">
@@ -61,8 +72,8 @@ export async function ClavePartido({ fixtureId, slug }: Partido) {
           </time>}
         </div>
       </div>
-      {data && <TextoClave key={fixtureId} texto={data.texto} />}
-      {admin && <EditorClave key={fecha ?? "nueva"} texto={data?.texto} guardar={guardar} />}
+      <TextoClave key={fixtureId} texto={data.texto} />
+      {admin && <EditorClave key={fecha} texto={data.texto} guardar={guardar} />}
     </aside>
   );
 }
