@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { edadLatidoDirecto } from "@/lib/sports/directo";
+import { evaluarSalud } from "@/lib/salud";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -7,53 +9,44 @@ export const dynamic = "force-dynamic";
 /**
  * Health check para monitorización externa (UptimeRobot, etc).
  *
- * - 200 OK + `{ok: true, db: "ok", time}` cuando todo va.
- * - 503 + `{ok: false, db: "error", error}` si la conexión a Supabase falla.
+ * - 200 + `{ok: true, db, directo, cache, ...}` cuando todo va.
+ * - 503 + `{ok: false, ...}` si falla la BD, el directo no late desde hace
+ *   más de 2 min o la caché de deportes lleva más de 45 min sin escribirse
+ *   (15-dic: antes solo miraba la BD y un cron parado pasaba por sano).
  *
- * UptimeRobot puede:
- *   - vigilar status code (200 vs no-200), o mejor
- *   - usar keyword monitor buscando `"ok":true` (más robusto frente a HTML
- *     de error pintado por una capa intermedia con status 200).
+ * UptimeRobot puede vigilar el código (200 vs no-200) o, mejor, buscar
+ * `"ok":true` en el cuerpo. Nunca devuelve detalles internos de error.
  */
 export async function GET() {
-  // `start` mide la latencia de la comprobación y se devuelve como `ms`.
   const start = Date.now();
+  let db = false;
+  let cacheMin: number | null = null;
   try {
     const supabase = await createClient();
-    // Query barata: solo necesitamos que la conexión y RLS funcionen.
-    // `count: "exact", head: true` no descarga filas.
-    const { error } = await supabase
-      .from("teams")
-      .select("id", { count: "exact", head: true })
-      .limit(1);
-
-    if (error) throw error;
-
-    return NextResponse.json(
-      {
-        ok: true,
-        db: "ok",
-        ms: Date.now() - start,
-        time: new Date().toISOString(),
-      },
-      {
-        status: 200,
-        headers: { "Cache-Control": "no-store, max-age=0" },
-      },
-    );
+    const [equipos, cache] = await Promise.all([
+      // Query barata: solo necesitamos que la conexión y RLS funcionen.
+      supabase.from("teams").select("id", { count: "exact", head: true }).limit(1),
+      supabase.from("sports_cache").select("updated_at").like("cache_key", "standings:%")
+        .order("updated_at", { ascending: false }).limit(1).maybeSingle<{ updated_at: string }>(),
+    ]);
+    db = !equipos.error;
+    if (cache.data) cacheMin = Math.round((Date.now() - Date.parse(cache.data.updated_at)) / 60_000);
   } catch {
+    db = false;
+  }
+  const latidoS = await edadLatidoDirecto().catch(() => null);
+  const salud = evaluarSalud({ db, latidoS, cacheMin });
+
+  if (!salud.ok) {
     const referencia = crypto.randomUUID();
-    console.error("[health] Servicio no disponible", referencia);
+    console.error("[health] Servicio degradado", referencia, salud);
     return NextResponse.json(
-      {
-        ok: false,
-        db: "error",
-        error: "Servicio no disponible",
-        referencia,
-        ms: Date.now() - start,
-        time: new Date().toISOString(),
-      },
-      { status: 503 },
+      { ...salud, error: "Servicio no disponible", latido_s: latidoS, cache_min: cacheMin, referencia, ms: Date.now() - start, time: new Date().toISOString() },
+      { status: 503, headers: { "Cache-Control": "no-store, max-age=0" } },
     );
   }
+  return NextResponse.json(
+    { ...salud, latido_s: latidoS, cache_min: cacheMin, ms: Date.now() - start, time: new Date().toISOString() },
+    { status: 200, headers: { "Cache-Control": "no-store, max-age=0" } },
+  );
 }

@@ -544,7 +544,10 @@ export default async function LigaPartidoPage({
             className="eyebrow"
             style={{ display: "inline-block", color: "var(--accent)" }}
           >
-            ← {played ? "Resultados" : "Próximos partidos"}
+            {/* 15-dic (dueño): con «←» parecía el botón de volver, y no lo
+                es (lleva al calendario de la competición). Volver ya lo hace
+                la flecha de la cabecera. */}
+            {played ? "Más resultados" : "Más partidos"} de {competition.name} →
           </Link>
 
           <div id="cabecera-partido" className="panel" style={{ marginTop: 16, padding: "24px 20px" }}>
