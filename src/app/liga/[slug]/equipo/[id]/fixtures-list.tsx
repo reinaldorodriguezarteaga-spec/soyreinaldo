@@ -1,10 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import type { Fixture } from "@/lib/sports/api-football";
+import { useSearchParams } from "next/navigation";
+import { isFinal, type Fixture } from "@/lib/sports/api-football";
+import { cuantosMostrar, guardarEnUrl } from "@/lib/sports/url-estado";
 import CompactMatchRow from "@/components/CompactMatchRow";
 
-const PER_PAGE = 10;
+const PASO = 10;
 const MADRID_TZ = "Europe/Madrid";
 
 function dayKey(iso: string): string {
@@ -29,58 +31,58 @@ function dayLabel(iso: string, todayKey: string, tomorrowKey: string, yesterdayK
 }
 
 /**
- * Historial+calendario del equipo en una única lista cronológica (pasado y
- * futuro juntos, estilo FotMob), paginada de 10 en 10 y agrupada por día.
- * Arranca en la página del próximo partido para caer cerca del "ahora".
+ * Partidos del equipo agrupados por día, en dos listas (15-dic, pedido del
+ * dueño): «Partidos» (en juego y próximos, del más cercano al más lejano) y
+ * «Finalizados» (del más reciente hacia atrás). En vez de páginas, «Ver
+ * más», y lo cargado se guarda en la URL (?np= / ?nf=): al volver desde un
+ * partido se ve lo mismo y el navegador recupera el scroll.
  */
 export default function TeamFixturesList({
   fixtures,
   slug,
+  modo = "proximos",
 }: {
   fixtures: Fixture[];
   slug: string;
+  modo?: "proximos" | "finalizados";
 }) {
-  const pages = Math.max(1, Math.ceil(fixtures.length / PER_PAGE));
-
-  // Página inicial: la que contiene el primer partido por jugarse. Se
-  // calcula en el inicializador perezoso de useState —que corre una sola
-  // vez— y no en el cuerpo del render: leer la hora en cada render es
-  // impuro y podría mover la página sola al recomponer.
-  // La hora de referencia se fija UNA vez al montar (inicializador perezoso):
-  // sirve para la página inicial y para los rótulos hoy/ayer/mañana, y así no
-  // se lee el reloj en cada render.
+  const params = useSearchParams();
+  const clave = modo === "finalizados" ? "nf" : "np";
+  const lista = modo === "finalizados"
+    ? fixtures.filter(isFinal).sort((a, b) => Date.parse(b.fixture.date) - Date.parse(a.fixture.date))
+    : fixtures.filter((f) => !isFinal(f)).sort((a, b) => Date.parse(a.fixture.date) - Date.parse(b.fixture.date));
+  const [cuantos, setCuantos] = useState(() => cuantosMostrar(params.get(clave), lista.length, PASO));
+  // La hora de referencia se fija UNA vez al montar, para los rótulos
+  // hoy/ayer/mañana (leer el reloj en cada render es impuro).
   const [ahora] = useState(() => Date.now());
-  const [page, setPage] = useState(() => {
-    const now = ahora;
-    const nextIdx = fixtures.findIndex(
-      (f) => new Date(f.fixture.date).getTime() > now,
-    );
-    return nextIdx >= 0 ? Math.floor(nextIdx / PER_PAGE) : pages - 1;
-  });
 
   // A ancho completo del `.wrap` (hasta 1240px) las filas compactas quedaban
   // ilegibles: columna acotada + variante ampliada (--lg), como en /en-vivo.
   const columna = { maxWidth: 780, margin: "0 auto" } as const;
 
-  if (fixtures.length === 0) {
+  if (lista.length === 0) {
     return (
       <div
         className="panel"
         style={{ ...columna, padding: 28, textAlign: "center", borderStyle: "dashed", color: "var(--text-dim)" }}
       >
-        No hay partidos de este equipo.
+        {modo === "finalizados" ? "Aún no hay partidos terminados." : "No hay partidos por jugar."}
       </div>
     );
   }
 
-  const start = page * PER_PAGE;
-  const slice = fixtures.slice(start, start + PER_PAGE);
+  const slice = lista.slice(0, cuantos);
+  const verMas = () => {
+    const n = Math.min(cuantos + PASO, lista.length);
+    setCuantos(n);
+    guardarEnUrl(clave, String(n));
+  };
 
   const todayKey = dayKey(new Date(ahora).toISOString());
   const tomorrowKey = dayKey(new Date(ahora + 86400000).toISOString());
   const yesterdayKey = dayKey(new Date(ahora - 86400000).toISOString());
 
-  // Agrupar los 10 de la página por día (para los rótulos).
+  // Agrupar por día (para los rótulos).
   const groups: { key: string; label: string; items: Fixture[] }[] = [];
   for (const f of slice) {
     const k = dayKey(f.fixture.date);
@@ -123,35 +125,14 @@ export default function TeamFixturesList({
         ))}
       </div>
 
-      {pages > 1 && (
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: 16,
-            marginTop: 16,
-          }}
-        >
-          <button
-            type="button"
-            className="btn btn--ghost"
-            disabled={page === 0}
-            onClick={() => setPage((p) => Math.max(0, p - 1))}
-          >
-            ← Anteriores
+      {cuantos < lista.length && (
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 16, marginTop: 16 }}>
+          <button type="button" className="btn btn--ghost" onClick={verMas}>
+            Ver más
           </button>
           <span className="mono" style={{ color: "var(--text-dim)", fontSize: "0.8rem" }}>
-            {page + 1} / {pages}
+            {cuantos} de {lista.length}
           </span>
-          <button
-            type="button"
-            className="btn btn--ghost"
-            disabled={page >= pages - 1}
-            onClick={() => setPage((p) => Math.min(pages - 1, p + 1))}
-          >
-            Siguientes →
-          </button>
         </div>
       )}
     </div>
