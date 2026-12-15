@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { stripe } from "@/lib/stripe/server";
+import { esAsesoriaPagada } from "@/lib/stripe/compra";
 
 export const metadata = {
   title: "Agendar tu asesoría | Soy Reinaldo",
@@ -11,7 +12,7 @@ const CAL_USERNAME = "reinaldo-rodriguez-gv2402";
  * Página post-pago. Verifica que el `session_id` corresponde a un pago real
  * y no expirado, y embebe Cal.com para que el usuario reserve día/hora.
  *
- * Nota: solo validamos `payment_status === "paid"`. No marcamos como
+ * Validamos que sea una asesoría pagada con su precio (`esAsesoriaPagada`). No marcamos como
  * "redeemed" en BD porque Cal.com hace el booking del lado de Cal y aún si
  * recargan la página podrán seguir viendo el calendario hasta que reserven.
  */
@@ -29,8 +30,12 @@ export default async function AgendarPage({
   let paid = false;
   let customerEmail: string | null = null;
   try {
-    const session = await stripe.checkout.sessions.retrieve(session_id);
-    paid = session.payment_status === "paid";
+    const session = await stripe.checkout.sessions.retrieve(session_id, {
+      expand: ["line_items"],
+    });
+    // Solo una asesoría cobrada con su precio: una donación u otro pago
+    // pagado NO abre el calendario (auditoría del 15-dic).
+    paid = esAsesoriaPagada(session, process.env.STRIPE_ASESORIA_PRICE_ID);
     customerEmail = session.customer_details?.email ?? null;
   } catch {
     return <Invalid reason="No encontramos esa sesión de pago." />;

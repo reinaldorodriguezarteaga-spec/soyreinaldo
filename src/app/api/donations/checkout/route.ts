@@ -56,6 +56,7 @@ export async function POST(request: Request) {
     ],
     customer_email: user?.email ?? undefined,
     metadata: {
+      type: "donacion",
       user_id: user?.id ?? "",
       message: message ?? "",
     },

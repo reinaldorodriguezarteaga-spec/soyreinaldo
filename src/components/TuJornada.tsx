@@ -5,23 +5,43 @@ import { getMyClubLeagues, leagueHref, pickLeague, type ClubLeague } from "@/lib
 import { limiteInicio } from "@/lib/quiniela-liga/pronosticos";
 import { pendientesDeJornada, posicion } from "@/lib/quiniela-liga/resumen";
 
+type FilaLiga = { user_id: string; display_name: string | null; total_points: number };
+
+/** Hasta 12 filas: el cuadro iguala el alto de «Mi equipo» y lo que no cabe
+ * se funde hacia abajo (15-dic, pedido del dueño), sin pisar el enlace. */
+const FILAS_TABLA = 12;
+
 async function Clasificacion({ id, liga }: { id: string; liga: ClubLeague }) {
   const db = await createClient();
+  let filas: FilaLiga[];
   let fila;
   try {
     const { data, error } = await db.rpc("lq_leaderboard", { p_league_id: liga.id });
     if (error || !data) return null;
-    fila = posicion(data, id);
+    filas = data as FilaLiga[];
+    fila = posicion(filas, id);
   } catch {
     return null;
   }
   if (!fila) return null;
   return (
-    <div className="jornada-home__fila">
-      <span>{liga.name} · <strong>{fila.puesto}.º de {fila.total} · {fila.puntos} pts</strong>
+    <div className="jornada-home__liga">
+      <p className="jornada-home__resumen">
+        {liga.name} · <strong>{fila.puesto}.º de {fila.total} · {fila.puntos} pts</strong>
         {fila.diferencia && <> · {fila.diferencia}</>}
-      </span>
-      <Link href={leagueHref("/adivina/ranking", liga)}>Ver clasificación</Link>
+      </p>
+      <ol className="jornada-home__tabla" aria-label={`Clasificación de ${liga.name}`}>
+        {filas.slice(0, FILAS_TABLA).map((f, i) => (
+          <li key={f.user_id} className={f.user_id === id ? "yo" : undefined}>
+            <span className="pos">{i + 1}</span>
+            <span className="nom">{f.user_id === id ? "Tú" : f.display_name ?? "Sin nombre"}</span>
+            <span className="pts">{f.total_points}</span>
+          </li>
+        ))}
+      </ol>
+      <Link className="jornada-home__ver" href={leagueHref("/adivina/ranking", liga)}>
+        Ver clasificación →
+      </Link>
     </div>
   );
 }

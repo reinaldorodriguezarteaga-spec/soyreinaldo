@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import type Stripe from "stripe";
 import { createClient } from "@supabase/supabase-js";
 import { stripe } from "@/lib/stripe/server";
+import { tipoDeCompra } from "@/lib/stripe/compra";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -66,7 +67,13 @@ export async function POST(request: Request) {
   }
 
   const supabase = createClient(supabaseUrl, serviceRoleKey);
-  const isAsesoria = session.metadata?.type === "asesoria_1on1";
+  const tipo = tipoDeCompra(session);
+  if (!tipo) {
+    // Un tipo que no conocemos: no lo apuntamos como donación por descarte.
+    console.warn("Stripe webhook: tipo de compra desconocido", session.metadata?.type);
+    return NextResponse.json({ received: true, ignored: "tipo desconocido" });
+  }
+  const isAsesoria = tipo === "asesoria";
 
   const paymentIntentId =
     typeof session.payment_intent === "string"

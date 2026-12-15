@@ -483,6 +483,7 @@ async function TeamDetails({ competition, teamId, allFixtures, liveFixtures, squ
       hasSquad={squadFinal.length > 0}
       jugadores={<SquadList competition={competition} squad={squadFinal} />}
       partidos={<TeamFixturesList fixtures={allFixtures} slug={competition.slug} />}
+      finalizados={<TeamFixturesList fixtures={allFixtures} slug={competition.slug} modo="finalizados" />}
       clasificacion={
         standings && standings.length > 0 ? (
           <StandingsTableView
