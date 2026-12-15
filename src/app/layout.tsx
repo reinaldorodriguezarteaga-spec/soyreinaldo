@@ -11,7 +11,7 @@ import PuenteAvisosApp from "@/components/PuenteAvisosApp";
 import AnunciosApp from "@/components/AnunciosApp";
 import PuenteWidget from "@/components/PuenteWidget";
 import { Analytics } from "@vercel/analytics/next";
-import { SpeedInsights } from "@vercel/speed-insights/next";
+import { VelocidadReal } from "@/components/VelocidadReal";
 import { createClient } from "@/lib/supabase/server";
 import { isAppRequest } from "@/lib/is-app";
 import { getCompetitionFixturesWindow, isLive } from "@/lib/sports/api-football";
@@ -235,10 +235,7 @@ export default async function RootLayout({
             huella de usuario, así que no depende del banner de consentimiento.
             Hay que tenerlo activado además en el panel de Vercel. */}
         <Analytics />
-        {/* Speed Insights: mide en el navegador de cada visitante las Core Web
-            Vitals reales (LCP, INP, CLS). Como Analytics, va sin cookies y hay
-            que activarlo aparte en el panel de Vercel. */}
-        <SpeedInsights />
+        <VelocidadReal />
       </body>
     </html>
   );

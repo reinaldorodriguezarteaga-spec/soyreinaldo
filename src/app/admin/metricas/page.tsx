@@ -1,3 +1,4 @@
+import { resumenWeb, type CuentaDiaria, type Evento } from "@/lib/metricas";
 import Icono from "@/components/Icono";
 import { Swords, Vote, Star, Bell } from "lucide-react";
 import { fechaDelReto, numeroDelDia } from "@/lib/juegos/diario";
@@ -38,13 +39,14 @@ export default async function AdminMetricasPage() {
   const db = clienteServicio();
   const hoy = numeroDelDia();
   const desde = hoy - 29;
-  const [{ data }, { data: anonimas }, { data: conCuenta }] = db
+  const [{ data }, { data: anonimas }, { data: conCuenta }, { data: web }] = db
     ? await Promise.all([
         db.rpc("admin_metricas"),
         db.from("juego_partidas_anonimas").select("dia, partidas").gte("dia", desde),
         db.from("juego_resultados").select("dia").gte("dia", desde),
+        db.from("metricas_semana").select("dia, evento, n"),
       ])
-    : [{ data: null }, { data: null }, { data: null }];
+    : [{ data: null }, { data: null }, { data: null }, { data: null }];
   const m = data as Metricas | null;
   // Retos del día terminados (13-dic): con cuenta salen de juego_resultados;
   // sin cuenta, del contador anónimo (migración 125, cuenta desde ese día).
@@ -72,7 +74,7 @@ export default async function AdminMetricasPage() {
           <p className="text-xs uppercase tracking-[0.3em] text-indigo-300">Admin · Métricas</p>
           <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Cómo va la web</h1>
           <p className="mt-3 text-sm leading-relaxed text-zinc-400">
-            Las visitas sin cuenta están en Vercel Analytics; aquí, lo de los usuarios registrados.
+            El uso de la web incluye a visitantes con y sin cuenta.
             La actividad app/web se cuenta desde el 17 de octubre de 2026.
           </p>
         </header>
@@ -92,6 +94,7 @@ export default async function AdminMetricasPage() {
           <Tile valor={ultimos7.reduce((t, r) => t + r.sin, 0)} etiqueta="Retos sin cuenta" nota="juegos, últimos 7 días" />
           <Tile valor={ultimos7.reduce((t, r) => t + r.con, 0)} etiqueta="Retos con cuenta" nota="juegos, últimos 7 días" />
         </div>
+        <UsoWeb datos={web} hoy={fechaDelReto(hoy).toISOString().slice(0, 10)} />
         <Barras
           titulo="Retos del día sin cuenta (se cuentan desde el 13-dic-2026)"
           puntos={retos.map((r) => ({ etiqueta: r.etiqueta, n: r.sin }))}
@@ -211,5 +214,86 @@ function Grupo({ titulo, filas }: { titulo: React.ReactNode; filas: [string, num
         ))}
       </dl>
     </section>
+  );
+}
+
+const nombres: Record<Evento, string> = {
+  pronostico_guardado: "Pronósticos guardados",
+  continuar_clic: "Clics en «Continuar»",
+  completar_clic: "Clics en «Completar»",
+  compartir_jornada: "Jornadas compartidas",
+  compartir_historia: "Historias compartidas",
+  compartir_partido: "Partidos compartidos",
+  invitar_liga: "Invitaciones a ligas",
+  clave_leida: "Claves leídas",
+  lcp_bueno: "LCP bueno", lcp_mejorable: "LCP mejorable", lcp_malo: "LCP malo",
+  inp_bueno: "INP bueno", inp_mejorable: "INP mejorable", inp_malo: "INP malo",
+  cls_bueno: "CLS bueno", cls_mejorable: "CLS mejorable", cls_malo: "CLS malo",
+};
+
+const porcentajeEs = (n: number) => n.toLocaleString("es-ES", { maximumFractionDigits: 1 }) + " %";
+
+function UsoWeb({ datos, hoy }: { datos: CuentaDiaria[] | null; hoy: string }) {
+  const { dias, filas, velocidad } = resumenWeb(datos ?? [], hoy);
+  if (!datos) return <section className="panel met-chart"><h2>Uso de la web</h2>No se pudieron cargar los eventos.</section>;
+  return (
+    <>
+      <section className="panel met-chart">
+        <h2>Velocidad real</h2>
+        <p className="text-sm text-zinc-400">Mediciones buenas en los últimos 7 días · Muestra del 20 % de las vistas</p>
+        <dl className="mt-3 grid grid-cols-3 gap-3">
+          {velocidad.map(({ vital, porcentaje, total }) => (
+            <div key={vital}>
+              <dt className="mono">{vital.toUpperCase()}</dt>
+              <dd>{porcentaje === null ? "Aún sin datos" : (
+                <><strong className="text-xl">{porcentajeEs(porcentaje)}</strong>
+                  <span className="block text-xs text-zinc-400">{total} mediciones</span></>
+              )}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+      <section className="panel met-chart">
+        <h2>Uso de la web</h2>
+        {!filas.length ? <p className="met-vacio">Aún sin datos</p> : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-right text-sm tabular-nums">
+              <thead className="text-zinc-400">
+                <tr><th className="text-left">Evento</th><th>Últimos 7 días</th><th>7 anteriores</th><th>Variación</th><th>28 días</th></tr>
+              </thead>
+              <tbody>
+                {filas.map(({ evento, actual, anterior, cambio, serie }) => {
+                  const max = Math.max(...serie);
+                  return (
+                    <tr key={evento} className="border-t border-white/10">
+                      <th scope="row" className="py-2 pr-3 text-left font-normal">{nombres[evento]}</th>
+                      <td>{actual.toLocaleString("es-ES")}</td>
+                      <td>{anterior.toLocaleString("es-ES")}</td>
+                      <td className="whitespace-nowrap pl-3">
+                        {cambio === null ? "Sin base" : cambio === 0 ? "0 %" :
+                          <span className={cambio > 0 ? "text-emerald-400" : "text-rose-400"}>
+                            {cambio > 0 ? "▲" : "▼"} {porcentajeEs(Math.abs(cambio))}
+                          </span>}
+                      </td>
+                      <td className="pl-4">
+                        <svg width="112" height="24" className="ml-auto text-indigo-300" role="img"
+                          aria-label={serie.map((n, i) => `${corto(dias[i])}: ${n}`).join(", ")}>
+                          {serie.map((n, i) => {
+                            const alto = n ? Math.max(1, n * 24 / max) : 0;
+                            return <rect key={dias[i]} x={4 * i} y={24 - alto} width="3" height={alto} fill="currentColor">
+                              <title>{corto(dias[i])} · {n}</title>
+                            </rect>;
+                          })}
+                        </svg>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+    </>
   );
 }
