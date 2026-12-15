@@ -204,6 +204,9 @@ export async function updateSession(request: NextRequest) {
     !PUBLIC_EXCEPTIONS.includes(pathname);
 
   if (isProtected && !user) {
+    if (pathname === "/adivina/partidos/imagen") {
+      return new NextResponse(null, { status: 401, headers: { "Cache-Control": "private, no-store" } });
+    }
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.searchParams.set("redirect", pathname);

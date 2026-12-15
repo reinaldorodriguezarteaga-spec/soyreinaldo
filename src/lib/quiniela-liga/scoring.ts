@@ -23,13 +23,16 @@ function signo(m: Marcador): number {
   return Math.sign(m.home - m.away);
 }
 
+export function tipoAcierto(pronostico: Marcador, real: Marcador) {
+  if (pronostico.home === real.home && pronostico.away === real.away) return "exacto";
+  return signo(pronostico) === signo(real) ? "acierto" : "fallo";
+}
+
 export function puntosPronostico(
   pronostico: Marcador,
   real: Marcador,
   baremo: Baremo = BAREMO_POR_DEFECTO,
 ): number {
-  if (pronostico.home === real.home && pronostico.away === real.away) {
-    return baremo.exacto;
-  }
-  return signo(pronostico) === signo(real) ? baremo.acierto : 0;
+  const tipo = tipoAcierto(pronostico, real);
+  return tipo === "fallo" ? 0 : baremo[tipo];
 }

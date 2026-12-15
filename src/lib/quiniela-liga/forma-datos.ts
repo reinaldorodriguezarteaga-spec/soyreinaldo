@@ -16,6 +16,10 @@ export async function cargarForma(
   competition: string,
   season: number,
 ): Promise<Map<number, FormaEquipo>> {
+  return (await cargarFormaConHistorial(supabase, competition, season)).forma;
+}
+
+export async function cargarFormaConHistorial(supabase: SupabaseClient, competition: string, season: number) {
   const competicion = COMPETITIONS_BY_SLUG[competition];
   const [{ data: jugados }, oficial] = await Promise.all([
     supabase
@@ -37,18 +41,19 @@ export async function cargarForma(
       ? readCache<StandingRow[]>(standingsCacheKey(competicion), 6 * 3600).catch(() => null)
       : Promise.resolve(null),
   ]);
-  return formaEquipos(
-    (jugados ?? [])
-      .filter((m) => m.score_home != null && m.score_away != null)
-      .map((m) => ({
-        local: m.team_home,
-        visitante: m.team_away,
-        golesLocal: m.score_home!,
-        golesVisitante: m.score_away!,
-        kickoffAt: m.kickoff_at,
-      })),
+  const historial = (jugados ?? [])
+    .filter((m) => m.score_home != null && m.score_away != null)
+    .map((m) => ({
+      local: m.team_home,
+      visitante: m.team_away,
+      golesLocal: m.score_home!,
+      golesVisitante: m.score_away!,
+      kickoffAt: m.kickoff_at,
+    }));
+  const forma = formaEquipos(historial,
     Array.isArray(oficial)
       ? oficial.map((f) => ({ teamId: f.team.id, puesto: f.rank, dg: f.goalsDiff }))
       : null,
   );
+  return { forma, historial };
 }

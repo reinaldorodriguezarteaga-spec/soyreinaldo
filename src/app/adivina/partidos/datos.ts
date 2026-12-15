@@ -1,0 +1,66 @@
+import type { createClient } from "@/lib/supabase/server";
+import { getMyClubLeagues, pickLeague } from "@/lib/quiniela-liga/leagues";
+import { getBaremoDeLiga } from "@/lib/quiniela-liga/baremo";
+
+export const COMPETITION = "laliga";
+export const SEASON = 2026;
+export const TOTAL_JORNADAS = 38;
+
+export async function ligaActiva(userId: string, liga?: string) {
+  const active = pickLeague(await getMyClubLeagues(userId), liga);
+  return { active, baremo: await getBaremoDeLiga(active?.id) };
+}
+
+type TeamRow = { id: number; name: string; logo: string | null };
+type MatchRow = {
+  id: number;
+  matchday: number | null;
+  kickoff_at: string;
+  score_home: number | null;
+  score_away: number | null;
+  finished: boolean;
+  counts_for_scoring: boolean;
+  status: string | null;
+  live_minute: number | null;
+  home: TeamRow | null;
+  away: TeamRow | null;
+};
+
+export async function partidosPropios(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  userId: string,
+  jornada: number,
+) {
+  const { data: matchesData, error } = await supabase
+    .from("lq_matches")
+    .select(
+      `id, matchday, kickoff_at, score_home, score_away, finished, counts_for_scoring, status, live_minute,
+       home:team_home(id, name, logo), away:team_away(id, name, logo)`,
+    )
+    .eq("competition", COMPETITION)
+    .eq("season", SEASON)
+    .eq("matchday", jornada)
+    .order("kickoff_at", { ascending: true })
+    .returns<MatchRow[]>();
+  const matches = matchesData ?? [];
+
+  const matchIds = matches.map((m) => m.id);
+  const pronosticos = matchIds.length
+    ? await supabase.from("lq_predictions")
+        .select("match_id, score_home, score_away")
+        .eq("user_id", userId)
+        .in("match_id", matchIds)
+        .returns<{ match_id: number; score_home: number; score_away: number }[]>()
+    : { data: [], error: null };
+
+  const propios = new Map((pronosticos.data ?? []).map(p => [
+    p.match_id, { home: p.score_home, away: p.score_away },
+  ]));
+  return {
+    partidos: matches.flatMap(m => m.home && m.away ? [{
+      ...m, home: m.home, away: m.away, prediction: propios.get(m.id) ?? null,
+    }] : []),
+    errorPartidos: !!error || matchesData == null,
+    errorPronosticos: !!pronosticos.error || pronosticos.data == null,
+  };
+}
