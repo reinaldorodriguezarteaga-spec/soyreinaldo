@@ -1,5 +1,6 @@
 "use client";
 
+import { ocultarBurbuja } from "@/lib/chat/burbuja";
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -7,10 +8,6 @@ import { useEffect, useState } from "react";
 // El panel (y el AI SDK) solo se descarga al abrir la burbuja: la web no
 // carga ni un byte más para quien no la toca.
 const ChatPanel = dynamic(() => import("./ChatPanel"), { ssr: false });
-
-/** Páginas donde la burbuja estorba: herramientas a pantalla completa, el
- * propio chat y el panel de admin. */
-const SIN_BURBUJA = /^\/(pregunta|admin|pizarra|pizarras|lienzo|login|signup|recuperar|nueva-contrasena)(\/|$)/;
 
 export default function ChatBurbuja({ conSesion }: { conSesion: boolean }) {
   const pathname = usePathname() ?? "/";
@@ -24,7 +21,7 @@ export default function ChatBurbuja({ conSesion }: { conSesion: boolean }) {
     return () => window.removeEventListener("keydown", alEscape);
   }, [abierto]);
 
-  if (SIN_BURBUJA.test(pathname)) return null;
+  if (ocultarBurbuja(pathname)) return null;
 
   return (
     <>

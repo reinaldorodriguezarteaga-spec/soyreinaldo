@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import ScrollHintTabs from "@/components/ScrollHintTabs";
 import { T } from "@/components/EnApp";
-import type { ClubLeague } from "@/lib/quiniela-liga/league-utils";
+import { pickLeague, type ClubLeague } from "@/lib/quiniela-liga/league-utils";
 
 // "Duelos" (18-oct, pedido del dueño): acceso directo a la vista de duelos
 // de la clasificación (`?vista=duelos`), con su propia pestaña.
@@ -31,17 +31,9 @@ export default function QuinielaLigaTabs({ leagues }: { leagues: ClubLeague[] })
   // En la portada se elige quiniela; las pestañas aún no vienen a cuento.
   if (pathname === "/adivina") return null;
 
-  const wanted = params.get("liga")?.toLowerCase();
-  // Mismo criterio que `pickLeague`, repetido aquí porque aquel módulo es de
-  // servidor y este componente corre en el navegador.
-  const active =
-    (wanted
-      ? leagues.find(
-          (l) => l.code.toLowerCase() === wanted || l.id.toLowerCase() === wanted,
-        )
-      : null) ??
-    leagues[0] ??
-    null;
+  // En Gestión la liga viaja en la ruta, incluso tras guardar cambios.
+  const gestion = pathname.match(/^\/adivina\/liga\/([^/]+)/);
+  const active = pickLeague(leagues, gestion?.[1] ?? params.get("liga") ?? undefined);
 
   const liga = active && !active.isPublic ? active.id : null;
   const vistaActual = params.get("vista");

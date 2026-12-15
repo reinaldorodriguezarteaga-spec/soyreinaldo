@@ -50,7 +50,7 @@ export function pickLeague(
  */
 export function leagueHref(path: string, league: ClubLeague | null): string {
   if (!league || league.isPublic) return path;
-  return `${path}?liga=${encodeURIComponent(league.id)}`;
+  return `${path}${path.includes("?") ? "&" : "?"}liga=${encodeURIComponent(league.id)}`;
 }
 
 /** Baremo de puntuación de una liga, en texto. */

@@ -6,7 +6,8 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { COMPETITIONS_BY_SLUG } from "@/lib/sports/competitions";
 import LqMatchCard, { type LqMatchCardData } from "../match-card";
-import { getBaremoPublico } from "@/lib/quiniela-liga/baremo";
+import { getMyClubLeagues, leagueHref, pickLeague, type ClubLeague } from "@/lib/quiniela-liga/leagues";
+import { getBaremoDeLiga } from "@/lib/quiniela-liga/baremo";
 import { puntosPronostico } from "@/lib/quiniela-liga/scoring";
 import { cargarForma } from "@/lib/quiniela-liga/forma-datos";
 import { ultimoCaraACara } from "@/lib/quiniela-liga/cara-a-cara";
@@ -41,10 +42,6 @@ type MatchRow = {
   away: TeamRow | null;
 };
 
-// Los puntos de las tarjetas salen de la librería compartida con el baremo
-// real de la liga pública (la copia local que había aquí llevaba 3/1 a fuego
-// y desmentía a la clasificación cuando el baremo pasó a 5/2).
-
 async function currentJornada(
   supabase: Awaited<ReturnType<typeof createClient>>,
 ): Promise<number> {
@@ -73,10 +70,9 @@ async function currentJornada(
 export default async function QuinielaLigaPartidosPage({
   searchParams,
 }: {
-  searchParams: Promise<{ j?: string }>;
+  searchParams: Promise<{ j?: string; liga?: string }>;
 }) {
-  const baremo = await getBaremoPublico();
-  const { j } = await searchParams;
+  const { j, liga } = await searchParams;
 
   const supabase = await createClient();
   const {
@@ -84,6 +80,8 @@ export default async function QuinielaLigaPartidosPage({
   } = await supabase.auth.getUser();
   if (!user) redirect("/login?redirect=/adivina/partidos");
 
+  const active = pickLeague(await getMyClubLeagues(user.id), liga);
+  const baremo = await getBaremoDeLiga(active?.id);
   const parsed = Number(j);
   const jornada =
     Number.isInteger(parsed) && parsed >= 1 && parsed <= TOTAL_JORNADAS
@@ -225,7 +223,7 @@ export default async function QuinielaLigaPartidosPage({
 
       <section className="section" style={{ paddingTop: 20 }}>
         <div className="wrap">
-          <JornadaTabs active={jornada} />
+          <JornadaTabs active={jornada} league={active} />
 
           <div style={{ marginTop: 16 }}>
             <Suspense fallback={null}>
@@ -242,8 +240,8 @@ export default async function QuinielaLigaPartidosPage({
           <p className="hint" style={{ marginTop: 16 }}>
             Se guarda solo al completar el marcador. Cada partido se cierra 30
             minutos antes del inicio. <b>Marcador exacto {baremo.exacto} pts</b>,
-            acertar el ganador {baremo.acierto} pts. Entras automáticamente en
-            la clasificación pública.
+            acertar el ganador {baremo.acierto} {baremo.acierto === 1 ? "pt" : "pts"}.
+            {(!active || active.isPublic) && " Entras automáticamente en la clasificación pública."}
           </p>
 
           {cards.length === 0 ? (
@@ -272,7 +270,7 @@ export default async function QuinielaLigaPartidosPage({
   );
 }
 
-function JornadaTabs({ active }: { active: number }) {
+function JornadaTabs({ active, league }: { active: number; league: ClubLeague | null }) {
   return (
     <nav
       aria-label="Jornadas"
@@ -285,7 +283,8 @@ function JornadaTabs({ active }: { active: number }) {
         {Array.from({ length: TOTAL_JORNADAS }, (_, i) => i + 1).map((n) => (
           <li key={n}>
             <Link
-              href={`/adivina/partidos?j=${n}`}
+              href={leagueHref(`/adivina/partidos?j=${n}`, league)}
+              aria-current={n === active ? "page" : undefined}
               className={`chip-pill${n === active ? " on" : ""}`}
             >
               J{n}

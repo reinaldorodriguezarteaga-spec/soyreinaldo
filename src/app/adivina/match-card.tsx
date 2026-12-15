@@ -2,7 +2,8 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState } from "react";
+import { necesitaGuardar, trasGuardar } from "@/lib/quiniela-liga/autoguardado";
 import { savePrediction } from "./actions";
 import type { FormaEquipo } from "@/lib/quiniela-liga/forma";
 import { ANFITRION_NOMBRE, type PronosticoAnfitrion } from "@/lib/quiniela-liga/anfitrion";
@@ -88,13 +89,20 @@ export default function LqMatchCard({
 }) {
   const [home, setHome] = useState(String(match.prediction?.home ?? ""));
   const [away, setAway] = useState(String(match.prediction?.away ?? ""));
-  const [savedHome, setSavedHome] = useState(String(match.prediction?.home ?? ""));
-  const [savedAway, setSavedAway] = useState(String(match.prediction?.away ?? ""));
+  const actual = useRef({ home, away });
+  const guardado = useRef({ home, away });
+  const guardando = useRef(false);
+  const peticion = useRef(0);
+  const temporizador = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [status, setStatus] = useState<
     "idle" | "saving" | "saved" | "error" | "locked"
   >("idle");
   const [errMsg, setErrMsg] = useState<string | null>(null);
-  const [, startTransition] = useTransition();
+
+  useEffect(() => () => {
+    peticion.current++;
+    clearTimeout(temporizador.current);
+  }, []);
 
   const liveStatus = match.live.status;
   const isLive = liveStatus != null && LIVE_STATES.has(liveStatus);
@@ -105,32 +113,42 @@ export default function LqMatchCard({
     match.live.scoreHome != null &&
     match.live.scoreAway != null;
   const showScoreBlock = hasScore;
-  const inputsDisabled = match.locked || status === "saving";
+  const inputsDisabled = match.locked || status === "locked";
 
-  function tryAutoSave(nextHome: string, nextAway: string) {
-    if (match.locked) return;
-    if (nextHome === "" || nextAway === "") return;
-    if (nextHome === savedHome && nextAway === savedAway) return;
-    const h = parseInt(nextHome, 10);
-    const a = parseInt(nextAway, 10);
-    if (isNaN(h) || isNaN(a) || h < 0 || a < 0) return;
-
-    setStatus("saving");
+  async function tryAutoSave(nextHome: string, nextAway: string) {
+    if (inputsDisabled) return;
+    clearTimeout(temporizador.current);
+    actual.current = { home: nextHome, away: nextAway };
+    // Una sola escritura en curso para que tampoco se inviertan en el servidor.
+    if (guardando.current) return;
     setErrMsg(null);
-    startTransition(async () => {
-      const res = await savePrediction(match.id, h, a);
-      if (res.ok) {
-        setSavedHome(nextHome);
-        setSavedAway(nextAway);
-        setStatus("saved");
-        setTimeout(() => setStatus("idle"), 1400);
-      } else if (res.reason === "locked") {
-        setStatus("locked");
-      } else {
-        setStatus("error");
-        setErrMsg(res.message);
+    if (!necesitaGuardar(actual.current, guardado.current)) {
+      setStatus("idle");
+      return;
+    }
+
+    guardando.current = true;
+    setStatus("saving");
+    while (true) {
+      clearTimeout(temporizador.current);
+      const id = ++peticion.current;
+      const enviado = actual.current;
+      const res = await savePrediction(match.id, Number(enviado.home), Number(enviado.away))
+        .catch(() => ({ ok: false, reason: "error", message: "No se pudo guardar" } as const));
+      if (id !== peticion.current) return;
+      if (res.ok) guardado.current = enviado;
+      const estado = trasGuardar(actual.current, enviado,
+        res.ok ? "ok" : res.reason === "locked" ? "locked" : "error",
+      );
+      if (estado === "repetir") continue;
+      setStatus(estado);
+      if (estado === "error" && !res.ok) setErrMsg(res.message);
+      if (estado === "saved") {
+        temporizador.current = setTimeout(() => setStatus("idle"), 1400);
       }
-    });
+      break;
+    }
+    guardando.current = false;
   }
 
   const { day, time } = formatKickoff(match.kickoffAt);

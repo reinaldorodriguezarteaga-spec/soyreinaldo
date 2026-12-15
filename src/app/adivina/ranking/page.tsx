@@ -2,7 +2,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { getMyClubLeagues, pickLeague, leagueHref } from "@/lib/quiniela-liga/leagues";
 import LeagueSwitcher from "../league-switcher";
-import { getBaremoPublico } from "@/lib/quiniela-liga/baremo";
+import { getBaremoDeLiga } from "@/lib/quiniela-liga/baremo";
 import { textoBaremo } from "@/lib/quiniela-liga/league-utils";
 import { ANFITRION_ID, ANFITRION_NOMBRE } from "@/lib/quiniela-liga/anfitrion";
 import {
@@ -15,8 +15,7 @@ import DuelosVista from "./duelos-vista";
 import { medallasDe } from "@/lib/quiniela-liga/medallas";
 import { jornadasDeLaLiga } from "@/lib/quiniela-liga/jornadas-jugador";
 import { T } from "@/components/EnApp";
-
-const SIN_JUGAR = new Set(["PST", "ABD", "CANC"]);
+import { estadoJornadas, type PartidoJornada } from "@/lib/quiniela-liga/estado-jornadas";
 
 /** Liga pública "Quiniela LaLiga 2026-27": lo que ve quien no ha entrado. */
 const PUBLIC_LEAGUE_ID = "9f992fa0-5f45-4204-87a7-b4c5feda6ae1";
@@ -69,7 +68,7 @@ export default async function QuinielaLigaRankingPage({
   const active = pickLeague(leagues, liga);
   const leagueId = active?.id ?? PUBLIC_LEAGUE_ID;
 
-  const baremo = await getBaremoPublico();
+  const baremo = await getBaremoDeLiga(leagueId);
 
   const { data } = await supabase.rpc("lq_leaderboard", {
     p_league_id: leagueId,
@@ -99,23 +98,8 @@ export default async function QuinielaLigaRankingPage({
     .from("lq_matches")
     .select("matchday, finished, status")
     .eq("counts_for_scoring", true)
-    .lte("kickoff_at", new Date().toISOString())
-    .returns<{ matchday: number; finished: boolean; status: string | null }[]>();
-  const porJornada = new Map<number, { total: number; fin: number }>();
-  for (const m of partidos ?? []) {
-    // Aplazados, suspendidos y cancelados no cuentan para cerrar la jornada.
-    if (m.status && SIN_JUGAR.has(m.status)) continue;
-    const acc = porJornada.get(m.matchday) ?? { total: 0, fin: 0 };
-    acc.total += 1;
-    if (m.finished) acc.fin += 1;
-    porJornada.set(m.matchday, acc);
-  }
-  const conPartidos = [...porJornada.entries()].filter(([, v]) => v.fin > 0).map(([n]) => n);
-  const terminadas = [...porJornada.entries()]
-    .filter(([, v]) => v.total > 0 && v.fin === v.total)
-    .map(([n]) => n);
-  const ultimaTerminada = terminadas.length ? Math.max(...terminadas) : null;
-  const ultimaConPartidos = conPartidos.length ? Math.max(...conPartidos) : null;
+    .returns<PartidoJornada[]>();
+  const { conPartidos, terminadas, ultimaTerminada, ultimaConPartidos } = estadoJornadas(partidos ?? []);
 
   // Pestaña "Jornada": la pedida en ?j=, o la más reciente con partidos.
   const enVistaJornada = vista === "jornada" && ultimaConPartidos != null;

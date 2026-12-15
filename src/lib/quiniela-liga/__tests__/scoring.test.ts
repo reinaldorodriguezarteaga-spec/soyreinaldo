@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { textoBaremo } from "../league-utils";
 import { puntosPronostico, BAREMO_POR_DEFECTO } from "../scoring";
 
 describe("puntos de un pronóstico", () => {
@@ -28,6 +29,14 @@ describe("puntos de un pronóstico", () => {
     expect(puntosPronostico({ home: 2, away: 1 }, { home: 2, away: 1 }, baremo)).toBe(5);
     expect(puntosPronostico({ home: 4, away: 1 }, { home: 2, away: 1 }, baremo)).toBe(2);
     expect(puntosPronostico({ home: 0, away: 1 }, { home: 2, away: 1 }, baremo)).toBe(0);
+  });
+
+  it.each([[3, 1, "1 pt"], [5, 2, "2 pts"]])("anuncia y aplica el mismo baremo %i/%i", (exacto, acierto, texto) => {
+    const baremo = { exacto, acierto };
+    const real = { home: 2, away: 1 };
+    expect(textoBaremo(baremo)).toBe(`marcador exacto ${exacto} pts, acertar el ganador ${texto}`);
+    expect(puntosPronostico(real, real, baremo)).toBe(exacto);
+    expect(puntosPronostico({ home: 1, away: 0 }, real, baremo)).toBe(acierto);
   });
 
   it("permite un baremo a cero sin romperse", () => {
