@@ -1,3 +1,4 @@
+import { aligerarDirecto } from "@/lib/sports/marcadores-servidor";
 import { NextResponse } from "next/server";
 import { getHomeWidgetData } from "@/lib/sports/widget-data";
 import { COMPETITIONS } from "@/lib/sports/competitions";
@@ -15,7 +16,7 @@ export const runtime = "nodejs";
 export async function GET() {
   try {
     const data = await getHomeWidgetData(COMPETITIONS);
-    return NextResponse.json(data);
+    return NextResponse.json(await aligerarDirecto(data));
   } catch {
     return NextResponse.json({ error: "Directo no disponible" }, { status: 503 });
   }

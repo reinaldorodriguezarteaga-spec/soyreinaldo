@@ -4,21 +4,24 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { CalendarDay, HomeWidgetData } from "@/lib/sports/widget-data";
 import { diaMadrid, fusionarParcial, medianocheMadrid, siguienteSaque, vistaHoy } from "@/lib/sports/hoy";
-import HomeMatchWidgetClient from "@/components/HomeMatchWidgetClient";
+import { Marcadores } from "./HomeMarcadores";
+import { detectarGoles, type Lado } from "@/lib/sports/marcadores";
+import type { Pronosticos } from "@/lib/sports/marcadores-servidor";
 import HomeCalendarView from "@/components/HomeCalendarView";
 import HomeFechas from "@/components/HomeFechas";
 import { useDirecto } from "@/components/useDirecto";
 import type { Seguidos } from "@/lib/favoritos-puros";
 
 export default function HomeScoreboardTabs({
-  widgetData, calendarDays, errorCalendario, respaldo, favoriteTeamIds, seguidos, hoy,
+  widgetData, calendarDays, errorCalendario, respaldo, pronosticos, ahora, seguidos, hoy,
 }: {
   hoy: string;
   widgetData: HomeWidgetData | null;
   calendarDays: CalendarDay[] | null;
   errorCalendario: boolean;
   respaldo: boolean;
-  favoriteTeamIds: number[];
+  pronosticos: Pronosticos;
+  ahora: number;
   seguidos: Seguidos;
 }) {
   const router = useRouter();
@@ -117,14 +120,37 @@ export default function HomeScoreboardTabs({
   }, [errorCalendario, hoy, refrescar, router, viendoHoy]);
 
   const { calendario, error, vacio } = vistaHoy(data, calendarDays, errorCalendario);
-  const equipos = new Set(favoriteTeamIds);
-  const primero = data?.groups.some(g => g.live.some(f => equipos.has(f.teams.home.id) || equipos.has(f.teams.away.id)));
-  const directo = data && data.groups.length > 0 ? (
-    <HomeMatchWidgetClient key="directo" initial={data} liveOnly favoriteTeamIds={favoriteTeamIds} seguidos={seguidos} />
-  ) : null;
+  const [reloj, setReloj] = useState(ahora);
+  useEffect(() => {
+    const timer = setInterval(() => setReloj(Date.now()), 60_000);
+    return () => clearInterval(timer);
+  }, []);
+
+  // Comparar únicamente instantáneas aceptadas tras la fusión de G1.
+  const [anterior, setAnterior] = useState(data);
+  const [goles, setGoles] = useState(() => new Map<number, Lado[]>());
+  if (data !== anterior) {
+    setAnterior(data);
+    if (anterior && data) {
+      const previos = anterior.groups.flatMap(g => [...g.live, ...g.finishedToday]);
+      const actuales = data.groups.flatMap(g => [...g.live, ...g.finishedToday]);
+      const cambios = detectarGoles(previos, actuales);
+      if (cambios.size) setGoles(new Map([...goles, ...cambios]));
+    }
+  }
+  // Un gol en otro campo no debe acortar ni reiniciar los ocho segundos.
+  const expirar = useCallback((id: number) => {
+    setGoles(prev => {
+      const copia = new Map(prev);
+      copia.delete(id);
+      return copia;
+    });
+  }, []);
+
   const aviso = error || fallo || offline;
   return (
-    <div aria-label="Marcador y calendario">
+    <Marcadores.Provider value={{ seguidos, ahora: reloj, pronosticos, goles }}>
+      {Array.from(goles, ([id, lados]) => <AvisoGol key={id} id={id} lados={lados} expirar={expirar} />)}
       <HomeFechas hoy={hoy} seguidos={seguidos} elegido={fecha ?? hoy} cambiarFecha={dia => {
         setFecha(dia === hoy ? null : dia);
         if (!viendoHoy && dia === hoy) void refrescar();
@@ -137,11 +163,19 @@ export default function HomeScoreboardTabs({
             <button type="button" className="backbtn" onClick={() => router.refresh()}>Reintentar</button>
           </div>
         )}
-        {calendario.length ? (
-          <HomeCalendarView days={calendario} liveContent={directo} vivoPrimero={primero} seguidos={seguidos} />
-        ) : directo}
+        {!!(calendario.length || data?.groups.length) && (
+          <HomeCalendarView days={calendario} data={data} hoy={hoy} seguidos={seguidos} />
+        )}
         {!aviso && vacio && <p className="panel hfechas__aviso">Hoy no hay partidos de nuestras competiciones.</p>}
       </HomeFechas>
-    </div>
+    </Marcadores.Provider>
   );
+}
+
+function AvisoGol({ id, lados, expirar }: { id: number; lados: Lado[]; expirar: (id: number) => void }) {
+  useEffect(() => {
+    const timer = setTimeout(() => expirar(id), 8000);
+    return () => clearTimeout(timer);
+  }, [id, lados, expirar]);
+  return null;
 }

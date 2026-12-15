@@ -1,5 +1,6 @@
 "use server";
 
+import { pronosticosPortada } from "@/lib/sports/marcadores-servidor";
 import { unstable_cache } from "next/cache";
 import { COMPETITIONS } from "@/lib/sports/competitions";
 import { fixtureLigero, getPartidosDelDia, type DiaPortada } from "@/lib/sports/widget-data";
@@ -21,9 +22,12 @@ const cargar = unstable_cache(
  * calendario guardado por el cron: no gasta cuota. Solo fechas razonables
  * (±60 días), para que nadie llene la caché de claves basura.
  */
-export async function partidosDelDia(dateKey: string): Promise<DiaPortada | null> {
+export async function partidosDelDia(dateKey: string) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) return null;
   const t = Date.parse(`${dateKey}T12:00:00Z`);
   if (!Number.isFinite(t) || Math.abs(t - Date.now()) > MARGEN_DIAS * 86_400_000) return null;
-  return cargar(dateKey).catch(() => null);
+  const dia = await cargar(dateKey).catch(() => null);
+  if (!dia) return null;
+  const pronosticos = await pronosticosPortada(dia.grupos.flatMap(g => g.fixtures)).catch(() => ({}));
+  return { ...dia, pronosticos };
 }

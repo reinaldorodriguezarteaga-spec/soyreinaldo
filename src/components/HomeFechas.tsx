@@ -1,10 +1,11 @@
 "use client";
 import { Star } from "lucide-react";
 
-import Link from "next/link";
+import { useContext } from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { partidosDelDia } from "@/app/acciones-portada";
-import CompactMatchRow from "@/components/CompactMatchRow";
+import { Grupos, Marcadores } from "./HomeMarcadores";
+import type { Pronosticos } from "@/lib/sports/marcadores-servidor";
 import { esDeFavoritos, useSoloFavoritos, type Seguidos } from "@/lib/solo-favoritos";
 import { estadoDia } from "@/lib/sports/estado-dia";
 import type { DiaPortada } from "@/lib/sports/widget-data";
@@ -50,7 +51,8 @@ export default function HomeFechas({
   /** El feed de hoy. */
   children: React.ReactNode;
 }) {
-  const [datos, setDatos] = useState<Partial<Record<string, DiaPortada>>>({});
+  const marcador = useContext(Marcadores);
+  const [datos, setDatos] = useState<Partial<Record<string, DiaPortada & { pronosticos: Pronosticos }>>>({});
   const [diaError, setDiaError] = useState<string | null>(null);
   const [soloFav] = useSoloFavoritos();
   const tira = useRef<HTMLDivElement>(null);
@@ -135,8 +137,7 @@ export default function HomeFechas({
     tieneSeguidos && !soloFav
       ? grupos.flatMap((g) =>
           g.fixtures
-            .filter((fx) => esDeFavoritos(seguidos!, fx.teams.home.id, fx.teams.away.id))
-            .map((fx) => ({ fx, slug: g.slug, nombre: g.nombre })),
+            .filter((fx) => esDeFavoritos(seguidos!, fx.teams.home.id, fx.teams.away.id)),
         )
       : [];
 
@@ -192,42 +193,13 @@ export default function HomeFechas({
           </button>
         </p>
       ) : (
-        <>
-          {deFavoritos.length > 0 && (
-            <div className="panel" style={{ overflow: "hidden" }}>
-              <div className="hfechas__cab">
-                <b className="truncate"><Star className="ico-txt" aria-hidden /> Tus favoritos</b>
-              </div>
-              <div style={{ borderTop: "1px solid var(--line)", padding: "4px 12px 12px" }}>
-                <div className="hmrowlist">
-                  {deFavoritos.map(({ fx, slug, nombre }) => (
-                    <CompactMatchRow key={fx.fixture.id} fx={fx} href={`/liga/${slug}/partido/${fx.fixture.id}`} badge={nombre} />
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
-          {grupos.map((g) => (
-          <div key={g.slug} className="panel" style={{ overflow: "hidden" }}>
-            <div className="hfechas__cab">
-              <b className="truncate">{g.nombre}</b>
-              <span className="mono">
-                {g.fixtures.length} partido{g.fixtures.length === 1 ? "" : "s"}
-              </span>
-              <Link href={`/liga/${g.slug}`} className="match__when" style={{ color: "var(--accent)", textDecoration: "none" }}>
-                Ver todo →
-              </Link>
-            </div>
-            <div style={{ borderTop: "1px solid var(--line)", padding: "4px 12px 12px" }}>
-              <div className="hmrowlist">
-                {g.fixtures.map((fx) => (
-                  <CompactMatchRow key={fx.fixture.id} fx={fx} href={`/liga/${g.slug}/partido/${fx.fixture.id}`} />
-                ))}
-              </div>
-            </div>
-          </div>
-          ))}
-        </>
+        <Marcadores.Provider value={{ ...marcador, pronosticos: dia?.pronosticos ?? {} }}>
+          {deFavoritos.length > 0 && <div>
+            <h3 className="mp-titulo"><Star className="ico-txt" aria-hidden /> Tus favoritos</h3>
+            <Grupos partidos={deFavoritos} />
+          </div>}
+          <Grupos partidos={grupos.flatMap(g => g.fixtures)} />
+        </Marcadores.Provider>
       )}
     </div>
   );

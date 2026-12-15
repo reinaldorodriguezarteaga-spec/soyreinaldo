@@ -2,8 +2,9 @@
 import { Star } from "lucide-react";
 
 import { useState } from "react";
-import type { CalendarDay } from "@/lib/sports/widget-data";
-import CompactMatchRow from "@/components/CompactMatchRow";
+import { delDirecto, tuPartido } from "@/lib/sports/marcadores";
+import type { CalendarDay, CalendarFixture, HomeWidgetData } from "@/lib/sports/widget-data";
+import { Grupos, TuPartido } from "./HomeMarcadores";
 import { esDeFavoritos, useSoloFavoritos, type Seguidos } from "@/lib/solo-favoritos";
 
 /** Nº máximo de días a mostrar de entrada — la sección es una lista
@@ -16,44 +17,24 @@ const MAX_DAYS = 7;
  * "Ver más días". */
 const DIAS_MOVIL = 2;
 
-/**
- * Contenido de la pestaña "Calendario" (envuelto por `HomeScoreboardTabs`).
- * Combina las próximas fixturas de las 9 competiciones + los amistosos de
- * los equipos destacados en una lista cronológica agrupada por día ("Hoy",
- * "Mañana", "Vie 15 ago"…). Solo "Hoy" y los favoritos van abiertos de
- * entrada; el resto de días, plegados. Presentacional puro — sin fetch propio,
- * `HomeScoreboard` ya trae los datos.
- */
-export default function HomeCalendarView({
-  days,
-  liveContent,
-  vivoPrimero = false,
-  seguidos,
-}: {
+export default function HomeCalendarView({ days, data, hoy, seguidos }: {
   days: CalendarDay[];
-  /** Equipos ⭐: con "Solo favoritos" activo, solo sus partidos. */
-  seguidos?: Seguidos;
-  /** Bloque "En vivo" (HomeMatchWidgetClient liveOnly) — se pinta entre el
-   * grupo de favoritos y los días de próximos partidos, como pidió el
-   * dueño ("los en vivo junto con el calendario, arriba de los próximos"). */
-  liveContent?: React.ReactNode;
-  /** Algún favorito está jugando: el directo va antes que "⭐ Tus favoritos". */
-  vivoPrimero?: boolean;
+  data: HomeWidgetData | null;
+  hoy: string;
+  seguidos: Seguidos;
 }) {
-  // El grupo "⭐ Tus favoritos" (si existe, siempre el primero) no consume
-  // un hueco de los MAX_DAYS de días reales.
   const [soloFav, setSoloFav] = useSoloFavoritos();
-  const tieneSeguidos = !!seguidos && seguidos.equipos.length > 0;
-  if (soloFav && tieneSeguidos) {
-    days = days
-      .map((d) => ({
-        ...d,
-        fixtures: d.fixtures.filter((fx) =>
-          esDeFavoritos(seguidos!, fx.teams.home.id, fx.teams.away.id),
-        ),
-      }))
-      .filter((d) => d.fixtures.length > 0);
-  }
+  const tieneSeguidos = seguidos.equipos.length > 0;
+  const favorito = (f: CalendarFixture) => esDeFavoritos(seguidos, f.teams.home.id, f.teams.away.id);
+  const vivos = data?.groups.flatMap(g => g.live.map(delDirecto)) ?? [];
+  const finales = data?.groups.flatMap(g => g.finishedToday.map(delDirecto)) ?? [];
+  const destacado = tuPartido([...vivos, ...days.flatMap(d => d.fixtures), ...finales], seguidos.equipos, hoy);
+  const visible = (f: CalendarFixture) => !soloFav || !tieneSeguidos || favorito(f);
+  const incluir = (f: CalendarFixture) => visible(f) && f.fixture.id !== destacado?.fixture.id;
+  const primero = (a: CalendarFixture, b: CalendarFixture) => Number(favorito(b)) - Number(favorito(a));
+  const directo = vivos.filter(incluir).sort(primero);
+  const terminados = finales.filter(incluir).sort(primero);
+  days = days.map(d => ({ ...d, fixtures: d.fixtures.filter(incluir) })).filter(d => d.fixtures.length);
   const hasFavGroup = days[0]?.dateKey === "favoritos";
   const favDay = hasFavGroup ? [days[0]] : [];
   const restDays = (hasFavGroup ? days.slice(1) : days).slice(0, MAX_DAYS);
@@ -67,17 +48,19 @@ export default function HomeCalendarView({
   // Si hoy no se juega nada, se abre el primer día que tenga partidos (25-nov):
   // la portada lleva el calendario arriba y nadie debe llegar a una lista
   // de días cerrados.
-  const primerDia = restDays.some((d) => d.label === "Hoy") ? null : restDays[0]?.dateKey;
+  const primerDia = (destacado && visible(destacado)) || directo.length || terminados.length || restDays.some((d) => d.label === "Hoy") ? null : restDays[0]?.dateKey;
   const abierto = (day: CalendarDay) =>
     modo === "todo" ||
     (modo === "auto" &&
       (day.label === "Hoy" || day.dateKey === "favoritos" || day.dateKey === primerDia));
   const [verMas, setVerMas] = useState(false);
-  const primeros = restDays.slice(0, DIAS_MOVIL);
+  const hoyPendiente = restDays.find(d => d.dateKey === hoy);
+  const primeros = restDays.slice(0, DIAS_MOVIL).filter(d => d.dateKey !== hoy);
   const resto = restDays.slice(DIAS_MOVIL);
 
   return (
     <div className="space-y-3">
+      {destacado && visible(destacado) && <TuPartido fx={destacado} />}
       <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
         {tieneSeguidos && (
           <label className="solofav">
@@ -89,13 +72,13 @@ export default function HomeCalendarView({
             <span>Solo favoritos <Star className="ico-txt" aria-hidden /></span>
           </label>
         )}
-        <button
+        {days.some(d => d.label !== "Hoy") && <button
           type="button"
           className="backbtn"
           onClick={() => setModo((m) => (m === "todo" ? "nada" : "todo"))}
         >
           {modo === "todo" ? "Contraer todo ▴" : "Expandir todo ▾"}
-        </button>
+        </button>}
       </div>
 
       {/* El calendario tiene su propio scroll.
@@ -115,16 +98,20 @@ export default function HomeCalendarView({
        * táctil la caja no tiene scroll y los días a partir del tercero
        * esperan detrás de "Ver más días" (CSS `.hmcal-resto--oculto`). */}
       <div className="hmcal-scroll space-y-3">
-        {soloFav && tieneSeguidos && days.length === 0 && (
+        {soloFav && tieneSeguidos && !days.length && !directo.length && !terminados.length && !(destacado && visible(destacado)) && (
           <p className="panel" style={{ padding: "14px 16px", color: "var(--text-dim)", fontSize: "0.88rem" }}>
             En los próximos días no juega ninguno de tus favoritos.
           </p>
         )}
-        {vivoPrimero && liveContent}
+        <Grupos partidos={directo} vivo />
         {favDay.map((day) => (
           <DayCard key={`${day.dateKey}-${modo}`} day={day} open={abierto(day)} />
         ))}
-        {!vivoPrimero && liveContent}
+        {hoyPendiente && <Grupos partidos={hoyPendiente.fixtures} />}
+        {terminados.length > 0 && <div>
+          <h3 className="mp-titulo">Finalizados hoy</h3>
+          <Grupos partidos={terminados} />
+        </div>}
         {primeros.map((day) => (
           <DayCard key={`${day.dateKey}-${modo}`} day={day} open={abierto(day)} />
         ))}
@@ -147,7 +134,7 @@ export default function HomeCalendarView({
 
 function DayCard({ day, open = true }: { day: CalendarDay; open?: boolean }) {
   return (
-    <details className="panel disclosure" style={{ overflow: "hidden" }} open={open}>
+    <details className="disclosure mp-dia" open={open}>
       <summary
         style={{
           display: "flex",
@@ -175,19 +162,7 @@ function DayCard({ day, open = true }: { day: CalendarDay; open?: boolean }) {
           ▾
         </span>
       </summary>
-      <div style={{ borderTop: "1px solid var(--line)", padding: "4px 12px 12px" }}>
-        <div className="hmrowlist">
-          {day.fixtures.map((fx) => (
-            <CompactMatchRow
-              key={fx.fixture.id}
-              fx={fx}
-              href={fx.linkSlug ? `/liga/${fx.linkSlug}/partido/${fx.fixture.id}` : null}
-              badge={fx.competitionLabel}
-              dateLabel={fx.dayLabel}
-            />
-          ))}
-        </div>
-      </div>
+      <Grupos partidos={day.fixtures} />
     </details>
   );
 }
