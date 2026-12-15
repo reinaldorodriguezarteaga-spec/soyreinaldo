@@ -5,18 +5,32 @@ import { medir } from "@/lib/metricas";
 
 export function TextoClave({ texto }: { texto: string }) {
   const ref = useRef<HTMLParagraphElement>(null);
+  const [abierto, setAbierto] = useState(false);
+  const [cortado, setCortado] = useState(false);
   useEffect(() => {
     const nodo = ref.current;
-    if (!nodo || !("IntersectionObserver" in window)) return;
+    if (!nodo) return;
+    const medirCorte = () => setCortado(nodo.scrollHeight > nodo.clientHeight + 1);
+    medirCorte();
+    const ro = new ResizeObserver(medirCorte);
+    ro.observe(nodo);
+    if (!("IntersectionObserver" in window)) return () => ro.disconnect();
     const observer = new IntersectionObserver(([entrada]) => {
       if (entrada.intersectionRatio < 0.5) return;
       observer.disconnect();
       medir("clave_leida");
     }, { threshold: 0.5 });
     observer.observe(nodo);
-    return () => observer.disconnect();
+    return () => { observer.disconnect(); ro.disconnect(); };
   }, []);
-  return <p ref={ref} className="mt-2 whitespace-pre-wrap [overflow-wrap:anywhere]">{texto}</p>;
+  return <>
+    <p ref={ref} className={`clave__texto${abierto ? "" : " clave__texto--corto"}`}>{texto}</p>
+    {(cortado || abierto) && (
+      <button type="button" className="clave__mas" aria-expanded={abierto} onClick={() => setAbierto(a => !a)}>
+        {abierto ? "Leer menos" : "Leer más"}
+      </button>
+    )}
+  </>;
 }
 
 export function EditorClave({ texto, guardar }: {
@@ -38,5 +52,5 @@ export function EditorClave({ texto, guardar }: {
       </button>
     </form>
   );
-  return texto ? <details className="mt-2"><summary className="cursor-pointer">Editar</summary>{formulario}</details> : formulario;
+  return texto ? <details className="clave__editar"><summary>Editar</summary>{formulario}</details> : formulario;
 }
