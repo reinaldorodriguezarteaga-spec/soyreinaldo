@@ -62,6 +62,7 @@ import Countdown from "./countdown";
 import MatchTabs from "./match-tabs";
 import MatchFicha from "./match-ficha";
 import { roundMeta } from "@/lib/sports/rounds";
+import { estadoPartido } from "@/lib/sports/marcadores";
 import Cronologia, { nombreConocido, type Ev } from "./cronologia";
 
 /** Etiqueta ES de una ronda: la misma traducción que el calendario
@@ -550,36 +551,39 @@ export default async function LigaPartidoPage({
             {played ? "Más resultados" : "Más partidos"} de {competition.name} →
           </Link>
 
-          <div id="cabecera-partido" className="panel" style={{ marginTop: 16, padding: "24px 20px" }}>
+          {/* 15-dic (dueño): «se sigue viendo igual el marcador». Mismo
+              lenguaje que el destacado de la portada (`.mp-destacado`):
+              fondo con color, escudos grandes, marcador en la tipografía de
+              la marca y minuto con barra. En escritorio, centrado y con
+              ancho máximo: a lo ancho de la pantalla todo quedaba disperso. */}
+          <div id="cabecera-partido" className="panel ficha-cab">
             <div className="match__meta" style={{ marginBottom: 14, justifyContent: "center" }}>
               <span className="match__grp">{roundLabelEs(fx.league.round, competition.name)}</span>
             </div>
 
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "1fr auto 1fr",
-                alignItems: "start",
-                gap: 12,
-              }}
-            >
+            <div className="ficha-cab__duelo">
               <TeamHead competition={competition} team={home} winner={home.winner} puesto={puestoHome} />
-              <div style={{ textAlign: "center", paddingTop: 10 }}>
-                <div className="display" style={{ fontSize: "2.8rem", whiteSpace: "nowrap", lineHeight: 1 }}>
+              <div className="ficha-cab__centro">
+                <div className="ficha-cab__marcador">
                   {played ? (
                     <>
                       {fx.goals.home ?? 0}
-                      <span style={{ color: "var(--text-dim)", margin: "0 10px" }}>–</span>
+                      <span className="ficha-cab__guion">–</span>
                       {fx.goals.away ?? 0}
                     </>
                   ) : (
-                    <span style={{ color: "var(--text-dim)", fontSize: "1.4rem" }}>VS</span>
+                    <span className="ficha-cab__vs">VS</span>
                   )}
                 </div>
                 {estado.tanda && <p className="mt-1 font-semibold tabular-nums">{estado.tanda}</p>}
-                <p style={{ marginTop: 12, fontSize: "0.85rem", color: live ? "var(--mal)" : "var(--text-dim)" }}>
-                  {live && <span className="livepulse" />} {estado.texto}
-                </p>
+                {live ? (
+                  <span className="mp-min ficha-cab__min">
+                    <span className="livepulse" /> {estado.texto}
+                    <span className="mp-barra"><i style={{ width: `${estadoPartido(fx).progreso * 100}%` }} /></span>
+                  </span>
+                ) : (
+                  <p className="ficha-cab__estado">{estado.texto}</p>
+                )}
               </div>
               <TeamHead competition={competition} team={away} winner={away.winner} puesto={puestoAway} />
             </div>
@@ -861,35 +865,12 @@ function TeamHead({
     <Link
       href={`/liga/${competition.slug}/equipo/${team.id}`}
       title={`Ver el historial de ${team.name}`}
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        gap: 8,
-        opacity: winner === false ? 0.6 : 1,
-        textDecoration: "none",
-        color: "inherit",
-      }}
+      className="ficha-cab__equipo"
+      style={{ opacity: winner === false ? 0.6 : 1 }}
     >
-      <Image
-        src={team.logo}
-        alt=""
-        width={60}
-        height={60}
-        unoptimized
-        style={{ width: 60, height: 60, objectFit: "contain" }}
-      />
-      <span style={{ fontWeight: 700, textAlign: "center", fontSize: "0.95rem" }}>
-        {team.name}
-      </span>
-      {puesto && (
-        <span
-          className="mono"
-          style={{ color: "var(--text-dim)", fontSize: "0.8125rem", marginTop: -4 }}
-        >
-          {puesto}
-        </span>
-      )}
+      <Image src={team.logo} alt="" width={76} height={76} unoptimized />
+      <span className="ficha-cab__nombre">{team.name}</span>
+      {puesto && <span className="mono ficha-cab__puesto">{puesto}</span>}
     </Link>
   );
 }

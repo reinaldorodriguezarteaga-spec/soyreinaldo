@@ -61,17 +61,17 @@ export async function ClavePartido({ fixtureId, slug }: Partido) {
   }
 
   return (
-    <aside id="clave" className="panel mx-auto mt-4 max-w-2xl p-4 text-left">
-      <div className="flex items-center gap-3">
-        <Image src="/branding/avatar.jpg" width={40} height={40} alt="" className="rounded-full" />
-        <div>
-          <h2 className="font-bold">La clave de Reinaldo</h2>
-          {fecha && <time dateTime={fecha} className="text-xs text-text-dim">
-            {data?.editado_at && "Editada · "}
-            {new Date(fecha).toLocaleString("es-ES", { timeZone: "Europe/Madrid", dateStyle: "medium", timeStyle: "short" })}
-          </time>}
-        </div>
-      </div>
+    // 15-dic (dueño): «se ve muy grande». Ahora es una cita compacta: avatar
+    // pequeño, título en una línea y el texto cortado a 3 líneas con «Leer más».
+    <aside id="clave" className="clave">
+      <header className="clave__cab">
+        <Image src="/branding/avatar.jpg" width={28} height={28} alt="" className="rounded-full" />
+        <h2>La clave de Reinaldo</h2>
+        {fecha && <time dateTime={fecha}>
+          {data?.editado_at && "Editada · "}
+          {new Date(fecha).toLocaleString("es-ES", { timeZone: "Europe/Madrid", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
+        </time>}
+      </header>
       <TextoClave key={fixtureId} texto={data.texto} />
       {admin && <EditorClave key={fecha} texto={data.texto} guardar={guardar} />}
     </aside>
