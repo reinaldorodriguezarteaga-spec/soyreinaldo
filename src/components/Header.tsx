@@ -1,5 +1,7 @@
 "use client";
 
+import { MessageCircle } from "lucide-react";
+import { ocultarBurbuja } from "@/lib/chat/burbuja";
 import BackButton from "@/components/BackButton";
 import CompeticionesMenu from "@/components/CompeticionesMenu";
 import Link from "next/link";
@@ -297,6 +299,11 @@ export default function Header({
             </div>
 
             <div className="nav__cta">
+              {!buscando && !ocultarBurbuja(pathname) && (
+                <Link href="/pregunta" className="nav__chat" aria-label="Pregúntale a Reinaldo">
+                  <MessageCircle size={21} aria-hidden />
+                </Link>
+              )}
               <HeaderSearch
                 abierto={buscando}
                 onAbrir={() => setBuscando(true)}

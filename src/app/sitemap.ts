@@ -33,10 +33,8 @@ export const revalidate = 3600;
  */
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const now = new Date();
-
   const estaticas: MetadataRoute.Sitemap = [
-    { url: SITE, lastModified: now, changeFrequency: "hourly", priority: 1 },
+    { url: SITE, changeFrequency: "hourly", priority: 1 },
     { url: `${SITE}/redes`, changeFrequency: "monthly", priority: 0.6 },
     { url: `${SITE}/sobre-reinaldo`, changeFrequency: "monthly", priority: 0.7 },
     { url: `${SITE}/camisetas`, changeFrequency: "monthly", priority: 0.5 },
@@ -59,40 +57,40 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // «contenido de poco valor». Ver liga/[slug]/layout.tsx.
 
   // Los análisis: son el contenido propio, el que de verdad puede posicionar
-  // por sí solo. Van con prioridad alta y su fecha real de publicación.
+  // por sí solo. Van con prioridad alta y su fecha real de modificación.
   const analisis: MetadataRoute.Sitemap = (await listarPublicados(200).catch(() => []))
     .map((a) => ({
       url: `${SITE}/analisis/${a.slug}`,
-      lastModified: new Date(a.updated_at),
+      ...(a.updated_at ? { lastModified: a.updated_at } : {}),
       changeFrequency: "monthly" as const,
       priority: 0.9,
     }));
 
   return [
     ...estaticas,
-    { url: `${SITE}/analisis`, lastModified: now, changeFrequency: "weekly" as const, priority: 0.9 },
-    { url: `${SITE}/messi-vs-ronaldo`, lastModified: now, changeFrequency: "daily" as const, priority: 0.8 },
-    { url: `${SITE}/pizarras`, lastModified: now, changeFrequency: "monthly" as const, priority: 0.6 },
-    { url: `${SITE}/pizarra`, lastModified: now, changeFrequency: "weekly" as const, priority: 0.7 },
-    { url: `${SITE}/pizarra/fotos`, lastModified: now, changeFrequency: "monthly" as const, priority: 0.6 },
-    { url: `${SITE}/pizarra/comunidad`, lastModified: now, changeFrequency: "daily" as const, priority: 0.6 },
-    { url: `${SITE}/adivina-champions`, lastModified: now, changeFrequency: "daily" as const, priority: 0.7 },
-    { url: `${SITE}/juegos/ranking`, lastModified: now, changeFrequency: "daily" as const, priority: 0.6 },
-    { url: `${SITE}/comparador`, lastModified: now, changeFrequency: "weekly" as const, priority: 0.7 },
-    { url: `${SITE}/juegos`, lastModified: now, changeFrequency: "weekly" as const, priority: 0.7 },
-    { url: `${SITE}/juegos/adivina-el-equipo`, lastModified: now, changeFrequency: "daily" as const, priority: 0.7 },
-    { url: `${SITE}/juegos/adivina-el-jugador`, lastModified: now, changeFrequency: "daily" as const, priority: 0.7 },
-    { url: `${SITE}/juegos/top-10`, lastModified: now, changeFrequency: "daily" as const, priority: 0.7 },
-    { url: `${SITE}/juegos/ahorcado`, lastModified: now, changeFrequency: "daily" as const, priority: 0.7 },
-    { url: `${SITE}/juegos/futbolista-misterioso`, lastModified: now, changeFrequency: "daily" as const, priority: 0.7 },
-    { url: `${SITE}/juegos/escudo-borroso`, lastModified: now, changeFrequency: "daily" as const, priority: 0.7 },
-    { url: `${SITE}/juegos/foto-oculta`, lastModified: now, changeFrequency: "daily" as const, priority: 0.7 },
-    { url: `${SITE}/juegos/agrupa-los-cuatro`, lastModified: now, changeFrequency: "daily" as const, priority: 0.7 },
-    { url: `${SITE}/juegos/cronologia`, lastModified: now, changeFrequency: "daily" as const, priority: 0.7 },
-    { url: `${SITE}/juegos/adivina-el-once`, lastModified: now, changeFrequency: "daily" as const, priority: 0.7 },
-    { url: `${SITE}/juegos/once-de-leyenda`, lastModified: now, changeFrequency: "daily" as const, priority: 0.6 },
-    { url: `${SITE}/juegos/mas-o-menos`, lastModified: now, changeFrequency: "daily" as const, priority: 0.6 },
-    { url: `${SITE}/juegos/tiki-taka-toe`, lastModified: now, changeFrequency: "daily" as const, priority: 0.7 },
+    { url: `${SITE}/analisis`, changeFrequency: "weekly" as const, priority: 0.9 },
+    { url: `${SITE}/messi-vs-ronaldo`, changeFrequency: "daily" as const, priority: 0.8 },
+    { url: `${SITE}/pizarras`, changeFrequency: "monthly" as const, priority: 0.6 },
+    { url: `${SITE}/pizarra`, changeFrequency: "weekly" as const, priority: 0.7 },
+    { url: `${SITE}/pizarra/fotos`, changeFrequency: "monthly" as const, priority: 0.6 },
+    { url: `${SITE}/pizarra/comunidad`, changeFrequency: "daily" as const, priority: 0.6 },
+    { url: `${SITE}/adivina-champions`, changeFrequency: "daily" as const, priority: 0.7 },
+    { url: `${SITE}/juegos/ranking`, changeFrequency: "daily" as const, priority: 0.6 },
+    { url: `${SITE}/comparador`, changeFrequency: "weekly" as const, priority: 0.7 },
+    { url: `${SITE}/juegos`, changeFrequency: "weekly" as const, priority: 0.7 },
+    { url: `${SITE}/juegos/adivina-el-equipo`, changeFrequency: "daily" as const, priority: 0.7 },
+    { url: `${SITE}/juegos/adivina-el-jugador`, changeFrequency: "daily" as const, priority: 0.7 },
+    { url: `${SITE}/juegos/top-10`, changeFrequency: "daily" as const, priority: 0.7 },
+    { url: `${SITE}/juegos/ahorcado`, changeFrequency: "daily" as const, priority: 0.7 },
+    { url: `${SITE}/juegos/futbolista-misterioso`, changeFrequency: "daily" as const, priority: 0.7 },
+    { url: `${SITE}/juegos/escudo-borroso`, changeFrequency: "daily" as const, priority: 0.7 },
+    { url: `${SITE}/juegos/foto-oculta`, changeFrequency: "daily" as const, priority: 0.7 },
+    { url: `${SITE}/juegos/agrupa-los-cuatro`, changeFrequency: "daily" as const, priority: 0.7 },
+    { url: `${SITE}/juegos/cronologia`, changeFrequency: "daily" as const, priority: 0.7 },
+    { url: `${SITE}/juegos/adivina-el-once`, changeFrequency: "daily" as const, priority: 0.7 },
+    { url: `${SITE}/juegos/once-de-leyenda`, changeFrequency: "daily" as const, priority: 0.6 },
+    { url: `${SITE}/juegos/mas-o-menos`, changeFrequency: "daily" as const, priority: 0.6 },
+    { url: `${SITE}/juegos/tiki-taka-toe`, changeFrequency: "daily" as const, priority: 0.7 },
     ...analisis,
   ];
 }

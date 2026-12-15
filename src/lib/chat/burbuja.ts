@@ -1,5 +1,9 @@
-const SIN_BURBUJA = /^\/(adivina|pregunta|admin|pizarra|pizarras|lienzo|login|signup|recuperar|nueva-contrasena)(\/|$)/;
+export function ocultarCapasFijas(pathname: string) {
+  return /^\/(login|signup|recuperar|nueva-contrasena|auth\/reenviar|asesorias|contacto)(\/|$)/.test(pathname);
+}
+
+const SIN_BURBUJA = /^\/(adivina|pregunta|admin|pizarra|pizarras|lienzo)(\/|$)/;
 
 export function ocultarBurbuja(pathname: string) {
-  return SIN_BURBUJA.test(pathname);
+  return ocultarCapasFijas(pathname) || SIN_BURBUJA.test(pathname);
 }

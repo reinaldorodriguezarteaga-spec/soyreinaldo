@@ -22,7 +22,11 @@ export default function SignupForm({
   const formRef = useRef<HTMLFormElement>(null);
   // Con un error de un campo concreto, el cursor va a ese campo.
   useEffect(() => {
-    if (state.status !== "error" || !state.field) return;
+    if (state.status !== "error") return;
+    if (!state.field) {
+      formRef.current?.querySelector<HTMLElement>('[role="alert"]')?.focus();
+      return;
+    }
     const el = formRef.current?.elements.namedItem(state.field);
     if (el instanceof HTMLInputElement) el.focus();
   }, [state]);
@@ -55,11 +59,11 @@ export default function SignupForm({
 
       <form ref={formRef} onSubmit={enviarSinBorrar(action)}>
         <input type="hidden" name="redirect" value={redirect} />
-        <Field label="Nombre" name="display_name" error={err("display_name")} type="text" placeholder="Cómo apareces en el ranking" autoComplete="nickname" disabled={pending} />
+        <Field label="Nombre" name="display_name" error={err("display_name")} type="text" hint="Así aparecerás en la clasificación." autoComplete="nickname" disabled={pending} />
         <Field label="Usuario" name="username" error={err("username")} type="text" placeholder="reinaldor" autoComplete="username" disabled={pending} hint="3-15 caracteres. Solo letras, números, _ - ." />
         <Field label="Email" name="email" error={err("email")} type="email" placeholder="tu@email.com" autoComplete="email" disabled={pending} />
         <Field label="Teléfono (opcional)" name="phone_number" error={err("phone_number")} type="tel" placeholder="+34666123456" autoComplete="tel" disabled={pending} required={false} hint="Para recordatorios. Formato internacional con +." />
-        <Field label="Contraseña" name="password" error={err("password")} type="password" placeholder="Mínimo 6 caracteres" autoComplete="new-password" disabled={pending} />
+        <Field label="Contraseña" name="password" error={err("password")} type="password" hint="Mínimo 6 caracteres." autoComplete="new-password" disabled={pending} />
         <Field label="Confirmar contraseña" name="confirm" error={err("confirm")} type="password" placeholder="Repite tu contraseña" autoComplete="new-password" disabled={pending} />
 
         <button
@@ -76,13 +80,15 @@ export default function SignupForm({
 
         {state.status === "error" && state.message && !state.field && (
           <p
+            role="alert"
+            tabIndex={-1}
             style={{
               marginTop: 12,
               padding: "12px 14px",
               borderRadius: "var(--radius)",
               border: "1px solid rgba(255,77,77,0.4)",
               background: "rgba(255,77,77,0.12)",
-              color: "#ffb4b4",
+              color: "var(--mal)",
               fontSize: "0.85rem",
             }}
           >
@@ -144,20 +150,21 @@ function Field({
 }) {
   return (
     <div>
-      <label className="label">{label}</label>
+      <label className="label" htmlFor={name}>{label}</label>
       <input
         className="field"
         type={type}
+        id={name}
         name={name}
         required={required}
         autoComplete={autoComplete}
         placeholder={placeholder}
         disabled={disabled}
         aria-invalid={error ? true : undefined}
-        aria-describedby={error ? `${name}-error` : undefined}
+        aria-describedby={[hint && `${name}-hint`, error && `${name}-error`].filter(Boolean).join(" ") || undefined}
         style={
           error
-            ? { marginBottom: 4, borderColor: "#ff4d4d" }
+            ? { marginBottom: 4, borderColor: "var(--mal)" }
             : hint
               ? { marginBottom: 4 }
               : undefined
@@ -167,13 +174,13 @@ function Field({
         <p
           id={`${name}-error`}
           role="alert"
-          style={{ margin: "0 0 12px", fontSize: "0.78rem", color: "#ffb4b4" }}
+          style={{ margin: "0 0 12px", fontSize: "0.78rem", color: "var(--mal)" }}
         >
           {error}
         </p>
       )}
-      {hint && !error && (
-        <p style={{ margin: "0 0 12px", fontSize: "0.7rem", color: "var(--text-dim)" }}>
+      {hint && (
+        <p id={`${name}-hint`} style={{ margin: "0 0 12px", fontSize: "0.7rem", color: "var(--text-dim)" }}>
           {hint}
         </p>
       )}

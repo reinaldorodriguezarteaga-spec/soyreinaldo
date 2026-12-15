@@ -83,6 +83,10 @@ export default function PrivacidadPage() {
                   <Link href="/cookies">Política de Cookies</Link>).
                 </li>
               </ul>
+              <p>
+                Al reservar una asesoría, comparto tu nombre y tu correo con Cal.com para
+                gestionar la cita. Stripe procesa el pago.
+              </p>
             </section>
 
             <section>

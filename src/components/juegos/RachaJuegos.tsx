@@ -40,7 +40,7 @@ export default function RachaJuegos() {
         ) : (
           <>
             <Icono icono={Flame} tono="naranja" tam="sm" />
-            Juega un reto del día cada día y empieza una racha.
+            Un reto nuevo cada día.
           </>
         )}
       </p>
