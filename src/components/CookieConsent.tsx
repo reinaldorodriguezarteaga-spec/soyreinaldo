@@ -128,7 +128,7 @@ export default function CookieConsent() {
         <p style={{ margin: 0, fontSize: "0.9rem", lineHeight: 1.5, color: "var(--text-dim)" }}>
           Usamos cookies propias y de terceros (anuncios) para mantener la web
           gratis.{" "}
-          <Link href="/cookies" style={{ color: "var(--accent)" }}>
+          <Link href="/cookies" style={{ color: "var(--accent)", textDecoration: "underline" }}>
             Política de cookies
           </Link>
           .

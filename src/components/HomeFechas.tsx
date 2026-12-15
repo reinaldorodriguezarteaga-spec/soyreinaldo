@@ -141,11 +141,12 @@ export default function HomeFechas({
 
   return (
     <div className="space-y-3" style={{ minWidth: 0, overflowAnchor: "none", ["--alto-nav" as string]: `${altoNav}px` }} ref={raiz}>
-      <div className="hfechas" role="tablist" aria-label="Elegir día">
+      <div className="hfechas">
         <button type="button" className="hfechas__flecha" onClick={() => mover(-1)} aria-label="Día anterior">
           ‹
         </button>
-        <div className="hfechas__tira" ref={tira}>
+        {/* El tablist es solo la tira: las flechas no son pestañas (15-dic). */}
+        <div className="hfechas__tira" ref={tira} role="tablist" aria-label="Elegir día">
           {dias.map((d) => {
             const e = etiqueta(d, hoy);
             return (

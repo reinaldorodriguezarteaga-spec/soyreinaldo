@@ -76,8 +76,10 @@ function Fila({ fx }: { fx: CalendarFixture }) {
   const estado = estadoPartido(fx);
   const juega = estado.fin || estado.vivo;
   const href = enlace(fx);
-  const etiqueta = lados.map(l => fx.teams[l].name + (juega ? " " + (fx.goals[l] ?? "—") : ""))
-    .concat(fx.dayLabel ? [fx.dayLabel, estado.lectura] : [estado.lectura]).join(", ");
+  // En el mismo orden que se ve (hora o minuto, y luego los equipos): el
+  // nombre accesible debe empezar por el texto visible (Lighthouse, 15-dic).
+  const etiqueta = (fx.dayLabel ? [fx.dayLabel, estado.lectura] : [estado.lectura])
+    .concat(lados.map(l => fx.teams[l].name + (juega ? " " + (fx.goals[l] ?? "—") : ""))).join(", ");
   const contenido = <>
     <span className="mp-estado">
       {fx.dayLabel && <small>{fx.dayLabel}</small>}
