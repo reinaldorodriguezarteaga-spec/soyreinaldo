@@ -6,9 +6,9 @@ import Link from "next/link";
 import { Suspense } from "react";
 import DonationBlock from "@/components/DonationBlock";
 import HomeScoreboard from "@/components/HomeScoreboard";
-import QuinielaPendientes from "@/components/QuinielaPendientes";
+import TuJornada, { cargarJornada } from "@/components/TuJornada";
 import BienvenidaPasos from "@/components/BienvenidaPasos";
-import MiEquipoCard from "@/components/MiEquipoCard";
+import MiEquipoCard, { modoMiEquipo } from "@/components/MiEquipoCard";
 import RetosPendientes from "@/components/RetosPendientes";
 import HomeAnalysisCard from "@/components/HomeAnalysisCard";
 import HomeReinaldo from "@/components/HomeReinaldo";
@@ -168,11 +168,11 @@ export default async function Home() {
               sesión. */}
           {user && (
             <div className="home-feed__top">
+              <Suspense fallback={<SkeletonCard />}>
+                <CabeceraPersonal id={user.id} />
+              </Suspense>
               <Suspense fallback={null}>
                 <BienvenidaPasos />
-              </Suspense>
-              <Suspense fallback={<SkeletonCard />}>
-                <MiEquipoCard />
               </Suspense>
               <Suspense fallback={null}>
                 <RetosPendientes />
@@ -200,9 +200,6 @@ export default async function Home() {
             </div>
 
             <aside className="home-feed__side">
-              <Suspense fallback={null}>
-                <QuinielaPendientes />
-              </Suspense>
               <Suspense fallback={<SkeletonLista filas={5} etiqueta="Cargando la clasificación…" />}>
                 <HomeStandings slug="laliga" />
               </Suspense>
@@ -398,4 +395,32 @@ async function HomePromoQuiniela({ compacta = false }: { compacta?: boolean }) {
       </span>
     </Link>
   );
+}
+
+async function CabeceraPersonal({ id }: { id: string }) {
+  // La consulta de la jornada corre en paralelo al calendario del equipo.
+  void cargarJornada(id);
+  const modoA = await modoMiEquipo() === "A";
+  // En el ordenador (15-dic, pedido del dueño): tu equipo a la izquierda, al
+  // ancho de los partidos, y «Tu jornada» a la derecha, sobre las tablas,
+  // siempre completa. En el móvil, apilados: si juega tu equipo, primero él
+  // y la jornada en una línea; si no, al revés.
+  const equipo = (
+    <div className="top-equipo">
+      <Suspense fallback={null}><MiEquipoCard /></Suspense>
+    </div>
+  );
+  const jornada = (
+    <div className="top-jornada">
+      {modoA && (
+        <div className="solo-movil">
+          <Suspense fallback={null}><TuJornada id={id} compacta /></Suspense>
+        </div>
+      )}
+      <div className={modoA ? "solo-escritorio" : undefined}>
+        <Suspense fallback={null}><TuJornada id={id} compacta={false} /></Suspense>
+      </div>
+    </div>
+  );
+  return modoA ? <>{equipo}{jornada}</> : <>{jornada}{equipo}</>;
 }

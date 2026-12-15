@@ -1,3 +1,4 @@
+import MiPosicion from "./mi-posicion";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { getMyClubLeagues, pickLeague, leagueHref } from "@/lib/quiniela-liga/leagues";
@@ -307,6 +308,13 @@ export default async function QuinielaLigaRankingPage({
                 </tbody>
               </table>
             </div>
+          )}
+          {!errorRanking && !enVistaDuelos && miIndice >= 0 && (
+            <MiPosicion
+              key={jornadaVista ?? "general"}
+              puesto={miIndice + 1}
+              marca={`${enVistaJornada ? filasJornada[miIndice].puntos : rows[miIndice].total_points} pts`}
+            />
           )}
         </div>
         <div className="wrap ranking__extras">

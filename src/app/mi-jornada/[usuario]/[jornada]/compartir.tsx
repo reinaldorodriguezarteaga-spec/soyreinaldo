@@ -1,5 +1,6 @@
 "use client";
 
+import ParaHistorias from "@/components/ParaHistorias";
 import { useState, useSyncExternalStore } from "react";
 
 const sinSuscripcion = () => () => {};
@@ -25,6 +26,7 @@ export default function Compartir({ url, texto }: { url: string; texto: string }
       >
         Compartir por WhatsApp
       </a>
+      <ParaHistorias url={url} />
       {nativo && (
         <button
           type="button"

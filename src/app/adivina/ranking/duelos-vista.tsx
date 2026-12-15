@@ -1,3 +1,4 @@
+import MiPosicion from "./mi-posicion";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -117,6 +118,10 @@ export default async function DuelosVista({
               </table>
             )}
           </section>
+
+          {miIndice >= 0 && (
+            <MiPosicion puesto={miIndice + 1} marca={`${tabla[miIndice].ganados} G`} />
+          )}
 
           {recibidos.length > 0 && (
             <section className="panel duelo__bloque duelo__bloque--aviso">

@@ -81,7 +81,9 @@ function formatKickoff(iso: string) {
 export default function LqMatchCard({
   match,
   maxPuntos,
+  onGuardado,
 }: {
+  onGuardado?: () => void;
   match: LqMatchCardData;
   /** Puntos del marcador exacto en esta liga: decide qué acierto se pinta
    * como pleno (verde) y cuál como acierto simple. */
@@ -136,7 +138,10 @@ export default function LqMatchCard({
       const res = await savePrediction(match.id, Number(enviado.home), Number(enviado.away))
         .catch(() => ({ ok: false, reason: "error", message: "No se pudo guardar" } as const));
       if (id !== peticion.current) return;
-      if (res.ok) guardado.current = enviado;
+      if (res.ok) {
+        guardado.current = enviado;
+        onGuardado?.();
+      }
       const estado = trasGuardar(actual.current, enviado,
         res.ok ? "ok" : res.reason === "locked" ? "locked" : "error",
       );

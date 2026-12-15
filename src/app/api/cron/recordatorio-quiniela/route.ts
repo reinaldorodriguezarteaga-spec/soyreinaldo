@@ -1,3 +1,4 @@
+import { limiteInicio } from "@/lib/quiniela-liga/pronosticos";
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { Resend } from "resend";
@@ -58,7 +59,7 @@ export async function GET(request: Request) {
     // son otra quiniela y no deben salir en el aviso de quien no la juega.
     .eq("counts_for_scoring", true)
     .eq("finished", false)
-    .gt("kickoff_at", ahora.toISOString())
+    .gt("kickoff_at", new Date(limiteInicio(ahora.getTime())).toISOString())
     .lte("kickoff_at", hasta.toISOString())
     .order("kickoff_at")
     .returns<

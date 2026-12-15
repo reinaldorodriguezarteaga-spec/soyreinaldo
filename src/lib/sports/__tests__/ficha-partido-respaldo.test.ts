@@ -81,6 +81,15 @@ describe("ficha de partido sin respuesta de la API", () => {
     expect(await getFixtureById(1635742, 20)).toBeNull();
   });
 
+  it("actualiza la tanda del calendario sin sumarla al resultado", async () => {
+    calendario = [partido(1635742, "ET", 1, 1)];
+    const penalty = { home: 4, away: 3 };
+    directo.set(1635742, { ...partido(1635742, "P", 1, 1), score: { penalty } });
+    const fx = await partidoDelCalendario(CHAMPIONS_LEAGUE, 1635742);
+    expect(fx?.goals).toEqual({ home: 1, away: 1 });
+    expect(fx?.score?.penalty).toEqual(penalty);
+  });
+
   it("del calendario guardado, con el marcador del directo encima", async () => {
     calendario = [partido(1635742, "NS"), partido(1635612, "NS")];
     directo.set(1635742, partido(1635742, "2H", 1, 1));

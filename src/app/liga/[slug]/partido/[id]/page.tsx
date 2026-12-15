@@ -1,3 +1,5 @@
+import MarcadorCompacto from "./marcador-compacto";
+import { estadoCabecera } from "@/lib/partido/cabecera";
 import { porPartido } from "@/lib/analisis/queries";
 import { Presentation } from "lucide-react";
 import ReportarFallo from "@/components/ReportarFallo";
@@ -6,6 +8,7 @@ import SeguirBloqueo from "./seguir-bloqueo";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import Image from "next/image";
+import FotoJugador from "@/components/FotoJugador";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
@@ -38,10 +41,11 @@ import { filasDirecto } from "@/lib/sports/directo";
 import JsonLd, { absolute } from "@/lib/seo/json-ld";
 import StandingsImpact from "./standings-impact";
 import OtrosPartidos from "./otros-partidos";
-import MatchQuiniela from "./match-quiniela";
+import MatchQuiniela, { FilaQuiniela } from "./match-quiniela";
 import MatchVideos from "./match-videos";
 import MatchEncuestas from "./match-encuestas";
-import MatchNotasAficion from "./match-notas-aficion";
+import { figuraDelPartido } from "@/lib/sports/figura-del-partido";
+import MatchNotasAficion, { notasReinaldo } from "./match-notas-aficion";
 import MatchSiguienteGol from "./match-siguiente-gol";
 import { golesDe } from "@/lib/partido/siguiente-gol";
 import BotonCompartir from "@/components/BotonCompartir";
@@ -356,6 +360,7 @@ export default async function LigaPartidoPage({
   const live = isLive(fx);
   const final = isFinal(fx);
   const played = live || final;
+  const estado = estadoCabecera(fx.fixture.status, fx.score, live, final);
 
   // Goles y expulsiones bajo cada equipo. El autogol va bajo el equipo al
   // que sube al marcador: el API ya lo trae así en `teamId` (24-oct: se
@@ -441,9 +446,7 @@ export default async function LigaPartidoPage({
     const a = val(awayStats, type);
     return h == null || a == null ? null : [toNum(h), toNum(a)];
   };
-  const mejor = [...homePlayers.map((p) => ({ p, equipoId: home.id })), ...awayPlayers.map((p) => ({ p, equipoId: away.id }))]
-    .filter((x) => x.p.rating != null && (x.p.minutes ?? 0) > 0)
-    .sort((a, b) => (b.p.rating ?? 0) - (a.p.rating ?? 0))[0];
+  const mejor = final ? figuraDelPartido(players) : null;
   const cronica: DatosCronica | null = final
     ? {
         competicion: competition.name,
@@ -472,9 +475,9 @@ export default async function LigaPartidoPage({
         xg: par("expected_goals"),
         mejor: mejor
           ? {
-              nombre: nombreConocido(mejor.p.name, mejor.p.id, nombrePlantilla),
-              equipoId: mejor.equipoId,
-              nota: mejor.p.rating!,
+              nombre: nombreConocido(mejor.name, mejor.id, nombrePlantilla),
+              equipoId: mejor.team.id,
+              nota: mejor.rating,
             }
           : null,
       }
@@ -509,6 +512,7 @@ export default async function LigaPartidoPage({
       }))
     : null;
 
+  const conNotas = !!equiposNotas?.some(e => e.jugadores.length);
   const homeLineup = lineups.find((l) => l.teamId === home.id) ?? null;
   const awayLineup = lineups.find((l) => l.teamId === away.id) ?? null;
   const hasRatings = homePlayers.length > 0 || awayPlayers.length > 0;
@@ -522,7 +526,14 @@ export default async function LigaPartidoPage({
   const datosEstructurados = matchJsonLd(fx, competition, played, sedeDeRespaldo);
 
   return (
-    <main className="page">
+    <main className="page centro-partido">
+      <MarcadorCompacto
+        home={home}
+        away={away}
+        resultado={played ? `${fx.goals.home ?? 0}–${fx.goals.away ?? 0}` : "VS"}
+        live={live}
+        {...estado}
+      />
       {datosEstructurados && <JsonLd data={datosEstructurados} />}
       {liveNow && <LiveRefresh intervalMs={20_000} fixtureId={fixtureId} />}
       <section className="phero" style={{ paddingBottom: 20 }}>
@@ -535,7 +546,7 @@ export default async function LigaPartidoPage({
             ← {played ? "Resultados" : "Próximos partidos"}
           </Link>
 
-          <div className="panel" style={{ marginTop: 16, padding: "24px 20px" }}>
+          <div id="cabecera-partido" className="panel" style={{ marginTop: 16, padding: "24px 20px" }}>
             <div className="match__meta" style={{ marginBottom: 14, justifyContent: "center" }}>
               <span className="match__grp">{roundLabelEs(fx.league.round, competition.name)}</span>
             </div>
@@ -561,23 +572,32 @@ export default async function LigaPartidoPage({
                     <span style={{ color: "var(--text-dim)", fontSize: "1.4rem" }}>VS</span>
                   )}
                 </div>
-                <p style={{ marginTop: 12, fontSize: "0.85rem", color: live ? "var(--danger, #ff5a6a)" : "var(--text-dim)" }}>
-                  {live ? (
-                    <>
-                      <span className="livepulse" />{" "}
-                      {fx.fixture.status.elapsed != null ? `${fx.fixture.status.elapsed}'` : "En vivo"}
-                    </>
-                  ) : final ? (
-                    "Finalizado"
-                  ) : (
-                    "Por jugarse"
-                  )}
+                {estado.tanda && <p className="mt-1 font-semibold tabular-nums">{estado.tanda}</p>}
+                <p style={{ marginTop: 12, fontSize: "0.85rem", color: live ? "var(--mal)" : "var(--text-dim)" }}>
+                  {live && <span className="livepulse" />} {estado.texto}
                 </p>
               </div>
               <TeamHead competition={competition} team={away} winner={away.winner} puesto={puestoAway} />
             </div>
 
             <Cronologia home={homeLines} away={awayLines} nombres={nombrePlantilla} />
+            <Suspense fallback={null}>
+              <FilaQuiniela
+                fixtureId={fixtureId}
+                played={played}
+                final={final}
+                goles={fx.goals}
+                conNotas={conNotas}
+              />
+              {mejor && cronica?.mejor && (
+                <TarjetaFigura
+                  figura={mejor}
+                  nombre={cronica.mejor.nombre}
+                  fixtureId={fixtureId}
+                  conNotas={conNotas}
+                />
+              )}
+            </Suspense>
 
             {!played && (
               <div style={{ marginTop: 18 }}>
@@ -665,13 +685,7 @@ export default async function LigaPartidoPage({
                   awayLines={awayLines}
                   nombres={nombrePlantilla}
                   subs={subEvents}
-                  statusLabel={
-                    live
-                      ? fx.fixture.status.elapsed != null
-                        ? `${fx.fixture.status.elapsed}'`
-                        : "En vivo"
-                      : "Final"
-                  }
+                  statusLabel={live ? estado.texto : "Final"}
                 />
               ) : undefined
             }
@@ -777,7 +791,7 @@ export default async function LigaPartidoPage({
           <Suspense fallback={null}>
             <MatchEncuestas fixtureId={fixtureId} candidatosMvp={candidatosMvp} />
           </Suspense>
-          {equiposNotas && equiposNotas.some((e) => e.jugadores.length > 0) && (
+          {equiposNotas && conNotas && (
             <Suspense fallback={null}>
               <MatchNotasAficion fixtureId={fixtureId} equipos={equiposNotas} abierto={empezoHaceMenosDe(fx.fixture.date, 7)} />
             </Suspense>
@@ -1013,4 +1027,39 @@ function StatRow({
 /** ¿Empezó hace menos de `dias` días? (fuera del componente: la hora no es pura). */
 function empezoHaceMenosDe(iso: string, dias: number): boolean {
   return Date.now() - new Date(iso).getTime() < dias * 86_400_000;
+}
+
+async function TarjetaFigura({ figura, nombre, fixtureId, conNotas }: {
+  figura: NonNullable<ReturnType<typeof figuraDelPartido>>;
+  nombre: string;
+  fixtureId: number;
+  conNotas: boolean;
+}) {
+  const notas = conNotas ? await notasReinaldo(fixtureId) : [];
+  const propia = notas.find(n => n.player_id === figura.id)?.nota;
+  return (
+    <section className="mx-auto mt-3 flex max-w-md flex-wrap items-center gap-3 rounded-xl border border-line bg-surface p-3 text-left">
+      <FotoJugador id={figura.id} nombre={nombre} size={56} loading="eager" />
+      <div className="min-w-0 flex-[1_1_8rem]">
+        <h2 className="text-xs font-semibold text-accent">Figura del partido</h2>
+        <strong className="block leading-tight wrap-anywhere">{nombre}</strong>
+        <span className="mt-1 flex items-center gap-1.5 text-xs text-text-dim">
+          <Image src={figura.team.logo} alt="" width={16} height={16} unoptimized />
+          {conTildes(figura.team.name)}
+        </span>
+      </div>
+      <dl className="ml-auto flex gap-3 text-center text-xs text-text-dim">
+        <div>
+          <dt>Nota</dt>
+          <dd className="text-lg font-bold text-accent tabular-nums">{figura.rating.toFixed(1)}</dd>
+        </div>
+        {propia != null && (
+          <div>
+            <dt>Reinaldo</dt>
+            <dd className="text-lg font-bold text-text tabular-nums">{propia.toFixed(1)}</dd>
+          </div>
+        )}
+      </dl>
+    </section>
+  );
 }

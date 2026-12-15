@@ -1,3 +1,4 @@
+import { limiteInicio } from "@/lib/quiniela-liga/pronosticos";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { T } from "@/components/EnApp";
@@ -9,7 +10,7 @@ const HORAS = 48;
  * Aviso en la portada: "Te faltan N pronósticos". Complementa el email
  * diario del cron `recordatorio-quiniela` — lo ve quien ya está dentro de la
  * web. Solo para quien juega (algún pronóstico hecho) y solo si le falta
- * alguno; si no, no pinta nada. Cada partido se cierra a su hora de inicio.
+ * alguno; si no, no pinta nada. Cada partido se cierra 30 minutos antes del inicio.
  */
 async function contarPendientes(): Promise<number> {
   try {
@@ -32,7 +33,7 @@ async function contarPendientes(): Promise<number> {
         // Solo los de LaLiga (los de la Champions son otra quiniela).
         .eq("counts_for_scoring", true)
         .eq("finished", false)
-        .gt("kickoff_at", ahora.toISOString())
+        .gt("kickoff_at", new Date(limiteInicio(ahora.getTime())).toISOString())
         .lte("kickoff_at", hasta.toISOString())
         .returns<{ id: number }[]>(),
     ]);
@@ -74,7 +75,7 @@ export default async function QuinielaPendientes() {
           <T>{faltan === 1 ? "Te falta 1 marcador" : `Te faltan ${faltan} marcadores`}</T>
         </strong>
         <span style={{ display: "block", color: "var(--text-dim)", fontSize: "0.88rem" }}>
-          <T>Partidos de Adivina el marcador en los próximos dos días. Cada uno se cierra al empezar.</T>
+          <T>Partidos de los próximos dos días. Puedes jugar hasta 30 minutos antes de cada partido.</T>
         </span>
       </span>
       <span className="arr" style={{ color: "var(--accent)" }}>→</span>
