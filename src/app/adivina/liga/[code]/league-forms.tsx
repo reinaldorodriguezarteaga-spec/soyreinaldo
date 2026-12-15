@@ -1,4 +1,5 @@
 "use client";
+import { medir } from "@/lib/metricas";
 
 import { useActionState } from "react";
 import { enviarSinBorrar } from "@/lib/enviar-sin-borrar";
@@ -243,6 +244,7 @@ export function InviteLink({ code }: { code: string }) {
           const url = `${window.location.origin}${path}`;
           try {
             await navigator.clipboard.writeText(url);
+            medir("invitar_liga");
           } catch {
             window.prompt("Copia este enlace:", url);
           }

@@ -1,4 +1,5 @@
 "use client";
+import { medir } from "@/lib/metricas";
 import { Camera, Smartphone } from "lucide-react";
 
 import { useState } from "react";
@@ -16,6 +17,7 @@ import { guardarEnGaleria } from "@/lib/app-galeria";
  * en vertical para stories (la ruta de la imagen acepta `?formato=historia`).
  */
 export default function CompartirImagen({
+  evento,
   imagen,
   nombreArchivo,
   url,
@@ -25,6 +27,7 @@ export default function CompartirImagen({
 }: {
   /** Ruta de la imagen en esta web. */
   imagen: string;
+  evento?: "compartir_partido";
   nombreArchivo: string;
   /** URL absoluta de la página. */
   url: string;
@@ -40,6 +43,10 @@ export default function CompartirImagen({
   const nombreHistoria = nombreArchivo.replace(/(\.png)?$/i, "-story.png");
 
   const compartir = async (cual: "post" | "historia") => {
+    const registrar = () => {
+      if (cual === "historia") medir("compartir_historia");
+      else if (evento) medir(evento);
+    };
     const ruta = cual === "historia" ? imagenHistoria : imagen;
     const nombre = cual === "historia" ? nombreHistoria : nombreArchivo;
     setCargando(cual);
@@ -49,6 +56,7 @@ export default function CompartirImagen({
         return r.blob();
       });
       if (await guardarEnGaleria(blob, nombre)) {
+        registrar();
         alert(cual === "historia" ? "Imagen guardada en tu galería ✓ Ya puedes subirla a tu story." : "Imagen guardada en tu galería ✓");
         return;
       }
@@ -56,6 +64,7 @@ export default function CompartirImagen({
       if (navigator.canShare?.({ files: [archivo] })) {
         try {
           await navigator.share({ files: [archivo], text: `${texto} ${url}` });
+          registrar();
         } catch {
           // Hoja cerrada: no es un error.
         }
@@ -65,6 +74,7 @@ export default function CompartirImagen({
       enlace.href = URL.createObjectURL(blob);
       enlace.download = nombre;
       enlace.click();
+      registrar();
       setTimeout(() => URL.revokeObjectURL(enlace.href), 10_000);
     } catch {
       // Sin red: abre la imagen y que la guarde a mano.

@@ -1,4 +1,5 @@
 "use client";
+import { medir } from "@/lib/metricas";
 
 import Image from "next/image";
 import Link from "next/link";
@@ -143,6 +144,7 @@ export default function LqMatchCard({
         .catch(() => ({ ok: false, reason: "error", message: "No se pudo guardar" } as const));
       if (id !== peticion.current) return;
       if (res.ok) {
+        medir("pronostico_guardado");
         guardado.current = enviado;
         onGuardado?.();
       }

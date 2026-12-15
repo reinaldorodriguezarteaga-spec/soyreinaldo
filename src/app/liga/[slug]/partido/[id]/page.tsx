@@ -1,3 +1,4 @@
+import { ClavePartido } from "@/components/ClavePartido";
 import MarcadorCompacto from "./marcador-compacto";
 import { estadoCabecera } from "@/lib/partido/cabecera";
 import { porPartido } from "@/lib/analisis/queries";
@@ -589,6 +590,7 @@ export default async function LigaPartidoPage({
                 goles={fx.goals}
                 conNotas={conNotas}
               />
+              <ClavePartido fixtureId={fixtureId} slug={slug} />
               {mejor && cronica?.mejor && (
                 <TarjetaFigura
                   figura={mejor}
@@ -636,6 +638,7 @@ export default async function LigaPartidoPage({
               </Link>
               {played && (
                 <CompartirImagen
+                  evento="compartir_partido"
                   soloBoton
                   historia
                   imagen={`/liga/${slug}/partido/${fixtureId}/imagen`}
@@ -645,6 +648,7 @@ export default async function LigaPartidoPage({
                 />
               )}
               <BotonCompartir
+                evento="compartir_partido"
                 url={`https://www.soyreinaldo.com/liga/${slug}/partido/${fixtureId}`}
                 texto={
                   played

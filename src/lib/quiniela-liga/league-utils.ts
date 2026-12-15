@@ -69,3 +69,8 @@ export function textoBaremo(baremo: Baremo | null): string {
   const pts = (n: number) => `${n} ${n === 1 ? "pt" : "pts"}`;
   return `marcador exacto ${pts(exacto)}, acertar el ganador ${pts(acierto)}`;
 }
+
+/** Igual que InviteLink en /adivina/liga: solo el admin de esa liga. */
+export function enlaceInvitacion(liga: ClubLeague | null) {
+  return liga?.role === "admin" && liga.code ? `/unirse/${encodeURIComponent(liga.code)}` : null;
+}

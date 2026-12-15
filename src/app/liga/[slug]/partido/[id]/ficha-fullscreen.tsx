@@ -1,4 +1,5 @@
 "use client";
+import { medir } from "@/lib/metricas";
 import { Camera } from "lucide-react";
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -185,6 +186,7 @@ export default function FichaFullscreen({
       if (!blob) throw new Error("sin imagen");
       // En la app (1.1): directa a la galería.
       if (await guardarEnGaleria(blob, nombreFoto)) {
+        medir("compartir_partido");
         alert("Foto guardada en tu galería ✓");
         return;
       }
@@ -192,6 +194,7 @@ export default function FichaFullscreen({
       if (navigator.canShare?.({ files: [archivo] })) {
         try {
           await navigator.share({ files: [archivo], text: textoFoto });
+          medir("compartir_partido");
         } catch {
           // Hoja cerrada: no es un error.
         }
@@ -200,6 +203,7 @@ export default function FichaFullscreen({
         a.href = URL.createObjectURL(blob);
         a.download = nombreFoto;
         a.click();
+        medir("compartir_partido");
         setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
       }
     } catch {

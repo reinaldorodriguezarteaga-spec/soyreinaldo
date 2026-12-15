@@ -1,3 +1,4 @@
+import Evolucion from "@/components/Evolucion";
 import { EDICION_LALIGA } from "@/lib/quiniela-liga/temporada";
 import ParaHistorias from "@/components/ParaHistorias";
 import IconoMedalla from "@/components/IconoMedalla";
@@ -56,6 +57,7 @@ export default async function TemporadaPage({ params }: P) {
             )}
           </div>
 
+          <div className="panel min-w-0 px-4"><Evolucion filas={t.detalle} mejor={t.mejor?.jornada} /></div>
           <div className="temporada__grid">
             {datos.map(([I, k, v]) => (
               <div key={k} className="panel temporada__dato">

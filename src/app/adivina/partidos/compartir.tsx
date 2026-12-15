@@ -1,4 +1,5 @@
 "use client";
+import { medir } from "@/lib/metricas";
 
 import { Share2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -76,12 +77,13 @@ export default function CompartirJornada({ jornada, ligaId, disabled }: {
               <button type="button" className="btn btn--accent" onClick={async () => {
                 try {
                   await navigator.share({ files: [imagen.archivo], text: texto });
+                  medir("compartir_jornada");
                 } catch (e) {
                   if (!(e instanceof Error && e.name === "AbortError")) setError("Descarga la imagen para compartirla.");
                 }
               }}>Compartir</button>
             )}
-            <a className="btn btn--ghost" download={imagen.archivo.name} href={imagen.url}>Descargar</a>
+            <a className="btn btn--ghost" onClick={() => medir("compartir_jornada")} download={imagen.archivo.name} href={imagen.url}>Descargar</a>
           </div>
         )}
         {imagen && error && <p role="alert">{error}</p>}

@@ -1,3 +1,5 @@
+import { Completar, InvitarLiga } from "./AccionesJornada";
+import { enlaceInvitacion } from "@/lib/quiniela-liga/league-utils";
 import { LALIGA } from "@/lib/sports/competitions";
 import Link from "next/link";
 import { cache, Suspense } from "react";
@@ -77,16 +79,23 @@ export default async function TuJornada({ id, compacta }: { id: string; compacta
   const datos = await cargarJornada(id);
   if (!datos) return null;
   const { j, liga, href, p } = datos;
+  const invitar = <InvitarLiga ruta={enlaceInvitacion(liga)} />;
   if (!datos.juega) {
-    return <Link className="panel jornada-home" href={href}>Adivina el marcador de la J{j} →</Link>;
+    return (
+      <div className="panel jornada-home gap-2">
+        <Link href={href}>Adivina el marcador de la J{j} →</Link>
+        {invitar}
+      </div>
+    );
   }
   if (compacta) {
     return (
-      <Link className="panel jornada-home jornada-home--breve" href={p ? href : leagueHref("/adivina/ranking", liga)}>
-        J{j} · {p ? (
-          <>{p.faltan === 1 ? "Falta 1" : `Faltan ${p.faltan}`} · <span>cierra en </span>{p.plazo} · Completar →</>
-        ) : "Completa ✓ · Ver clasificación →"}
-      </Link>
+      <div className="panel jornada-home jornada-home--breve gap-2">
+        {p ? <Completar href={href}>
+          J{j} · {p.faltan === 1 ? "Falta 1" : `Faltan ${p.faltan}`} · <span>cierra en </span>{p.plazo} · Completar →
+        </Completar> : <Link href={leagueHref("/adivina/ranking", liga)}>J{j} · Completa ✓ · Ver clasificación →</Link>}
+        {invitar}
+      </div>
     );
   }
   return (
@@ -97,9 +106,10 @@ export default async function TuJornada({ id, compacta }: { id: string; compacta
           {p ? <><strong>{p.faltan === 1 ? "Te falta 1" : `Te faltan ${p.faltan}`} de la J{j}</strong> · cierra en {p.plazo}</>
             : <strong>J{j} completa ✓</strong>}
         </div>
-        {p && <Link className="btn btn--accent" href={href}>Completar</Link>}
+        {p && <Completar className="btn btn--accent" href={href}>Completar</Completar>}
       </div>
       {liga && <Suspense fallback={null}><Clasificacion id={id} liga={liga} /></Suspense>}
+      {invitar}
     </section>
   );
 }

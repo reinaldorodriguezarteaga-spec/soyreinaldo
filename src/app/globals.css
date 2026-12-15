@@ -3631,7 +3631,7 @@ body:has(.ytpill) .chatr-burbuja { bottom: calc(80px + var(--tabbar-alto, env(sa
 }
 .jornada-home__fila + .jornada-home__fila { font-size: .9rem; color: var(--text-dim); }
 .jornada-home__fila strong { color: var(--text); }
-.jornada-home__fila a:not(.btn), a.jornada-home, .pron-fila a, .carnet__datos a {
+.jornada-home__fila a:not(.btn), a.jornada-home, .jornada-home > a, .pron-fila a, .carnet__datos a {
   color: var(--accent); font-weight: 650;
 }
 /* «Tu jornada» como columna: la tabla ocupa el hueco y se funde abajo. */

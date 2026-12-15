@@ -1,4 +1,5 @@
 "use client";
+import { medir } from "@/lib/metricas";
 
 import ParaHistorias from "@/components/ParaHistorias";
 import { useState, useSyncExternalStore } from "react";
@@ -21,6 +22,7 @@ export default function Compartir({ url, texto }: { url: string; texto: string }
       <a
         className="btn btn--accent"
         href={`https://wa.me/?text=${encodeURIComponent(`${texto} ${url}`)}`}
+        onClick={() => medir("compartir_jornada")}
         target="_blank"
         rel="noopener noreferrer"
       >
@@ -31,7 +33,7 @@ export default function Compartir({ url, texto }: { url: string; texto: string }
         <button
           type="button"
           className="btn"
-          onClick={() => navigator.share({ title: texto, text: texto, url }).catch(() => {})}
+          onClick={() => navigator.share({ title: texto, text: texto, url }).then(() => medir("compartir_jornada")).catch(() => {})}
         >
           Compartir…
         </button>
@@ -42,7 +44,7 @@ export default function Compartir({ url, texto }: { url: string; texto: string }
         onClick={() =>
           navigator.clipboard
             .writeText(url)
-            .then(() => setCopiado(true))
+            .then(() => { medir("compartir_jornada"); setCopiado(true); })
             .catch(() => {})
         }
       >

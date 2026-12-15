@@ -99,6 +99,7 @@ export type Temporada = {
   puesto: number | null;
   jugadores: number;
   jornadas: number;
+  detalle: { matchday: number; puntos: number }[];
   jugados: number;
   exactos: number;
   aciertos: number;
@@ -166,6 +167,7 @@ export const temporadaDe = (usuario: string) =>
         puesto: idx >= 0 ? idx + 1 : null,
         jugadores: clas.length,
         jornadas: suyas.length,
+        detalle: suyas.map(({ matchday, puntos }) => ({ matchday, puntos })),
         jugados: suyas.reduce((n, f) => n + f.jugados, 0),
         exactos: suyas.reduce((n, f) => n + f.exactos, 0),
         aciertos: suyas.reduce((n, f) => n + f.signos, 0),
@@ -179,6 +181,6 @@ export const temporadaDe = (usuario: string) =>
         },
       };
     },
-    ["temporada-v2", usuario.toLowerCase()],
+    ["temporada-v3", usuario.toLowerCase()],
     { revalidate: 600 },
   )();
