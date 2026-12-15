@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import { fuentesOG, tituloOG } from "@/lib/og/fuentes";
 import { FILAS_GOATS, totalesGoats, type TotalGoat } from "@/lib/goats";
 import { clientePublico } from "@/lib/supabase/publico";
 
@@ -27,7 +28,7 @@ export async function imagenGoats(formato: "vertical" | "enlace") {
           style={{ borderRadius: foto, border: "6px solid #3b82f6", background: "#e2e8f0" }}
         />
       )}
-      <div style={{ display: "flex", marginTop: 16, fontSize: vertical ? 56 : 40, fontWeight: 800 }}>{nombre}</div>
+      <div style={{ display: "flex", marginTop: 16, fontSize: vertical ? 56 : 40, ...tituloOG }}>{nombre}</div>
     </div>
   );
 
@@ -44,14 +45,14 @@ export async function imagenGoats(formato: "vertical" | "enlace") {
           padding: vertical ? "72px 64px 56px" : "36px 64px 28px",
           background: "linear-gradient(160deg, #0B0D12 0%, #202630 100%)",
           color: "#F5F7FA",
-          fontFamily: "sans-serif",
+          fontFamily: "Archivo",
         }}
       >
         <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
           <div style={{ display: "flex", fontSize: vertical ? 30 : 22, letterSpacing: 6, color: "#f5c542" }}>
             🐐 EL DEBATE ETERNO
           </div>
-          <div style={{ display: "flex", marginTop: 8, fontSize: vertical ? 84 : 52, fontWeight: 800 }}>
+          <div style={{ display: "flex", marginTop: 8, fontSize: vertical ? 84 : 52, ...tituloOG }}>
             Messi vs Cristiano
           </div>
         </div>
@@ -77,7 +78,7 @@ export async function imagenGoats(formato: "vertical" | "enlace") {
                       justifyContent: "center",
                       // "183/219" es más largo que una cifra suelta.
                       fontSize: v.length > 5 ? Math.round(cifra * 0.72) : cifra,
-                      fontWeight: 800,
+                      ...tituloOG,
                       color: gana ? "#ff9d00" : "#F5F7FA",
                     }}
                   >
@@ -118,6 +119,7 @@ export async function imagenGoats(formato: "vertical" | "enlace") {
       </div>
     ),
     {
+      fonts: await fuentesOG(),
       width: W,
       height: H,
       headers: { "Cache-Control": "public, max-age=600, s-maxage=600, stale-while-revalidate=3600" },

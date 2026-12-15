@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import { fuentesOG, tituloOG } from "@/lib/og/fuentes";
 import { formatoImagen, relleno } from "@/lib/og-formato";
 import { NIVELES, NOMBRE_JUEGO, type JuegoRanking, type Nivel } from "@/lib/juegos/niveles";
 import { retoDelDia } from "@/lib/juegos/adivina-equipo";
@@ -78,7 +79,7 @@ function Avance({ juego, dia, q }: { juego: JuegoRanking; dia: number | null; q:
             </div>
           ))}
         </div>
-        <div style={{ display: "flex", fontSize: 64, fontWeight: 800 }}>¿Quién es?</div>
+        <div style={{ display: "flex", fontSize: 64, ...tituloOG }}>¿Quién es?</div>
       </div>
     );
   }
@@ -162,7 +163,7 @@ function Avance({ juego, dia, q }: { juego: JuegoRanking; dia: number | null; q:
       <div style={{ display: "flex", alignItems: "center", gap: 50 }}>
         {["#85BAFF", "#ff5b8a"].map((c, i) => (
           <div key={c} style={{ display: "flex", alignItems: "center", gap: 50 }}>
-            {i === 1 && <div style={{ display: "flex", fontSize: 70, fontWeight: 900, color: "#ff9d00" }}>VS</div>}
+            {i === 1 && <div style={{ display: "flex", fontSize: 70, ...tituloOG, color: "#ff9d00" }}>VS</div>}
             <div
               style={{
                 display: "flex",
@@ -187,7 +188,7 @@ function Avance({ juego, dia, q }: { juego: JuegoRanking; dia: number | null; q:
   return null;
 }
 
-export function GET(req: Request) {
+export async function GET(req: Request) {
   const q = new URL(req.url).searchParams;
   const formato = formatoImagen(q);
   const juego = q.get("j") as JuegoRanking | null;
@@ -210,12 +211,12 @@ export function GET(req: Request) {
           alignItems: "center",
           background: "radial-gradient(circle at 50% 35%, #202630 0%, #0B0D12 70%)",
           color: "#F5F7FA",
-          fontFamily: "sans-serif",
+          fontFamily: "Archivo",
           padding: relleno(formato, 56, 60),
         }}
       >
         <div style={{ display: "flex", fontSize: 28, letterSpacing: 8, color: TENUE }}>JUEGOS · SOY REINALDO</div>
-        <div style={{ display: "flex", marginTop: 18, fontSize: 70, fontWeight: 800, textAlign: "center" }}>{NOMBRE_JUEGO[juego]}</div>
+        <div style={{ display: "flex", marginTop: 18, fontSize: 70, ...tituloOG, textAlign: "center" }}>{NOMBRE_JUEGO[juego]}</div>
         <div style={{ display: "flex", marginTop: 6, fontSize: 34, color: TENUE }}>{dia ? `Reto del día #${dia}` : "Práctica"}</div>
 
         <div style={{ display: "flex", flex: 1, alignItems: "center", justifyContent: "center", marginTop: 20 }}>
@@ -225,7 +226,7 @@ export function GET(req: Request) {
         <div style={{ display: "flex", alignItems: "center", gap: 28 }}>
           {avance && resultado ? <div style={{ display: "flex", fontSize: 54 }}>{resultado}</div> : null}
           <div style={{ display: "flex", alignItems: "baseline", gap: 12 }}>
-            <div style={{ display: "flex", fontSize: 110, fontWeight: 900, color: "#ff9d00", lineHeight: 1 }}>{puntos}</div>
+            <div style={{ display: "flex", fontSize: 110, ...tituloOG, color: "#ff9d00", lineHeight: 1 }}>{puntos}</div>
             <div style={{ display: "flex", fontSize: 36, color: TENUE }}>{puntos === 1 ? "punto" : "puntos"}</div>
           </div>
           <div
@@ -236,15 +237,15 @@ export function GET(req: Request) {
               border: `3px solid ${COLOR_NIVEL[nivel]}`,
               color: COLOR_NIVEL[nivel],
               fontSize: 30,
-              fontWeight: 800,
+              ...tituloOG,
             }}
           >
             {NIVELES[nivel].nombre}
           </div>
         </div>
-        <div style={{ display: "flex", marginTop: 34, fontSize: 38, fontWeight: 800 }}>¿Me superas? soyreinaldo.com/juegos</div>
+        <div style={{ display: "flex", marginTop: 34, fontSize: 38, ...tituloOG }}>¿Me superas? soyreinaldo.com/juegos</div>
       </div>
     ),
-    { width: formato.width, height: formato.height, headers: { "Cache-Control": "public, max-age=3600, s-maxage=86400" } },
+    { fonts: await fuentesOG(), width: formato.width, height: formato.height, headers: { "Cache-Control": "public, max-age=3600, s-maxage=86400" } },
   );
 }

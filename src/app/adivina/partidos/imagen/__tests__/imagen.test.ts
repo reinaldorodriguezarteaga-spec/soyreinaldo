@@ -1,6 +1,7 @@
-import { expect, it, vi } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { GET } from "../route";
 
+afterEach(() => { vi.unstubAllGlobals(); });
 
 const { sesion, leer } = vi.hoisted(() => ({ sesion: vi.fn(), leer: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({
@@ -21,6 +22,7 @@ it("requiere sesión antes de leer la jornada", async () => {
 });
 
 it.each([["post", 1350], ["historia", 1920]])("genera el PNG privado de la sesión en %s", async (formato, alto) => {
+  vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("Sin conexión")));
   sesion.mockResolvedValueOnce({ data: { user: { id: "yo" } } });
   leer.mockResolvedValueOnce({
     partidos: Array.from({ length: 10 }, (_, id) => ({

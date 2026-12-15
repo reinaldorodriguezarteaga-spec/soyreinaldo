@@ -1,3 +1,5 @@
+import { comunidadJornada } from "../adivina/partidos/datos";
+import { lineaAficion } from "@/lib/quiniela-liga/resumen";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
@@ -163,21 +165,21 @@ async function Partidos({
   const matches = (data ?? []).filter((m) => m.home && m.away);
   const ids = matches.map((m) => m.id);
 
+  const [{ data: propias }, { data: anf }, comunidad] = await Promise.all([
+    userId && ids.length
+      ? supabase.from("lq_predictions").select("match_id, score_home, score_away")
+          .eq("user_id", userId).in("match_id", ids)
+      : { data: null },
+    userId !== ANFITRION_ID && ids.length
+      ? supabase.rpc("lq_pronosticos_anfitrion", { p_match_ids: ids })
+      : { data: null },
+    comunidadJornada(supabase, ids),
+  ]);
   const pred = new Map<number, { home: number; away: number }>();
-  if (userId && ids.length) {
-    const { data: p } = await supabase
-      .from("lq_predictions")
-      .select("match_id, score_home, score_away")
-      .eq("user_id", userId)
-      .in("match_id", ids);
-    for (const x of p ?? []) pred.set(x.match_id, { home: x.score_home, away: x.score_away });
-  }
+  for (const x of propias ?? []) pred.set(x.match_id, { home: x.score_home, away: x.score_away });
   const anfitrion = new Map<number, PronosticoAnfitrion>();
-  if (userId !== ANFITRION_ID && ids.length) {
-    const { data: anf } = await supabase.rpc("lq_pronosticos_anfitrion", { p_match_ids: ids });
-    for (const a of (anf ?? []) as { match_id: number; hecho: boolean; score_home: number | null; score_away: number | null }[]) {
-      anfitrion.set(a.match_id, { hecho: a.hecho, home: a.score_home, away: a.score_away });
-    }
+  for (const a of (anf ?? []) as { match_id: number; hecho: boolean; score_home: number | null; score_away: number | null }[]) {
+    anfitrion.set(a.match_id, { hecho: a.hecho, home: a.score_home, away: a.score_away });
   }
 
   const etiqueta = JORNADAS_CHAMPIONS.find((x) => x.n === jornada)?.corto ?? `J${jornada}`;
@@ -190,6 +192,7 @@ async function Partidos({
       compLabel: `Champions · ${etiqueta}`,
       home: m.home!,
       away: m.away!,
+      aficion: lineaAficion(comunidad.get(m.id), m.home!.name, m.away!.name),
       prediction: p,
       locked: !userId || new Date(m.kickoff_at).getTime() - LOCK_LEAD_MS <= now,
       sinSesion: userId ? undefined : `/adivina-champions?j=${jornada}`,

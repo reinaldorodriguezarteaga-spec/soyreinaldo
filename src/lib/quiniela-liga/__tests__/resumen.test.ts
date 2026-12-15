@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ANFITRION_ID } from "../anfitrion";
-import { datoCarnet, modoPortada, pendientesDeJornada, posicion, tendencia } from "../resumen";
+import { datoCarnet, lineaAficion, modoPortada, pendientesDeJornada, posicion, tendencia } from "../resumen";
 
 describe("Modo de portada según el saque del principal", () => {
   it.each([
@@ -46,4 +46,14 @@ it("la afición muestra 1-X-2 hasta que se publica el marcador", () => {
   expect(tendencia(null)).toBe("—");
   expect(tendencia(c)).toBe("50% 30% 20%");
   expect(tendencia({ ...c, marcador: "2-1" })).toBe("2–1");
+});
+
+it("muestra la afición desde tres pronósticos y conserva el reparto tras el saque", () => {
+  const c = { total: 3, local: 2, empate: 1, visitante: 0, marcador: null, marcador_n: null };
+  expect(lineaAficion(undefined, "Barça", "Sevilla")).toBeNull();
+  expect(lineaAficion({ ...c, total: 2, empate: 0 }, "Barça", "Sevilla")).toBeNull();
+  const reparto = "La afición: 67 % Barça · 33 % empate · 0 % Sevilla";
+  expect(lineaAficion(c, "Barça", "Sevilla")).toBe(reparto);
+  expect(lineaAficion({ ...c, marcador: "2-1", marcador_n: 2 }, "Barça", "Sevilla"))
+    .toBe(reparto + " · lo más repetido: 2-1 (2)");
 });

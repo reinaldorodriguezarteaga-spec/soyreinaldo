@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import { fuentesOG, tituloOG } from "@/lib/og/fuentes";
 import { getFixtureById, isFinal, isLive, partidoDelCalendario } from "@/lib/sports/api-football";
 import { COMPETITIONS_BY_SLUG } from "@/lib/sports/competitions";
 import { conTildes } from "@/lib/sports/nombres";
@@ -40,7 +41,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
   const Equipo = ({ nombre, logo }: { nombre: string; logo: string }) => (
     <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: 360 }}>
       <img src={logo} width={170} height={170} alt="" style={{ objectFit: "contain" }} />
-      <div style={{ display: "flex", marginTop: 22, fontSize: 40, fontWeight: 700, textAlign: "center" }}>
+      <div style={{ display: "flex", marginTop: 22, fontSize: 40, ...tituloOG, textAlign: "center" }}>
         {conTildes(nombre)}
       </div>
     </div>
@@ -58,7 +59,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
           padding: "52px 64px",
           background: "linear-gradient(135deg, #0B0D12 0%, #202630 100%)",
           color: "#F5F7FA",
-          fontFamily: "sans-serif",
+          fontFamily: "Archivo",
         }}
       >
         <div style={{ display: "flex", justifyContent: "space-between", fontSize: 28, color: "#ACB6C6", letterSpacing: 2 }}>
@@ -68,11 +69,11 @@ export default async function Image({ params }: { params: Promise<{ slug: string
         {fx ? (
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
             <Equipo nombre={fx.teams.home.name} logo={fx.teams.home.logo} />
-            <div style={{ display: "flex", fontSize: jugado ? 120 : 52, fontWeight: 800 }}>{centro}</div>
+            <div style={{ display: "flex", fontSize: jugado ? 120 : 52, ...tituloOG }}>{centro}</div>
             <Equipo nombre={fx.teams.away.name} logo={fx.teams.away.logo} />
           </div>
         ) : (
-          <div style={{ display: "flex", fontSize: 64, fontWeight: 800 }}>El fútbol, en vivo</div>
+          <div style={{ display: "flex", fontSize: 64, ...tituloOG }}>El fútbol, en vivo</div>
         )}
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 30 }}>
           <span style={{ display: "flex", color: "#ACB6C6" }}>Marcador, estadísticas y alineaciones</span>
@@ -80,6 +81,6 @@ export default async function Image({ params }: { params: Promise<{ slug: string
         </div>
       </div>
     ),
-    { ...size },
+    { ...size, fonts: await fuentesOG() },
   );
 }

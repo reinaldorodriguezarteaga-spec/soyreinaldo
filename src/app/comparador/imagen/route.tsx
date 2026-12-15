@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import { fuentesOG, tituloOG } from "@/lib/og/fuentes";
 import { formatoImagen, relleno } from "@/lib/og-formato";
 import { cargarLado, peticionDe } from "@/lib/comparador/cargar";
 import { filas, formatear } from "@/lib/comparador/datos";
@@ -20,7 +21,7 @@ export async function GET(req: Request) {
     <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: 400 }}>
       {/* eslint-disable-next-line @next/next/no-img-element -- Satori solo entiende <img> */}
       <img src={l.foto} width={170} height={170} alt="" style={{ borderRadius: 85, border: `6px solid ${color}`, background: "#e2e8f0" }} />
-      <div style={{ display: "flex", marginTop: 16, fontSize: 44, fontWeight: 800, textAlign: "center" }}>{l.nombre}</div>
+      <div style={{ display: "flex", marginTop: 16, fontSize: 44, ...tituloOG, textAlign: "center" }}>{l.nombre}</div>
       <div style={{ display: "flex", marginTop: 6, fontSize: 24, color: "#ACB6C6", textAlign: "center" }}>{l.etiqueta}</div>
     </div>
   );
@@ -36,7 +37,7 @@ export async function GET(req: Request) {
           alignItems: "center",
           background: "radial-gradient(circle at 50% 20%, #202630 0%, #0B0D12 70%)",
           color: "#F5F7FA",
-          fontFamily: "sans-serif",
+          fontFamily: "Archivo",
           padding: relleno(formato, 56, 60),
           // En story sobra alto: la tabla, centrada en vez de pegada arriba.
           justifyContent: formato.arriba ? "center" : "flex-start",
@@ -45,7 +46,7 @@ export async function GET(req: Request) {
         <div style={{ display: "flex", fontSize: 28, letterSpacing: 8, color: "#ACB6C6" }}>COMPARADOR · SOY REINALDO</div>
         <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "center", marginTop: 36 }}>
           {cabeza(a, "#85BAFF")}
-          <div style={{ display: "flex", fontSize: 50, fontWeight: 900, color: "#ff9d00", marginTop: 60, width: 80, justifyContent: "center" }}>VS</div>
+          <div style={{ display: "flex", fontSize: 50, ...tituloOG, color: "#ff9d00", marginTop: 60, width: 80, justifyContent: "center" }}>VS</div>
           {cabeza(b, "#ff5b8a")}
         </div>
         <div style={{ display: "flex", flexDirection: "column", width: "100%", marginTop: 36, gap: 10 }}>
@@ -55,20 +56,20 @@ export async function GET(req: Request) {
             const gana = f.a == null || f.b == null || va === vb ? null : (va > vb) !== !!f.menosEsMejor ? "a" : "b";
             return (
               <div key={f.etiqueta} style={{ display: "flex", alignItems: "center", fontSize: 32, borderBottom: "1px solid #303640", paddingBottom: 8 }}>
-                <div style={{ display: "flex", width: 200, justifyContent: "flex-start", fontWeight: 800, color: gana === "a" ? "#85BAFF" : "#F5F7FA" }}>
+                <div style={{ display: "flex", width: 200, justifyContent: "flex-start", ...tituloOG, color: gana === "a" ? "#85BAFF" : "#F5F7FA" }}>
                   {formatear(f.a, f.formato)}
                 </div>
                 <div style={{ display: "flex", flex: 1, justifyContent: "center", color: "#ACB6C6", fontSize: 28 }}>{f.etiqueta}</div>
-                <div style={{ display: "flex", width: 200, justifyContent: "flex-end", fontWeight: 800, color: gana === "b" ? "#ff5b8a" : "#F5F7FA" }}>
+                <div style={{ display: "flex", width: 200, justifyContent: "flex-end", ...tituloOG, color: gana === "b" ? "#ff5b8a" : "#F5F7FA" }}>
                   {formatear(f.b, f.formato)}
                 </div>
               </div>
             );
           })}
         </div>
-        <div style={{ display: "flex", marginTop: formato.arriba ? 60 : "auto", fontSize: 34, fontWeight: 800 }}>soyreinaldo.com/comparador</div>
+        <div style={{ display: "flex", marginTop: formato.arriba ? 60 : "auto", fontSize: 34, ...tituloOG }}>soyreinaldo.com/comparador</div>
       </div>
     ),
-    { width: formato.width, height: formato.height, headers: { "Cache-Control": "public, max-age=600, s-maxage=3600" } },
+    { fonts: await fuentesOG(), width: formato.width, height: formato.height, headers: { "Cache-Control": "public, max-age=600, s-maxage=3600" } },
   );
 }
