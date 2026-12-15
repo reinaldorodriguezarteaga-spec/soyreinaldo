@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { tipoAcierto } from "@/lib/quiniela-liga/scoring";
 import { necesitaGuardar, trasGuardar } from "@/lib/quiniela-liga/autoguardado";
 import { savePrediction } from "./actions";
 import type { FormaEquipo } from "@/lib/quiniela-liga/forma";
@@ -49,6 +50,8 @@ export type LqMatchCardData = {
   };
   /** Puntos de este usuario en este partido (null si no jugado / sin pronóstico). */
   points: number | null;
+  tipo?: ReturnType<typeof tipoAcierto> | null;
+  sinPuntos?: boolean;
   /** Pronóstico de Reinaldo ("¿Le ganas a Reinaldo?"); null para él mismo. */
   anfitrion?: PronosticoAnfitrion | null;
   /** Solo en partidos por jugar. */
@@ -80,14 +83,14 @@ function formatKickoff(iso: string) {
 
 export default function LqMatchCard({
   match,
-  maxPuntos,
   onGuardado,
+  onCerrado,
+  onGuardando,
 }: {
+  onCerrado?: () => void;
+  onGuardando?: (valor: boolean) => void;
   onGuardado?: () => void;
   match: LqMatchCardData;
-  /** Puntos del marcador exacto en esta liga: decide qué acierto se pinta
-   * como pleno (verde) y cuál como acierto simple. */
-  maxPuntos: number;
 }) {
   const [home, setHome] = useState(String(match.prediction?.home ?? ""));
   const [away, setAway] = useState(String(match.prediction?.away ?? ""));
@@ -95,15 +98,13 @@ export default function LqMatchCard({
   const guardado = useRef({ home, away });
   const guardando = useRef(false);
   const peticion = useRef(0);
-  const temporizador = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [status, setStatus] = useState<
     "idle" | "saving" | "saved" | "error" | "locked"
-  >("idle");
+  >(match.prediction ? "saved" : "idle");
   const [errMsg, setErrMsg] = useState<string | null>(null);
 
   useEffect(() => () => {
     peticion.current++;
-    clearTimeout(temporizador.current);
   }, []);
 
   const liveStatus = match.live.status;
@@ -115,11 +116,13 @@ export default function LqMatchCard({
     match.live.scoreHome != null &&
     match.live.scoreAway != null;
   const showScoreBlock = hasScore;
+  const tipo = match.tipo ?? (match.points != null && match.prediction && hasScore
+    ? tipoAcierto(match.prediction, { home: match.live.scoreHome!, away: match.live.scoreAway! })
+    : null);
   const inputsDisabled = match.locked || status === "locked";
 
   async function tryAutoSave(nextHome: string, nextAway: string) {
     if (inputsDisabled) return;
-    clearTimeout(temporizador.current);
     actual.current = { home: nextHome, away: nextAway };
     // Una sola escritura en curso para que tampoco se inviertan en el servidor.
     if (guardando.current) return;
@@ -130,9 +133,9 @@ export default function LqMatchCard({
     }
 
     guardando.current = true;
+    onGuardando?.(true);
     setStatus("saving");
     while (true) {
-      clearTimeout(temporizador.current);
       const id = ++peticion.current;
       const enviado = actual.current;
       const res = await savePrediction(match.id, Number(enviado.home), Number(enviado.away))
@@ -148,12 +151,11 @@ export default function LqMatchCard({
       if (estado === "repetir") continue;
       setStatus(estado);
       if (estado === "error" && !res.ok) setErrMsg(res.message);
-      if (estado === "saved") {
-        temporizador.current = setTimeout(() => setStatus("idle"), 1400);
-      }
+      if (estado === "locked") onCerrado?.();
       break;
     }
     guardando.current = false;
+    onGuardando?.(false);
   }
 
   const { day, time } = formatKickoff(match.kickoffAt);
@@ -181,10 +183,7 @@ export default function LqMatchCard({
                 : "EN VIVO"}
           </span>
         )}
-        {isFinal && !isLive && <span className="badge">Final</span>}
-        {inputsDisabled && !match.sinSesion && !isFinal && !isLive && (
-          <span className="badge">Cerrado</span>
-        )}
+        {isFinal && !isLive && <span className="badge">Resultado oficial</span>}
       </header>
 
       <div>
@@ -228,17 +227,14 @@ export default function LqMatchCard({
               {match.prediction.home}–{match.prediction.away}
             </b>
           </span>
+          {match.sinPuntos && <span>Sin puntuación</span>}
           {isFinal && match.points != null && (
             <span
-              className={`badge ${
-                match.points === maxPuntos
-                  ? "badge--ok"
-                  : match.points > 0
-                    ? "badge--accent"
-                    : ""
-              }`}
+              className={`badge ${match.points > 0 ? "badge--accent" : ""}`}
+              style={tipo === "exacto" ? { color: "var(--premio)", borderColor: "currentColor", background: "var(--surface)" } : undefined}
             >
-              {match.points > 0 ? `+${match.points}` : match.points} pts
+              {tipo === "exacto" ? "Exacto · " : tipo === "acierto" ? "Acierto · " : ""}
+              {match.points > 0 ? `+${match.points}` : "0"} pts
             </span>
           )}
         </div>
@@ -249,23 +245,37 @@ export default function LqMatchCard({
         </p>
       )}
 
-      {match.caraACara && <LineaCaraACara c={match.caraACara} />}
+      {(match.home.forma || match.away.forma || match.caraACara) && (
+        <details className="mt-3 border-t border-line pt-2 text-sm">
+          <summary className="cursor-pointer font-semibold text-accent">Datos</summary>
+          <div className="mt-2 grid grid-cols-2 gap-3">
+            {[match.home, match.away].map(team => team.forma && (
+              <div key={team.id}>{team.name}<LineaForma forma={team.forma} /></div>
+            ))}
+          </div>
+          {match.caraACara && <LineaCaraACara c={match.caraACara} />}
+        </details>
+      )}
       {match.anfitrion && <LineaAnfitrion p={match.anfitrion} />}
 
-      <footer className="gamecard__foot">
+      <footer className="gamecard__foot flex h-8 items-center justify-end" role="status">
         {match.sinSesion && !showScoreBlock && (
           <Link href={`/login?redirect=${encodeURIComponent(match.sinSesion)}`} style={{ color: "var(--accent)" }}>
             Inicia sesión para jugar
           </Link>
         )}
-        {!match.locked && status === "saving" && <span>Guardando…</span>}
-        {!match.locked && status === "saved" && (
-          <span style={{ color: "var(--accent)" }}>✓ Guardado</span>
-        )}
-        {!match.locked && status === "locked" && <span>🔒 Justo se bloqueó</span>}
-        {!match.locked && status === "error" && errMsg && (
-          <span style={{ color: "#ffb4b4" }}>⚠ {errMsg}</span>
-        )}
+        {!match.sinSesion && (inputsDisabled ? <span>Cerrado</span> : (
+          <>
+            {status === "saving" && <span>Guardando…</span>}
+            {status === "saved" && <span className="text-ok">Guardado ✓</span>}
+            {status === "error" && (
+              <span className="text-mal" title={errMsg ?? undefined}>
+                No se guardó · <button type="button" className="h-8 font-bold underline"
+                  onClick={() => tryAutoSave(home, away)}>Reintentar</button>
+              </span>
+            )}
+          </>
+        ))}
       </footer>
     </article>
   );
@@ -292,7 +302,6 @@ function TeamRow({
           <span className="gamerow__name" title={team.name}>
             {team.name}
           </span>
-          {team.forma && <LineaForma forma={team.forma} />}
         </span>
       </div>
       {children}
@@ -300,8 +309,6 @@ function TeamRow({
   );
 }
 
-/** "🎙️ Reinaldo: 2–1", o solo si ya pronosticó (el marcador, desde el
- * pitido inicial, como el de cualquiera). */
 function LineaAnfitrion({ p }: { p: PronosticoAnfitrion }) {
   return (
     <p
@@ -312,19 +319,10 @@ function LineaAnfitrion({ p }: { p: PronosticoAnfitrion }) {
         color: "var(--text-dim)",
       }}
     >
-      🎙️{" "}
+      ¿Le ganas a {ANFITRION_NOMBRE}?{" "}
       {p.home != null && p.away != null ? (
-        <>
-          {ANFITRION_NOMBRE} dijo{" "}
-          <b style={{ color: "var(--text)" }}>
-            {p.home}–{p.away}
-          </b>
-        </>
-      ) : p.hecho ? (
-        <T>{ANFITRION_NOMBRE} ya ha puesto su marcador. ¿Le ganas?</T>
-      ) : (
-        <T>{ANFITRION_NOMBRE} aún no ha puesto su marcador</T>
-      )}
+        <b className="text-text">{p.home}–{p.away}</b>
+      ) : p.hecho ? "Oculto hasta el inicio" : "Sin pronóstico"}
     </p>
   );
 }
@@ -408,7 +406,7 @@ function LineaCaraACara({ c }: { c: CaraACara }) {
         color: "var(--text-dim)",
       }}
     >
-      Último cara a cara:{" "}
+      Último cara a cara de la temporada:{" "}
       <span style={{ color: "var(--text)" }}>
         {c.local} <b>{c.golesLocal}–{c.golesVisitante}</b> {c.visitante}
       </span>{" "}

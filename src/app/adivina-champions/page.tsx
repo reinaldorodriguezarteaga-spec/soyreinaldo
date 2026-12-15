@@ -216,7 +216,7 @@ async function Partidos({
       )}
       <div className="mt-6 grid gap-3 sm:grid-cols-2">
         {cards.map((c) => (
-          <LqMatchCard key={c.id} match={c} maxPuntos={exacto} />
+          <LqMatchCard key={c.id} match={c} />
         ))}
       </div>
     </>

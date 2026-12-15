@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 
 // ImageResponse no hereda las variables de globals.css. Valores del tema grafito.
-const grafito = { fondo: "#0B0D12", panel: "#202630", linea: "#303640", texto: "#F5F7FA", tenue: "#ACB6C6", acento: "#85BAFF" };
+export const grafito = { fondo: "#0B0D12", panel: "#202630", linea: "#303640", texto: "#F5F7FA", tenue: "#ACB6C6", acento: "#85BAFF" };
 
 type Historia = {
   titulo: string;

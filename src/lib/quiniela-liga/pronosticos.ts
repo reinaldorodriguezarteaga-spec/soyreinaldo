@@ -18,3 +18,7 @@ export function progresoJornada(partidos: Partido[], guardados: ReadonlySet<numb
   }
   return { hechos, total };
 }
+
+export function primerPendiente(partidos: Partido[], guardados: ReadonlySet<number>) {
+  return partidos.find(p => !p.locked && !p.prediction && !guardados.has(p.id))?.id;
+}

@@ -76,3 +76,19 @@ export function formaEquipos(
   }
   return out;
 }
+
+type Equipo = { id: number; name: string };
+
+export function ultimoDuelo(historial: PartidoJugado[], a: Equipo, b: Equipo) {
+  const partido = historial
+    .filter(p => (p.local === a.id && p.visitante === b.id) || (p.local === b.id && p.visitante === a.id))
+    .sort((x, y) => Date.parse(y.kickoffAt) - Date.parse(x.kickoffAt))[0];
+  if (!partido) return null;
+  return {
+    fecha: partido.kickoffAt,
+    local: partido.local === a.id ? a.name : b.name,
+    visitante: partido.local === a.id ? b.name : a.name,
+    golesLocal: partido.golesLocal,
+    golesVisitante: partido.golesVisitante,
+  };
+}

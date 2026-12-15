@@ -209,9 +209,12 @@ export default async function Home() {
               {/* Adivina el marcador, encima de las noticias (15-dic, pedido del
                   dueño; antes iba abajo, junto al café). Los fichajes salieron
                   de aquí: fuera del mercado no llaman la atención. */}
-              <Suspense fallback={null}>
-                <HomePromoQuiniela compacta />
-              </Suspense>
+              {/* Con sesión ya está «Tu jornada» arriba: aquí sobraría (15-dic). */}
+              {!user && (
+                <Suspense fallback={null}>
+                  <HomePromoQuiniela compacta />
+                </Suspense>
+              )}
               <Suspense fallback={null}>
                 <NewsCard />
               </Suspense>
