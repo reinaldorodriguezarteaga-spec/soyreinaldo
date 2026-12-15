@@ -30,14 +30,28 @@ export default function HomeCalendarView({ days, data, hoy, seguidos }: {
   const finales = data?.groups.flatMap(g => g.finishedToday.map(delDirecto)) ?? [];
   const destacado = tuPartido([...vivos, ...days.flatMap(d => d.fixtures), ...finales], seguidos.equipos, hoy);
   const visible = (f: CalendarFixture) => !soloFav || !tieneSeguidos || favorito(f);
-  const incluir = (f: CalendarFixture) => visible(f) && f.fixture.id !== destacado?.fixture.id;
+  // 15-dic (dueño): el partido destacado arriba TAMBIÉN sale en su
+  // competición de abajo; si no, «el Barça no aparece en el calendario».
+  const incluir = visible;
   const primero = (a: CalendarFixture, b: CalendarFixture) => Number(favorito(b)) - Number(favorito(a));
   const directo = vivos.filter(incluir).sort(primero);
   const terminados = finales.filter(incluir).sort(primero);
-  days = days.map(d => ({ ...d, fixtures: d.fixtures.filter(incluir) })).filter(d => d.fixtures.length);
-  const hasFavGroup = days[0]?.dateKey === "favoritos";
-  const favDay = hasFavGroup ? [days[0]] : [];
-  const restDays = (hasFavGroup ? days.slice(1) : days).slice(0, MAX_DAYS);
+  // 15-dic (dueño): con «Hoy» elegido no pueden salir partidos de otros días.
+  // El antiguo grupo «Tus favoritos» mezclaba hoy, mañana y pasado; ahora solo
+  // aporta los de HOY que no estén ya en el calendario (p. ej. de una liga sin
+  // página propia) y los favoritos van primero en cada competición.
+  const grupoFav = days[0]?.dateKey === "favoritos" ? days[0].fixtures : [];
+  days = days.filter(d => d.dateKey !== "favoritos");
+  const enCalendario = new Set(days.flatMap(d => d.fixtures.map(f => f.fixture.id)));
+  const favHoy = grupoFav.filter(f => f.dayLabel === "Hoy" && !enCalendario.has(f.fixture.id))
+    .map(f => ({ ...f, dayLabel: undefined }));
+  if (favHoy.length) {
+    const i = days.findIndex(d => d.dateKey === hoy);
+    if (i >= 0) days[i] = { ...days[i], fixtures: [...days[i].fixtures, ...favHoy] };
+    else days = [{ dateKey: hoy, label: "Hoy", fixtures: favHoy }, ...days];
+  }
+  days = days.map(d => ({ ...d, fixtures: d.fixtures.filter(incluir).sort(primero) })).filter(d => d.fixtures.length);
+  const restDays = days.slice(0, MAX_DAYS);
 
   // De entrada solo van abiertos "Hoy" y el grupo de favoritos (16-oct,
   // pedido del dueño: los demás días cargaban la portada de partidos que
@@ -52,7 +66,7 @@ export default function HomeCalendarView({ days, data, hoy, seguidos }: {
   const abierto = (day: CalendarDay) =>
     modo === "todo" ||
     (modo === "auto" &&
-      (day.label === "Hoy" || day.dateKey === "favoritos" || day.dateKey === primerDia));
+      (day.label === "Hoy" || day.dateKey === primerDia));
   const [verMas, setVerMas] = useState(false);
   const hoyPendiente = restDays.find(d => d.dateKey === hoy);
   const primeros = restDays.slice(0, DIAS_MOVIL).filter(d => d.dateKey !== hoy);
@@ -69,7 +83,10 @@ export default function HomeCalendarView({ days, data, hoy, seguidos }: {
               checked={soloFav}
               onChange={(e) => setSoloFav(e.target.checked)}
             />
-            <span>Solo favoritos <Star className="ico-txt" aria-hidden /></span>
+            <span>
+              <Star size={15} aria-hidden fill={soloFav ? "currentColor" : "none"} className="solofav__estrella" />
+              Solo mis favoritos
+            </span>
           </label>
         )}
         {days.some(d => d.label !== "Hoy") && <button
@@ -104,9 +121,6 @@ export default function HomeCalendarView({ days, data, hoy, seguidos }: {
           </p>
         )}
         <Grupos partidos={directo} vivo />
-        {favDay.map((day) => (
-          <DayCard key={`${day.dateKey}-${modo}`} day={day} open={abierto(day)} />
-        ))}
         {hoyPendiente && <Grupos partidos={hoyPendiente.fixtures} />}
         {terminados.length > 0 && <div>
           <h3 className="mp-titulo">Finalizados hoy</h3>
@@ -153,7 +167,7 @@ function DayCard({ day, open = true }: { day: CalendarDay; open?: boolean }) {
             textTransform: "uppercase",
           }}
         >
-          {day.dateKey === "favoritos" && <Star className="ico-txt" aria-hidden />} {day.label}
+          {day.label}
         </b>
         <span className="mono" style={{ color: "var(--text-dim)", fontSize: "0.8125rem" }}>
           {day.fixtures.length} partido{day.fixtures.length === 1 ? "" : "s"}

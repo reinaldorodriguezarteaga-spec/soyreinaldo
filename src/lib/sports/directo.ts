@@ -85,6 +85,16 @@ export async function filasDirecto(): Promise<Map<number, FilaDirecto>> {
   return (await lectura()).filas;
 }
 
+/** Segundos desde el último latido del cron del directo (null: sin dato). */
+export async function edadLatidoDirecto(): Promise<number | null> {
+  const db = cliente();
+  if (!db) return null;
+  const { data, error } = await db.from("directo_latido").select("latido").eq("id", 1)
+    .maybeSingle<{ latido: string }>();
+  if (error || !data) return null;
+  return Math.round((Date.now() - Date.parse(data.latido)) / 1000);
+}
+
 /**
  * ¿Hay algún partido en juego ahora? Del directo (una consulta, con memoria),
  * o `null` si el cron no está latiendo y no se puede saber así (17-oct: lo

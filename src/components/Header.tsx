@@ -1,6 +1,7 @@
 "use client";
 
 import { MessageCircle } from "lucide-react";
+import SelectorTema from "@/components/SelectorTema";
 import { ocultarBurbuja } from "@/lib/chat/burbuja";
 import BackButton from "@/components/BackButton";
 import CompeticionesMenu from "@/components/CompeticionesMenu";
@@ -463,6 +464,10 @@ export default function Header({
                   </div>
                 )}
 
+                <div className="nav__tema">
+                  <span>Tema</span>
+                  <SelectorTema />
+                </div>
                 {!initialUser && (
                   <>
                     {/* Las dos puertas a la vista (31-oct, pedido del dueño): con

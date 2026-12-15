@@ -27,6 +27,7 @@ import { gruposDirectoExtras } from "./directo-extras";
 import { equiposEnEspanol } from "./nombres";
 import {
   CALENDAR_EXTRA_LEAGUES,
+  COMPETITIONS,
   extraAdmite,
   type Competition,
   type FeaturedTeam,
@@ -502,6 +503,16 @@ export type CalendarFixture = WcFixture & {
   dayLabel?: string;
 };
 
+/**
+ * Competición del enlace de un partido sacado del calendario de un EQUIPO
+ * (15-dic): la del propio partido si tenemos su página, no la «de casa» del
+ * equipo. Antes, el Liverpool–Bournemouth de la Carabao enlazaba a la
+ * Champions (y daba 404 si la API tardaba) y el Atlético de Copa, a LaLiga.
+ */
+export function slugDelPartido(leagueId: number, deRespaldo: string | null): string | null {
+  return COMPETITIONS.find((c) => c.leagueId === leagueId)?.slug ?? deRespaldo;
+}
+
 /** Favoritos con llamada propia a la API para su calendario («Tus
  * favoritos»). Del resto, sus partidos salen del calendario ya cargado. */
 const FAV_CON_LLAMADA = 8;
@@ -636,7 +647,7 @@ export async function getUpcomingCalendar(
           ev: null,
           competitionLabel:
             f.league.id === FRIENDLIES_LEAGUE_ID ? "Amistoso" : f.league.name,
-          linkSlug: team.homeCompetitionSlug,
+          linkSlug: slugDelPartido(f.league.id, team.homeCompetitionSlug),
         }));
       } catch {
         avisar?.();
@@ -656,7 +667,7 @@ export async function getUpcomingCalendar(
           ...f,
           ev: null,
           competitionLabel: f.league.id === FRIENDLIES_LEAGUE_ID ? "Amistoso" : f.league.name,
-          linkSlug: fav.linkSlug,
+          linkSlug: slugDelPartido(f.league.id, fav.linkSlug),
         }));
       } catch {
         avisar?.();

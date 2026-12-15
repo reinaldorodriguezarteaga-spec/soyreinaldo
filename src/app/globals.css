@@ -51,6 +51,32 @@
   color-scheme: dark;
 }
 
+/* Tema claro (15-dic). Por defecto la web es oscura; el visitante elige
+   «Claro» o «Sistema» (SelectorTema) y un script en el <head> pone
+   data-tema antes de pintar, sin parpadeo. Solo cambian los tokens: todo lo
+   que use var(--…) se adapta solo. */
+html[data-tema="claro"] {
+  --bg: #F3F5F9;
+  --surface: #FFFFFF;
+  --surface-2: #E9EDF3;
+  --line: #D5DBE4;
+  --line-strong: #8792A3;
+  --text: #10141B;
+  --text-dim: #4A5566;
+  --accent: #1557B0;
+  --accent-fill: #1762C4;
+  --on-accent: #FFFFFF;
+  --accent-2: #B35F00;
+  --selection: #D3E3FB;
+  --ok: #0B7A4B;
+  --mal: #C0283A;
+  --premio: #8A5D00;
+  --live: #C4162A;
+  --glow: 0 8px 24px -12px rgba(16, 20, 27, 0.18);
+  --shadow: 0 30px 80px -40px rgba(16, 20, 27, 0.25);
+  color-scheme: light;
+}
+
 *,
 *::before,
 *::after {
@@ -2119,11 +2145,19 @@ select.field { appearance: none; }
   cursor: pointer;
   user-select: none;
 }
-.solofav input { width: 16px; height: 16px; accent-color: var(--accent); }
+/* 15-dic: la estrella ES el interruptor (antes, casilla + estrella vacía
+   desalineada que «no se marcaba»). La casilla sigue ahí para el lector de
+   pantalla y el teclado, invisible. */
+.solofav { position: relative; min-height: 36px; }
+.solofav span { display: inline-flex; align-items: center; gap: 6px; line-height: 1; }
+.solofav input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.solofav__estrella { flex: none; color: var(--text-dim); }
 .solofav:has(input:checked) {
-  border-color: var(--accent);
-  background: color-mix(in oklch, var(--accent) 14%, transparent);
+  border-color: var(--premio);
+  background: color-mix(in oklch, var(--premio) 14%, transparent);
 }
+.solofav:has(input:checked) .solofav__estrella { color: var(--premio); }
+.solofav:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* "Mi equipo" en la portada (MiEquipoCard). */
 .miequipo { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
@@ -3789,3 +3823,12 @@ a.mp-partido:focus-visible::after { outline: 2px solid var(--accent); outline-of
 .mp-eventos .mp-autores { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mp-duelo .mp-equipo { position: relative; }
 .mp-duelo .mp-roja { position: absolute; top: 0; right: 0; }
+
+/* Selector de tema (15-dic): pie y menú móvil. */
+.selector-tema { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); }
+.selector-tema__op { border: 0; background: transparent; color: var(--text-dim); font: inherit; font-size: 0.8125rem; padding: 6px 12px; border-radius: 999px; cursor: pointer; min-height: 32px; }
+.selector-tema__op[aria-checked="true"] { background: var(--accent-fill); color: var(--on-accent); }
+.selector-tema__op:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.foot__tema, .nav__tema { display: flex; align-items: center; gap: 10px; color: var(--text-dim); font-size: 0.8125rem; }
+.foot__tema { justify-content: center; margin: 18px 0 6px; }
+.nav__tema { padding: 10px 12px; }

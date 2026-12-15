@@ -1,5 +1,5 @@
 "use client";
-import { Star } from "lucide-react";
+import type { CalendarFixture } from "@/lib/sports/widget-data";
 
 import { useContext } from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -132,14 +132,12 @@ export default function HomeFechas({
     setDiaError(null);
     cambiarFecha(d);
   };
-  // Los partidos de tus equipos ⭐, los primeros (como en el feed de hoy).
-  const deFavoritos =
-    tieneSeguidos && !soloFav
-      ? grupos.flatMap((g) =>
-          g.fixtures
-            .filter((fx) => esDeFavoritos(seguidos!, fx.teams.home.id, fx.teams.away.id)),
-        )
-      : [];
+  // Los partidos de tus equipos ⭐, los primeros de su competición (como en
+  // el feed de hoy). 15-dic: ya no se repiten en un bloque aparte arriba.
+  const esFav = (fx: CalendarFixture) =>
+    tieneSeguidos && esDeFavoritos(seguidos!, fx.teams.home.id, fx.teams.away.id);
+  const partidosDia = grupos.flatMap(g => g.fixtures)
+    .sort((a, b) => Number(esFav(b)) - Number(esFav(a)));
 
   return (
     <div className="space-y-3" style={{ minWidth: 0, overflowAnchor: "none", ["--alto-nav" as string]: `${altoNav}px` }} ref={raiz}>
@@ -194,11 +192,7 @@ export default function HomeFechas({
         </p>
       ) : (
         <Marcadores.Provider value={{ ...marcador, pronosticos: dia?.pronosticos ?? {} }}>
-          {deFavoritos.length > 0 && <div>
-            <h3 className="mp-titulo"><Star className="ico-txt" aria-hidden /> Tus favoritos</h3>
-            <Grupos partidos={deFavoritos} />
-          </div>}
-          <Grupos partidos={grupos.flatMap(g => g.fixtures)} />
+          <Grupos partidos={partidosDia} />
         </Marcadores.Provider>
       )}
     </div>
