@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import Carnet from "./carnet";
 import { redirect } from "next/navigation";
 import { createClient, getUsuarioCompleto } from "@/lib/supabase/server";
 import EmailForm from "./email-form";
@@ -42,7 +44,7 @@ export default async function PerfilPage() {
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("display_name, username, phone_number, wants_reminders, joined_at")
+    .select("display_name, username, phone_number, wants_reminders, joined_at, mi_equipo_id")
     .eq("id", user.id)
     .single();
 
@@ -89,6 +91,10 @@ export default async function PerfilPage() {
       <section className="section">
         <div className="wrap" style={{ maxWidth: 720 }}>
           <div className="grid" style={{ display: "grid", gap: 18 }}>
+            <Suspense fallback={null}>
+              <Carnet id={user.id} usuario={profile?.username} equipoId={profile?.mi_equipo_id} />
+            </Suspense>
+            <h2>Ajustes</h2>
             <div className="acard">
               <h2>Datos personales</h2>
               <p className="sub">

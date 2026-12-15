@@ -1,0 +1,84 @@
+import Link from "next/link";
+import { cache, Suspense } from "react";
+import { createClient } from "@/lib/supabase/server";
+import { getMyClubLeagues, leagueHref, pickLeague, type ClubLeague } from "@/lib/quiniela-liga/leagues";
+import { limiteInicio } from "@/lib/quiniela-liga/pronosticos";
+import { pendientesDeJornada, posicion } from "@/lib/quiniela-liga/resumen";
+
+async function Clasificacion({ id, liga }: { id: string; liga: ClubLeague }) {
+  const db = await createClient();
+  let fila;
+  try {
+    const { data, error } = await db.rpc("lq_leaderboard", { p_league_id: liga.id });
+    if (error || !data) return null;
+    fila = posicion(data, id);
+  } catch {
+    return null;
+  }
+  if (!fila) return null;
+  return (
+    <div className="jornada-home__fila">
+      <span>{liga.name} · <strong>{fila.puesto}.º de {fila.total} · {fila.puntos} pts</strong>
+        {fila.diferencia && <> · {fila.diferencia}</>}
+      </span>
+      <Link href={leagueHref("/adivina/ranking", liga)}>Ver clasificación</Link>
+    </div>
+  );
+}
+
+export const cargarJornada = cache(async (id: string) => {
+  const db = await createClient();
+  const ahora = Date.now();
+  const [ligas, historial, siguiente] = await Promise.all([
+    getMyClubLeagues(id),
+    db.from("lq_predictions").select("match_id").eq("user_id", id).limit(1),
+    db.from("lq_matches").select("matchday").eq("competition", "laliga").eq("season", 2026)
+      .or("status.is.null,status.not.in.(PST,CANC,ABD)")
+      .eq("counts_for_scoring", true).eq("finished", false).not("matchday", "is", null)
+      .gt("kickoff_at", new Date(limiteInicio(ahora)).toISOString())
+      .order("kickoff_at").limit(1).maybeSingle(),
+  ]);
+  const j = siguiente.data?.matchday;
+  if (!j || !historial.data) return null;
+  const liga = pickLeague(ligas);
+  const href = leagueHref(`/adivina/partidos?j=${j}`, liga);
+  if (!historial.data.length) return { j, liga, href, juega: false, p: null };
+
+  const { data } = await db.from("lq_matches").select("kickoff_at, lq_predictions(match_id)")
+    .eq("competition", "laliga").eq("season", 2026)
+    .or("status.is.null,status.not.in.(PST,CANC,ABD)").eq("matchday", j)
+    .eq("counts_for_scoring", true).eq("finished", false).eq("lq_predictions.user_id", id);
+  if (!data?.length) return null;
+  return { j, liga, href, juega: true, p: pendientesDeJornada(data, ahora) };
+});
+
+export default async function TuJornada({ id, compacta }: { id: string; compacta: boolean }) {
+  const datos = await cargarJornada(id);
+  if (!datos) return null;
+  const { j, liga, href, p } = datos;
+  if (!datos.juega) {
+    return <Link className="panel jornada-home" href={href}>Adivina el marcador de la J{j} →</Link>;
+  }
+  if (compacta) {
+    return (
+      <Link className="panel jornada-home jornada-home--breve" href={p ? href : leagueHref("/adivina/ranking", liga)}>
+        J{j} · {p ? (
+          <>{p.faltan === 1 ? "Falta 1" : `Faltan ${p.faltan}`} · <span>cierra en </span>{p.plazo} · Completar →</>
+        ) : "Completa ✓ · Ver clasificación →"}
+      </Link>
+    );
+  }
+  return (
+    <section className="panel jornada-home">
+      <div className="jornada-home__fila">
+        <div>
+          <h2>Tu jornada</h2>
+          {p ? <><strong>{p.faltan === 1 ? "Te falta 1" : `Te faltan ${p.faltan}`} de la J{j}</strong> · cierra en {p.plazo}</>
+            : <strong>J{j} completa ✓</strong>}
+        </div>
+        {p && <Link className="btn btn--accent" href={href}>Completar</Link>}
+      </div>
+      {liga && <Suspense fallback={null}><Clasificacion id={id} liga={liga} /></Suspense>}
+    </section>
+  );
+}

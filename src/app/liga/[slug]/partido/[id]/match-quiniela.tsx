@@ -1,157 +1,103 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { getMyClubLeagues, pickLeague } from "@/lib/quiniela-liga/leagues";
+import { getMyClubLeagues, leagueHref, pickLeague } from "@/lib/quiniela-liga/leagues";
 import { puntosPronostico } from "@/lib/quiniela-liga/scoring";
-import { ANFITRION_ID, ANFITRION_NOMBRE } from "@/lib/quiniela-liga/anfitrion";
+import { cache } from "react";
+import { getBaremoDeLiga } from "@/lib/quiniela-liga/baremo";
+import { tendencia, porcentaje } from "@/lib/quiniela-liga/resumen";
+import { limiteInicio } from "@/lib/quiniela-liga/pronosticos";
+import { notasReinaldo } from "./match-notas-aficion";
 import { T } from "@/components/EnApp";
 
-/**
- * La quiniela, dentro de la ficha del partido.
- *
- * Es la única ventaja real frente a FotMob o Sofascore: ellos tienen los
- * datos, pero no tienen a tu gente compitiendo entre sí. Hasta ahora estaba
- * escondida en su propia sección: quien llegaba de Google a un partido de
- * LaLiga no sabía siquiera que existía.
- *
- * Tres estados, según quién mire:
- *  - Sin sesión → invitación a jugar.
- *  - Con sesión, partido por empezar → tu pronóstico, o botón para hacerlo.
- *  - Con sesión, partido empezado → lo que pronosticó tu liga y quién acierta.
- *
- * La RLS de `lq_predictions` ya impide ver los pronósticos ajenos antes del
- * pitido inicial, así que aquí no hace falta comprobarlo otra vez: si el
- * partido no ha empezado, la consulta sencillamente no devuelve a nadie más.
- */
-
 type Pred = { user_id: string; score_home: number; score_away: number };
-
-export default async function MatchQuiniela({
-  fixtureId,
-  played,
-  goles,
-  equipos,
-}: {
+type Props = {
   fixtureId: number;
   played: boolean;
   goles: { home: number | null; away: number | null };
+};
+
+// Solo durante esta petición. La RLS decide qué marcadores son visibles.
+const cargar = cache(async (fixtureId: number) => {
+  const db = await createClient();
+  const { data: partido } = await db.from("lq_matches")
+    .select("counts_for_scoring, kickoff_at, matchday")
+    .eq("id", fixtureId).maybeSingle();
+  if (!partido) return null;
+  const champions = !partido.counts_for_scoring;
+  const [{ data: { user } }, { data: c }, { data: anfitrion }] = await Promise.all([
+    db.auth.getUser(),
+    db.rpc("lq_pronostico_comunidad", { p_match_id: fixtureId }).maybeSingle<Comunidad>(),
+    db.rpc("lq_pronosticos_anfitrion", { p_match_ids: [fixtureId] }),
+  ]);
+  const anf = anfitrion?.[0] as { hecho: boolean; score_home: number | null; score_away: number | null } | undefined;
+  const comunidad = c && c.total >= MIN_PARA_COMUNIDAD ? c : null;
+  const liga = user && !champions ? pickLeague(await getMyClubLeagues(user.id)) : null;
+  const consulta = db.from("lq_predictions").select("user_id, score_home, score_away").eq("match_id", fixtureId);
+  const { data } = user
+    ? await (liga ? consulta : consulta.eq("user_id", user.id)).returns<Pred[]>()
+    : { data: [] };
+  const preds = data ?? [];
+  const mio = preds.find(p => p.user_id === user?.id);
+  const baremo = preds.length ? await getBaremoDeLiga(liga?.id) : null;
+  const j = partido.matchday ? `?j=${partido.matchday}` : "";
+  const href = champions ? "/adivina-champions" + j : leagueHref("/adivina/partidos" + j, liga);
+  const enPlazo = Date.parse(partido.kickoff_at) > limiteInicio(Date.now());
+  return { enPlazo, champions, user, comunidad, anf, liga, preds, mio, baremo, href };
+});
+
+export async function FilaQuiniela({ fixtureId, played, final, goles, conNotas }: Props & {
+  final: boolean; conNotas: boolean;
+}) {
+  const [datos, notas] = await Promise.all([
+    cargar(fixtureId), final && conNotas ? notasReinaldo(fixtureId) : [],
+  ]);
+  const enlaceNotas = notas.length ? <a href="#notas-reinaldo">Notas de Reinaldo ↓</a> : null;
+  if (!datos || (!datos.user && !datos.anf?.hecho)) {
+    return enlaceNotas && <div className="pron-fila">{enlaceNotas}</div>;
+  }
+  const { enPlazo, mio, baremo, anf, comunidad, href, champions } = datos;
+  const abierto = !played && enPlazo;
+  const pts = final && mio && baremo && goles.home != null && goles.away != null
+    ? puntosPronostico({ home: mio.score_home, away: mio.score_away }, { home: goles.home, away: goles.away }, baremo)
+    : null;
+  return (
+    <div className="pron-fila">
+      <div className="pron-fila__datos">
+        <span><small>Tú</small>{mio ? `${mio.score_home}–${mio.score_away}` : "—"}{pts != null && ` · ${pts} pts`}</span>
+        <span><small>Reinaldo</small>{anf?.score_home != null && anf.score_away != null
+          ? `${anf.score_home}–${anf.score_away}` : anf?.hecho ? "Oculto" : "—"}</span>
+        <span><small>Afición{comunidad && !comunidad.marcador && " · 1 X 2"}</small>
+          {tendencia(comunidad)}
+        </span>
+      </div>
+      {abierto && <Link href={href}>{mio ? "Editar pronóstico" : "Haz tu pronóstico"} →</Link>}
+      {!abierto && champions && <Link href={href}>Quiniela de Champions →</Link>}
+      {enlaceNotas}
+    </div>
+  );
+}
+
+export default async function MatchQuiniela({ fixtureId, played, goles, equipos }: Props & {
   equipos: { local: string; visitante: string };
 }) {
+  const datos = await cargar(fixtureId);
+  if (!datos) return null;
+  const { champions, comunidad, user, liga, preds, baremo, href } = datos;
+  const bloqueComunidad = comunidad && <BloqueComunidad c={comunidad} equipos={equipos} />;
+  if (champions || !user || !liga) {
+    return (
+      <Caja>
+        {bloqueComunidad}
+        <Link href={champions ? href : "/adivina"} className="btn btn--accent">
+          <T>{champions ? "Adivina el marcador de la Champions" : "Entrar a Adivina el marcador"}</T> →
+        </Link>
+      </Caja>
+    );
+  }
   const supabase = await createClient();
-
-  // ¿Este partido entra en la quiniela?
-  const { data: partido } = await supabase
-    .from("lq_matches")
-    .select("id, counts_for_scoring")
-    .eq("id", fixtureId)
-    .maybeSingle<{ id: number; counts_for_scoring: boolean }>();
-  if (!partido) return null;
-
-  // Lo que pronostica la comunidad: solo totales (función de la migración
-  // 056); el marcador más repetido solo aparece tras el pitido inicial.
-  const { data: comunidadData } = await supabase
-    .rpc("lq_pronostico_comunidad", { p_match_id: fixtureId })
-    .maybeSingle<Comunidad>();
-  const comunidad =
-    comunidadData && comunidadData.total >= MIN_PARA_COMUNIDAD ? comunidadData : null;
-  // "¿Le ganas a Reinaldo?": su pronóstico (marcador solo desde el pitido).
-  const { data: anfData } = await supabase.rpc("lq_pronosticos_anfitrion", {
-    p_match_ids: [fixtureId],
-  });
-  const anf = ((anfData ?? []) as { hecho: boolean; score_home: number | null; score_away: number | null }[])[0];
-  const lineaAnfitrion = anf ? (
-    <p style={{ margin: "0 0 14px", color: "var(--text-dim)" }}>
-      🎙️{" "}
-      {anf.score_home != null && anf.score_away != null ? (
-        <>
-          {ANFITRION_NOMBRE} dijo{" "}
-          <strong style={{ color: "var(--text)" }}>
-            {anf.score_home}–{anf.score_away}
-          </strong>
-        </>
-      ) : anf.hecho ? (
-        <T>{ANFITRION_NOMBRE} ya ha puesto su marcador. ¿Le ganas?</T>
-      ) : (
-        <T>{ANFITRION_NOMBRE} aún no ha puesto su marcador.</T>
-      )}
-    </p>
-  ) : null;
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  const bloqueComunidad = (
-    <>
-      {comunidad && <BloqueComunidad c={comunidad} equipos={equipos} />}
-      {user?.id !== ANFITRION_ID && lineaAnfitrion}
-    </>
-  );
-
-  // Los de la Champions (counts_for_scoring = false) son de su propia
-  // quiniela, con su clasificación (21-oct).
-  if (!partido.counts_for_scoring) {
-    return (
-      <Caja>
-        <p style={{ margin: "0 0 14px", color: "var(--text-dim)" }}>
-          <T>Este partido entra en Adivina el marcador de la Champions: pon tu marcador y sube en la clasificación.</T>
-        </p>
-        {bloqueComunidad}
-        <Link href="/adivina-champions" className="btn btn--accent">
-          <T>Adivina el marcador de la Champions</T> <span className="arr">→</span>
-        </Link>
-      </Caja>
-    );
-  }
-
-  if (!user) {
-    return (
-      <Caja>
-        <p style={{ margin: "0 0 14px", color: "var(--text-dim)" }}>
-          <T>
-            Este partido entra en Adivina el marcador: pon tu marcador y compite
-            con tu gente en una clasificación propia.
-          </T>
-        </p>
-        {bloqueComunidad}
-        <Link href="/adivina" className="btn btn--accent">
-          <T>Ver la clasificación</T> <span className="arr">→</span>
-        </Link>
-      </Caja>
-    );
-  }
-
-  const leagues = await getMyClubLeagues(user.id);
-  const liga = pickLeague(leagues);
-
-  const { data: predsData } = await supabase
-    .from("lq_predictions")
-    .select("user_id, score_home, score_away")
-    .eq("match_id", fixtureId)
-    .returns<Pred[]>();
-  const preds = predsData ?? [];
-  const mio = preds.find((p) => p.user_id === user.id) ?? null;
-
-  // Sin liga todavía: la invitación sigue teniendo sentido.
-  if (leagues.length === 0) {
-    return (
-      <Caja>
-        <p style={{ margin: "0 0 14px", color: "var(--text-dim)" }}>
-          <T>Este partido entra en Adivina el marcador y aún no estás en ninguna.</T>
-        </p>
-        {bloqueComunidad}
-        <Link href="/adivina" className="btn btn--accent">
-          <T>Entrar a Adivina el marcador</T> <span className="arr">→</span>
-        </Link>
-      </Caja>
-    );
-  }
-
-  const enlaceQuiniela = liga && !liga.isPublic
-    ? `/adivina/partidos?liga=${encodeURIComponent(liga.id)}`
-    : "/adivina/partidos";
-
   // Nombres de quienes han pronosticado (solo salen los visibles por RLS).
   const ids = preds.map((p) => p.user_id);
-  const { data: perfiles } = ids.length
+  const { data: perfiles } = ids.length > 1
     ? await supabase
         .from("profiles")
         .select("id, display_name")
@@ -162,19 +108,7 @@ export default async function MatchQuiniela({
     (perfiles ?? []).map((p) => [p.id, p.display_name ?? "Sin nombre"]),
   );
 
-  // Baremo de ESA liga: cada comunidad puede tener el suyo (migración 037).
-  const { data: baremo } = liga
-    ? await supabase
-        .from("leagues")
-        .select("lq_points_exact, lq_points_result")
-        .eq("id", liga.id)
-        .maybeSingle<{ lq_points_exact: number; lq_points_result: number }>()
-    : { data: null };
-  const ptsExacto = baremo?.lq_points_exact ?? 3;
-  const ptsAcierto = baremo?.lq_points_result ?? 1;
-
-  const hayResultado =
-    played && goles.home != null && goles.away != null && partido.counts_for_scoring;
+  const hayResultado = played && goles.home != null && goles.away != null && baremo;
   const marcador = { home: goles.home ?? 0, away: goles.away ?? 0 };
 
   const filas = preds
@@ -186,7 +120,7 @@ export default async function MatchQuiniela({
         ? puntosPronostico(
             { home: p.score_home, away: p.score_away },
             marcador,
-            { exacto: ptsExacto, acierto: ptsAcierto },
+            baremo,
           )
         : null,
     }))
@@ -194,31 +128,6 @@ export default async function MatchQuiniela({
 
   return (
     <Caja titulo={liga && !liga.isPublic ? liga.name : undefined}>
-      {mio ? (
-        <p style={{ margin: "0 0 14px" }}>
-          <T>Tu marcador:</T>{" "}
-          <strong style={{ fontSize: "1.15rem" }}>
-            {mio.score_home}–{mio.score_away}
-          </strong>
-          {hayResultado && (
-            <span style={{ color: "var(--text-dim)" }}>
-              {" "}
-              ·{" "}
-              {puntosPronostico(
-                { home: mio.score_home, away: mio.score_away },
-                marcador,
-                { exacto: ptsExacto, acierto: ptsAcierto },
-              )}{" "}
-              pts
-            </span>
-          )}
-        </p>
-      ) : (
-        <p style={{ margin: "0 0 14px", color: "var(--text-dim)" }}>
-          <T>{played ? "No pusiste marcador a este partido." : "Aún no has puesto marcador a este partido."}</T>
-        </p>
-      )}
-
       {filas.length > 1 && (
         <div style={{ overflowX: "auto", marginBottom: 14 }}>
           <table className="board" style={{ minWidth: 280 }}>
@@ -246,7 +155,7 @@ export default async function MatchQuiniela({
 
       {bloqueComunidad}
 
-      <Link href={enlaceQuiniela} className="btn">
+      <Link href={played ? leagueHref("/adivina/ranking", liga) : href} className="btn">
         <T>{played ? "Ver la clasificación" : "Jugar"}</T> <span className="arr">→</span>
       </Link>
     </Caja>
@@ -272,7 +181,6 @@ function BloqueComunidad({
   c: Comunidad;
   equipos: { local: string; visitante: string };
 }) {
-  const pct = (n: number) => Math.round((n / c.total) * 100);
   const filas = [
     { etiqueta: `Gana ${equipos.local}`, n: c.local },
     { etiqueta: "Empate", n: c.empate },
@@ -305,13 +213,13 @@ function BloqueComunidad({
               style={{
                 display: "block",
                 height: "100%",
-                width: `${pct(f.n)}%`,
+                width: porcentaje(f.n, c.total),
                 background: "var(--accent)",
               }}
             />
           </span>
           <span className="tabular-nums" style={{ width: 42, textAlign: "right", fontSize: "0.9rem" }}>
-            {pct(f.n)}%
+            {porcentaje(f.n, c.total)}
           </span>
         </div>
       ))}

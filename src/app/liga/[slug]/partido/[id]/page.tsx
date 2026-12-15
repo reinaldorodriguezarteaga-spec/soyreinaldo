@@ -40,7 +40,7 @@ import { filasDirecto } from "@/lib/sports/directo";
 import JsonLd, { absolute } from "@/lib/seo/json-ld";
 import StandingsImpact from "./standings-impact";
 import OtrosPartidos from "./otros-partidos";
-import MatchQuiniela from "./match-quiniela";
+import MatchQuiniela, { FilaQuiniela } from "./match-quiniela";
 import MatchVideos from "./match-videos";
 import MatchEncuestas from "./match-encuestas";
 import MatchNotasAficion from "./match-notas-aficion";
@@ -580,6 +580,15 @@ export default async function LigaPartidoPage({
             </div>
 
             <Cronologia home={homeLines} away={awayLines} nombres={nombrePlantilla} />
+            <Suspense fallback={null}>
+              <FilaQuiniela
+                fixtureId={fixtureId}
+                played={played}
+                final={final}
+                goles={fx.goals}
+                conNotas={!!equiposNotas?.some(e => e.jugadores.length)}
+              />
+            </Suspense>
 
             {!played && (
               <div style={{ marginTop: 18 }}>

@@ -1,3 +1,5 @@
+import { cache } from "react";
+import { modoPortada } from "@/lib/quiniela-liga/resumen";
 import { Star, CalendarDays } from "lucide-react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
@@ -50,12 +52,7 @@ const fecha = (iso: string) =>
   }).format(new Date(iso));
 
 export default async function MiEquipoCard() {
-  let datos: Awaited<ReturnType<typeof cargar>> = null;
-  try {
-    datos = await cargar();
-  } catch {
-    return null;
-  }
+  const datos = await cargarMiEquipo();
   if (!datos) return null;
 
   if (datos.tipo === "elegir") {
@@ -177,6 +174,18 @@ function Resultado({ f, equipoId }: { f: Fixture; equipoId: number }) {
   const [letra, clase] =
     mios > suyos ? ["V", "v"] : mios < suyos ? ["D", "d"] : ["E", "e"];
   return <span className={`miequipo__res miequipo__res--${clase}`}>{letra}</span>;
+}
+
+const cargarMiEquipo = cache(() => cargar().catch(() => null));
+
+export async function modoMiEquipo() {
+  const datos = await cargarMiEquipo();
+  if (datos?.tipo !== "equipo") return "B";
+  const ahora = Date.now();
+  return [datos.proximo, datos.ultimo].some(f => f && modoPortada({
+    ahora,
+    partido: { inicio: Date.parse(f.fixture.date), estado: f.fixture.status.short, directo: isLive(f) },
+  }) === "A") ? "A" : "B";
 }
 
 async function cargar() {

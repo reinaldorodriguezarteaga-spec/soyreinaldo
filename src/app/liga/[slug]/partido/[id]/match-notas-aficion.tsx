@@ -1,7 +1,14 @@
+import { cache } from "react";
 import { Star } from "lucide-react";
 import Icono from "@/components/Icono";
 import { createClient } from "@/lib/supabase/server";
 import NotasAficion, { type EquipoNotas } from "./notas-aficion";
+
+export const notasReinaldo = cache(async (fixtureId: number) => {
+  const db = await createClient();
+  const { data } = await db.rpc("notas_anfitrion_partido", { p_fixture: fixtureId });
+  return (data ?? []) as { player_id: number; nota: number }[];
+});
 
 /**
  * «Pon nota a los jugadores» (migración 083): la media de la afición junto a
@@ -24,14 +31,13 @@ export default async function MatchNotasAficion({
       data: { user },
     },
     { data: medias },
-    { data: anfitrion },
+    deReinaldo,
   ] = await Promise.all([
     supabase.auth.getUser(),
     supabase.rpc("notas_aficion_partido", { p_fixture: fixtureId }),
-    supabase.rpc("notas_anfitrion_partido", { p_fixture: fixtureId }),
+    notasReinaldo(fixtureId),
   ]);
   const resumen = (medias ?? []) as { player_id: number; media: number; votos: number }[];
-  const deReinaldo = (anfitrion ?? []) as { player_id: number; nota: number }[];
   if (!abierto && resumen.length === 0 && deReinaldo.length === 0) return null;
 
   const { data: mias } = user
@@ -39,7 +45,7 @@ export default async function MatchNotasAficion({
     : { data: [] as { player_id: number; nota: number }[] };
 
   return (
-    <div style={{ marginTop: 28 }}>
+    <div id="notas-reinaldo" style={{ marginTop: 28, scrollMarginTop: 120 }}>
       <div className="shead">
         <h2><Icono icono={Star} tono="oro" tam="sm" /> Nota de la afición</h2>
         <span className="sh-note">{abierto ? "puntúa del 1 al 10" : "votación cerrada"}</span>

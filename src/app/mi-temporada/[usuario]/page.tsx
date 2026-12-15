@@ -1,3 +1,4 @@
+import ParaHistorias from "@/components/ParaHistorias";
 import IconoMedalla from "@/components/IconoMedalla";
 import { Flame, Target, CircleCheck, CalendarDays, Mic, Swords } from "lucide-react";
 
@@ -83,6 +84,7 @@ export default async function TemporadaPage({ params }: P) {
           )}
 
           <div className="logro__acciones">
+            <ParaHistorias url={url} />
             <BotonCompartir
               url={url}
               texto={`Mi temporada en los marcadores de soyreinaldo.com: ${t.puntos} puntos${t.puesto ? ` y ${t.puesto}º de ${t.jugadores}` : ""}. ¿Me superas?`}
