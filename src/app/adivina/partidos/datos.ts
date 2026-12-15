@@ -1,3 +1,4 @@
+import type { ComunidadPartido } from "@/lib/quiniela-liga/resumen";
 import type { createClient } from "@/lib/supabase/server";
 import { getMyClubLeagues, pickLeague } from "@/lib/quiniela-liga/leagues";
 import { getBaremoDeLiga } from "@/lib/quiniela-liga/baremo";
@@ -63,4 +64,23 @@ export async function partidosPropios(
     errorPartidos: !!error || matchesData == null,
     errorPronosticos: !!pronosticos.error || pronosticos.data == null,
   };
+}
+
+export async function comunidadJornada(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  ids: number[],
+) {
+  const comunidad = new Map<number, ComunidadPartido>();
+  if (!ids.length) return comunidad;
+  try {
+    const { data, error } = await supabase.rpc("lq_pronostico_comunidad_lote", { p_match_ids: ids })
+      .abortSignal(AbortSignal.timeout(2000))
+      .returns<(ComunidadPartido & { match_id: number })[]>();
+    if (!error && Array.isArray(data)) {
+      for (const fila of data) comunidad.set(fila.match_id, fila);
+    }
+  } catch {
+    // La tendencia es opcional: un fallo de red no impide jugar.
+  }
+  return comunidad;
 }

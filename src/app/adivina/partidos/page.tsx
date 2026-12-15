@@ -9,8 +9,8 @@ import { COMPETITIONS_BY_SLUG } from "@/lib/sports/competitions";
 import { PartidosJornada, TiraJornadas } from "./jornada";
 import type { LqMatchCardData } from "../match-card";
 import { leagueHref, type ClubLeague } from "@/lib/quiniela-liga/leagues";
-import { COMPETITION, SEASON, TOTAL_JORNADAS, ligaActiva, partidosPropios } from "./datos";
-import { posicion } from "@/lib/quiniela-liga/resumen";
+import { COMPETITION, SEASON, TOTAL_JORNADAS, comunidadJornada, ligaActiva, partidosPropios } from "./datos";
+import { lineaAficion, posicion } from "@/lib/quiniela-liga/resumen";
 import { resultadoJornada } from "@/lib/quiniela-liga/marcadores";
 import { cargarFormaConHistorial } from "@/lib/quiniela-liga/forma-datos";
 import { ultimoDuelo } from "@/lib/quiniela-liga/forma";
@@ -65,10 +65,13 @@ async function cargarJornada(
 
   const datos = await partidosPropios(supabase, userId, jornada);
   const ids = datos.partidos.map(m => m.id);
-  const { data: anf } = userId !== ANFITRION_ID && ids.length
-    ? await supabase.rpc("lq_pronosticos_anfitrion", { p_match_ids: ids })
-    : { data: null };
-  return { jornada, ...datos, anf };
+  const [{ data: anf }, comunidad] = await Promise.all([
+    userId !== ANFITRION_ID && ids.length
+      ? supabase.rpc("lq_pronosticos_anfitrion", { p_match_ids: ids })
+      : { data: null },
+    comunidadJornada(supabase, ids),
+  ]);
+  return { jornada, ...datos, anf, comunidad };
 }
 
 export default async function QuinielaLigaPartidosPage({
@@ -86,7 +89,7 @@ export default async function QuinielaLigaPartidosPage({
 
   const [
     { active, baremo, puesto },
-    { jornada, partidos, errorPartidos, errorPronosticos, anf },
+    { jornada, partidos, errorPartidos, errorPronosticos, anf, comunidad },
     { forma, historial },
   ] = await Promise.all([
     ligaActiva(user.id, liga).then(async datos => {
@@ -128,6 +131,7 @@ export default async function QuinielaLigaPartidosPage({
       // La forma solo antes de empezar: es para decidir el pronóstico.
       home: { ...m.home, forma: kickoff > now ? (forma.get(m.home.id) ?? null) : null },
       away: { ...m.away, forma: kickoff > now ? (forma.get(m.away.id) ?? null) : null },
+      aficion: lineaAficion(comunidad.get(m.id), m.home.name, m.away.name),
       prediction: m.prediction,
       locked: kickoff <= limiteInicio(now),
       live: {

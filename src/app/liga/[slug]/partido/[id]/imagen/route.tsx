@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import { fuentesOG, tituloOG } from "@/lib/og/fuentes";
 import { getFixtureById, getFixtureGoals, getFixturePlayers, isFinal, isLive } from "@/lib/sports/api-football";
 import { COMPETITIONS_BY_SLUG } from "@/lib/sports/competitions";
 import { equiposEnEspanol, nombreCorto } from "@/lib/sports/nombres";
@@ -51,7 +52,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
     <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: 310, gap: 18 }}>
       {/* eslint-disable-next-line @next/next/no-img-element -- Satori solo entiende <img> */}
       <img src={t.logo} width={200} height={200} alt="" style={{ objectFit: "contain" }} />
-      <div style={{ display: "flex", fontSize: 44, fontWeight: 800, textAlign: "center", justifyContent: "center" }}>{t.name}</div>
+      <div style={{ display: "flex", fontSize: 44, ...tituloOG, textAlign: "center", justifyContent: "center" }}>{t.name}</div>
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, fontSize: 30, color: TENUE }}>
         {golesDe(t.id).map((g, i) => (
           <div key={i} style={{ display: "flex" }}>
@@ -74,7 +75,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
           background: `radial-gradient(circle at 50% 30%, #202630 0%, ${FONDO} 70%)`,
           color: TEXTO,
           padding: relleno(formato, 70, 50),
-          fontFamily: "sans-serif",
+          fontFamily: "Archivo",
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 16, fontSize: 30, color: TENUE, letterSpacing: 4 }}>
@@ -82,10 +83,10 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
           <img src={fx.league.logo} width={56} height={56} alt="" style={{ objectFit: "contain" }} />
           {competition.name.toUpperCase()}
         </div>
-        <div style={{ display: "flex", marginTop: 18, fontSize: 30, color: ACENTO, fontWeight: 800, letterSpacing: 6 }}>{estado}</div>
+        <div style={{ display: "flex", marginTop: 18, fontSize: 30, color: ACENTO, ...tituloOG, letterSpacing: 6 }}>{estado}</div>
         <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "center", marginTop: 50, gap: 10 }}>
           {equipo(fx.teams.home)}
-          <div style={{ display: "flex", fontSize: 130, fontWeight: 900, width: 360, justifyContent: "center", marginTop: 30, whiteSpace: "nowrap" }}>
+          <div style={{ display: "flex", fontSize: 130, ...tituloOG, width: 360, justifyContent: "center", marginTop: 30, whiteSpace: "nowrap" }}>
             {centro}
           </div>
           {equipo(fx.teams.away)}
@@ -111,19 +112,20 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
             ) : null}
             <div style={{ display: "flex", flexDirection: "column" }}>
               <div style={{ display: "flex", fontSize: 26, color: TENUE, letterSpacing: 3 }}>MEJOR DEL PARTIDO</div>
-              <div style={{ display: "flex", fontSize: 46, fontWeight: 800 }}>{nombreCorto(mejor.p.name)}</div>
+              <div style={{ display: "flex", fontSize: 46, ...tituloOG }}>{nombreCorto(mejor.p.name)}</div>
             </div>
-            <div style={{ display: "flex", fontSize: 64, fontWeight: 900, color: "#4ade80", marginLeft: 20 }}>
+            <div style={{ display: "flex", fontSize: 64, ...tituloOG, color: "#4ade80", marginLeft: 20 }}>
               {(mejor.p.rating ?? 0).toFixed(1)}
             </div>
           </div>
         )}
-        <div style={{ display: "flex", marginTop: mejor ? 40 : "auto", fontSize: 34, fontWeight: 800, letterSpacing: 2 }}>
+        <div style={{ display: "flex", marginTop: mejor ? 40 : "auto", fontSize: 34, ...tituloOG, letterSpacing: 2 }}>
           soyreinaldo.com
         </div>
       </div>
     ),
     {
+      fonts: await fuentesOG(),
       width: formato.width,
       height: formato.height,
       headers: { "Cache-Control": "public, max-age=300, s-maxage=600" },

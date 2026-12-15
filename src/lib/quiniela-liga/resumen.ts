@@ -47,10 +47,24 @@ export function datoCarnet(n: number, total: number, etiqueta: "exactos" | "acie
 
 export const porcentaje = (n: number, total: number) => Math.round(n * 100 / total) + "%";
 
-export function tendencia(c: {
+type Comunidad = {
   total: number; local: number; empate: number; visitante: number; marcador: string | null;
-} | null) {
+};
+
+export function tendencia(c: Comunidad | null) {
   if (!c?.total) return "—";
   if (c.marcador) return c.marcador.replace("-", "–");
   return [c.local, c.empate, c.visitante].map(n => porcentaje(n, c.total)).join(" ");
+}
+
+export type ComunidadPartido = Comunidad & { marcador_n: number | null };
+const MIN_PARA_COMUNIDAD = 3;
+
+export function lineaAficion(c: ComunidadPartido | undefined, local: string, visitante: string) {
+  if (!c || c.total < MIN_PARA_COMUNIDAD) return null;
+  const cuota = (n: number) => porcentaje(n, c.total).replace("%", " %");
+  const reparto = `${cuota(c.local)} ${local} · ${cuota(c.empate)} empate · ${cuota(c.visitante)} ${visitante}`;
+  // El lote solo revela el marcador desde el saque, incluso si ya cerró la porra.
+  const repetido = c.marcador && c.marcador_n ? ` · lo más repetido: ${c.marcador} (${c.marcador_n})` : "";
+  return `La afición: ${reparto}${repetido}`;
 }

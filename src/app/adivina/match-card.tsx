@@ -53,6 +53,7 @@ export type LqMatchCardData = {
   tipo?: ReturnType<typeof tipoAcierto> | null;
   sinPuntos?: boolean;
   /** Pronóstico de Reinaldo ("¿Le ganas a Reinaldo?"); null para él mismo. */
+  aficion: string | null;
   anfitrion?: PronosticoAnfitrion | null;
   /** Solo en partidos por jugar. */
   caraACara?: CaraACara | null;
@@ -256,6 +257,7 @@ export default function LqMatchCard({
           {match.caraACara && <LineaCaraACara c={match.caraACara} />}
         </details>
       )}
+      {match.aficion && <p className="mt-2 text-center text-xs text-text-dim">{match.aficion}</p>}
       {match.anfitrion && <LineaAnfitrion p={match.anfitrion} />}
 
       <footer className="gamecard__foot flex h-8 items-center justify-end" role="status">

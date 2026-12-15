@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import { fuentesOG, tituloOG } from "@/lib/og/fuentes";
 import { createClient } from "@/lib/supabase/server";
 import { formatoImagen, relleno } from "@/lib/og-formato";
 import { grafito as g } from "@/lib/quiniela-liga/historia";
@@ -45,13 +46,13 @@ export async function GET(request: Request) {
   return new ImageResponse(
     <div style={{
       display: "flex", flexDirection: "column", width: "100%", height: "100%",
-      padding: relleno(formato, 56, 48), color: g.texto,
+      padding: relleno(formato, 56, 48), color: g.texto, fontFamily: "Archivo",
       background: `linear-gradient(155deg, ${g.panel}, ${g.fondo})`,
     }}>
       <div style={{ display: "flex", fontSize: 36, color: g.acento, letterSpacing: 3 }}>Adivina el marcador</div>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 32 }}>
-        <span style={{ fontSize: 80, fontWeight: 800 }}>Mi jornada {j}</span>
-        {total != null && <span style={{ fontSize: 44, color: g.acento }}>{total} pts</span>}
+        <span style={{ fontSize: 80, ...tituloOG }}>Mi jornada {j}</span>
+        {total != null && <span style={{ fontSize: 44, color: g.acento, ...tituloOG }}>{total} pts</span>}
       </div>
       <div style={{ display: "flex", fontSize: 24, color: g.tenue, marginBottom: 10 }}>
         <span style={{ ...columna, width: 300 }}>Local</span>
@@ -66,7 +67,7 @@ export async function GET(request: Request) {
           background: g.panel, borderTop: `2px solid ${g.linea}`, fontSize: 32,
         }}>
           <Equipo equipo={m.home} local />
-          <span style={{ ...columna, width: 144, fontSize: 42, fontWeight: 800, color: g.acento }}>
+          <span style={{ ...columna, width: 144, fontSize: 42, ...tituloOG, color: g.acento }}>
             {m.prediction ? `${m.prediction.home}–${m.prediction.away}` : "—"}
           </span>
           <Equipo equipo={m.away} />
@@ -78,6 +79,6 @@ export async function GET(request: Request) {
         <span>¿Le ganas?</span><span style={{ color: g.acento }}>soyreinaldo.com/adivina</span>
       </div>
     </div>,
-    { width: formato.width, height: formato.height, headers },
+    { fonts: await fuentesOG(), width: formato.width, height: formato.height, headers },
   );
 }

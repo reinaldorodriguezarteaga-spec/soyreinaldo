@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import { fuentesOG, tituloOG } from "@/lib/og/fuentes";
 import { tarjetaJornada } from "@/lib/quiniela-liga/jornada-datos";
 
 export const alt = "Mi jornada en Adivina el marcador de soyreinaldo.com";
@@ -28,17 +29,17 @@ export default async function Image({
           padding: "64px 72px",
           background: "linear-gradient(135deg, #0B0D12 0%, #202630 100%)",
           color: "#F5F7FA",
-          fontFamily: "sans-serif",
+          fontFamily: "Archivo",
         }}
       >
-        <div style={{ display: "flex", fontSize: 30, color: "#ACB6C6", letterSpacing: 2 }}>
+        <div style={{ display: "flex", fontSize: 30, color: "#ACB6C6", letterSpacing: 2, ...tituloOG }}>
           {t ? `${t.liga.toUpperCase()} · JORNADA ${t.jornada}` : "ADIVINA EL MARCADOR DE SOYREINALDO.COM"}
         </div>
         {t ? (
           <div style={{ display: "flex", flexDirection: "column" }}>
-            <div style={{ display: "flex", fontSize: 54, fontWeight: 700 }}>{t.nombre}</div>
+            <div style={{ display: "flex", fontSize: 54, ...tituloOG }}>{t.nombre}</div>
             <div style={{ display: "flex", alignItems: "baseline", marginTop: 8 }}>
-              <span style={{ fontSize: 150, fontWeight: 800, lineHeight: 1 }}>{t.puntos}</span>
+              <span style={{ fontSize: 150, ...tituloOG, lineHeight: 1 }}>{t.puntos}</span>
               <span style={{ fontSize: 48, marginLeft: 18, color: "#ACB6C6" }}>puntos</span>
             </div>
             <div style={{ display: "flex", fontSize: 32, color: "#ACB6C6", marginTop: 12 }}>
@@ -46,7 +47,7 @@ export default async function Image({
             </div>
           </div>
         ) : (
-          <div style={{ display: "flex", fontSize: 64, fontWeight: 800 }}>Adivina LaLiga y compite</div>
+          <div style={{ display: "flex", fontSize: 64, ...tituloOG }}>Adivina LaLiga y compite</div>
         )}
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 34 }}>
           <span style={{ display: "flex" }}>
@@ -58,6 +59,6 @@ export default async function Image({
         </div>
       </div>
     ),
-    { ...size },
+    { ...size, fonts: await fuentesOG() },
   );
 }
