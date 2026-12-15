@@ -8,6 +8,7 @@ import { Grupos, Marcadores } from "./HomeMarcadores";
 import type { Pronosticos } from "@/lib/sports/marcadores-servidor";
 import { esDeFavoritos, useSoloFavoritos, type Seguidos } from "@/lib/solo-favoritos";
 import { estadoDia } from "@/lib/sports/estado-dia";
+import InterruptorFavoritos from "./InterruptorFavoritos";
 import type { DiaPortada } from "@/lib/sports/widget-data";
 
 /** Días a cada lado de hoy en la tira. */
@@ -120,15 +121,25 @@ export default function HomeFechas({
   // pintar la lista (al llegar los partidos, el anclaje de scroll del
   // navegador empujaba la página hacia abajo) y sin animación: la web tiene
   // scroll suave y un salto suave se quedaba a medias al cambiar la lista.
-  const colocar = useRef(false);
+  //
+  // 15-dic: la primera vez que se abre un día, la lista de hoy (larga) pasa a
+  // «Cargando…» (corta) y el anclaje de scroll del navegador, buscando algo
+  // de más abajo que mantener quieto, subía la página ~120 px: la tira se
+  // quedaba a media pantalla. Ahora, si al pulsar la tira iba pegada bajo la
+  // cabecera, se mantiene ahí (en las dos direcciones) hasta que llega la lista.
+  const colocar = useRef<"no" | "subir" | "fijar">("no");
   useLayoutEffect(() => {
-    if (!colocar.current) return;
+    if (colocar.current === "no") return;
     const arriba = raiz.current?.getBoundingClientRect().top ?? 0;
-    if (arriba < altoNav) window.scrollTo({ top: window.scrollY + arriba - altoNav - 8, behavior: "instant" });
-    if (!cargando) colocar.current = false;
+    const meta = altoNav + 8;
+    if (arriba < altoNav || (colocar.current === "fijar" && Math.abs(arriba - meta) > 2)) {
+      window.scrollTo({ top: window.scrollY + arriba - meta, behavior: "instant" });
+    }
+    if (!cargando) colocar.current = "no";
   }, [elegido, cargando, altoNav]);
   const elegir = (d: string) => {
-    colocar.current = true;
+    const arriba = raiz.current?.getBoundingClientRect().top ?? 0;
+    colocar.current = arriba < altoNav + 16 ? "fijar" : "subir";
     setDiaError(null);
     cambiarFecha(d);
   };
@@ -170,6 +181,11 @@ export default function HomeFechas({
         </button>
       </div>
 
+      {elegido !== hoy && tieneSeguidos && (
+        <div style={{ display: "flex" }}>
+          <InterruptorFavoritos />
+        </div>
+      )}
       {elegido === hoy ? (
         children
       ) : cargando ? (
@@ -186,7 +202,7 @@ export default function HomeFechas({
         </p>
       ) : estado === "vacio" ? (
         <p className="panel hfechas__aviso">
-          {soloFav && tieneSeguidos ? "Ese día no jugó ninguno de tus favoritos." : "Ese día no hay partidos de nuestras competiciones."}{" "}
+          {soloFav && tieneSeguidos ? `Ese día no ${elegido > hoy ? "juega" : "jugó"} ninguno de tus favoritos.` : "Ese día no hay partidos de nuestras competiciones."}{" "}
           <button type="button" className="hfechas__volver" onClick={() => elegir(hoy)}>
             Volver a hoy
           </button>
