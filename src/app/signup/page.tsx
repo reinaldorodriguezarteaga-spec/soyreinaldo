@@ -1,3 +1,4 @@
+import { destinoAcceso } from "@/lib/destino-acceso";
 import SignupForm from "./signup-form";
 import { isAppRequest } from "@/lib/is-app";
 
@@ -12,7 +13,7 @@ export default async function SignupPage({
   searchParams: Promise<{ redirect?: string }>;
 }) {
   const params = await searchParams;
-  const redirect = params.redirect ?? "/quiniela";
+  const redirect = destinoAcceso(params.redirect);
   const inApp = await isAppRequest();
 
   return (

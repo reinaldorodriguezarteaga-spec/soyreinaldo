@@ -8,10 +8,10 @@ type Partido = {
   score_away: number | null;
 };
 
-export function resultadoJornada(m: Partido, baremo: Baremo) {
+export function resultadoJornada(m: Partido, baremo: Baremo | null) {
   const oficial = m.finished && m.score_home != null && m.score_away != null
     ? { home: m.score_home, away: m.score_away } : null;
-  const points = m.counts_for_scoring && oficial && m.prediction ? puntosPronostico(m.prediction, oficial, baremo) : null;
+  const points = baremo && m.counts_for_scoring && oficial && m.prediction ? puntosPronostico(m.prediction, oficial, baremo) : null;
   const tipo = points != null && oficial && m.prediction ? tipoAcierto(m.prediction, oficial) : null;
   return { oficial, points, tipo } as const;
 }

@@ -37,16 +37,19 @@ function etiqueta(dateKey: string, hoy: string): { arriba: string; abajo: string
  */
 export default function HomeFechas({
   hoy,
+  elegido,
+  cambiarFecha,
   seguidos,
   children,
 }: {
   /** yyyy-mm-dd de hoy en Madrid, calculado en el servidor (sin desfase de hidratación). */
   hoy: string;
+  elegido: string;
+  cambiarFecha: (dia: string) => void;
   seguidos?: Seguidos;
   /** El feed de hoy. */
   children: React.ReactNode;
 }) {
-  const [elegido, setElegido] = useState(hoy);
   const [datos, setDatos] = useState<Partial<Record<string, DiaPortada>>>({});
   const [diaError, setDiaError] = useState<string | null>(null);
   const [soloFav] = useSoloFavoritos();
@@ -125,7 +128,7 @@ export default function HomeFechas({
   const elegir = (d: string) => {
     colocar.current = true;
     setDiaError(null);
-    setElegido(d);
+    cambiarFecha(d);
   };
   // Los partidos de tus equipos ⭐, los primeros (como en el feed de hoy).
   const deFavoritos =

@@ -406,6 +406,14 @@ async function unIntento<T>(
 /** Cada cuánto se reintenta una llamada que quedó cacheada como fallo. */
 const FAILURE_RETRY_S = 300;
 
+type AvisoPortada = (estado?: "respaldo") => void;
+
+// Fuera de unstable_cache: propaga también los fallos ya cacheados.
+function respuestaPortada(r: { response: Fixture[]; errors: unknown }, avisar?: AvisoPortada) {
+  if (failed(r)) avisar?.();
+  return r.response;
+}
+
 /** ¿Lo cacheado es el marcador de fallo que pone el catch de más abajo? */
 function failed(r: { errors: unknown }): boolean {
   return (
@@ -864,6 +872,7 @@ export async function directoTtl(
 
 export async function getCompetitionFixturesWindow(
   competition: Competition,
+  avisar?: AvisoPortada,
 ): Promise<Fixture[]> {
   const [calendario, directoVigente] = await Promise.all([
     readCache<Fixture[]>(allFixturesCacheKey(competition), 2400),
@@ -921,7 +930,7 @@ export async function getCompetitionFixturesWindow(
     ttl,
   );
   const directo = await filasDirecto();
-  return r.response
+  return respuestaPortada(r, avisar)
     .map((f) => superponer(f, directo.get(f.fixture.id)))
     .filter((f) => {
       if (isLive(f)) return true;
@@ -1106,36 +1115,38 @@ export function upcomingExtraCacheKey(leagueId: number): string {
 export async function getExtraLeagueUpcoming(
   entry: CalendarExtraLeague,
   n = 6,
-  opts: { forceLive?: boolean } = {},
+  opts: { avisar?: AvisoPortada; forceLive?: boolean } = {},
 ): Promise<Fixture[]> {
   const fetchLive = async (noCache = false) =>
-    (
+    respuestaPortada(
       await get<Fixture>(
         "/fixtures",
         { league: entry.leagueId, season: entry.season, next: n },
         1800,
         noCache,
-      )
-    ).response;
+      ),
+      opts.avisar,
+    );
 
   if (opts.forceLive) return fetchLive(true);
-  return cachedOrLive(upcomingExtraCacheKey(entry.leagueId), 2400, () => fetchLive());
+  return cachedOrLive(upcomingExtraCacheKey(entry.leagueId), 2400, () => fetchLive(), opts.avisar);
 }
 
 export async function getCompetitionUpcomingFixtures(
   competition: Competition,
   n: number,
-  opts: { forceLive?: boolean } = {},
+  opts: { avisar?: AvisoPortada; forceLive?: boolean } = {},
 ): Promise<Fixture[]> {
   const fetchLive = async (nn: number, noCache = false) =>
-    (
+    respuestaPortada(
       await get<Fixture>(
         "/fixtures",
         { league: competition.leagueId, season: competition.season, next: nn },
         1800,
         noCache,
-      )
-    ).response;
+      ),
+      opts.avisar,
+    );
 
   if (opts.forceLive) return fetchLive(UPCOMING_CACHE_N, true);
 
@@ -1148,7 +1159,7 @@ export async function getCompetitionUpcomingFixtures(
     // Una edición cerrada no tiene próximos partidos. El calendario ya lo
     // acredita: no esperamos una llamada vacía a la API en cada caché fría.
     if (await edicionTerminada(competition)) return [];
-    return (await conUltimoBueno(upcomingCacheKey(competition), await fetchLive(n))).slice(0, n);
+    return (await conUltimoBueno(upcomingCacheKey(competition), await fetchLive(n), opts.avisar)).slice(0, n);
   }
   return fetchLive(n);
 }
@@ -1168,8 +1179,9 @@ export function getWorldCupUpcomingFixtures(n: number): Promise<Fixture[]> {
 export async function getCompetitionFinishedFixtures(
   competition: Competition,
   n?: number,
+  avisar?: AvisoPortada,
 ): Promise<Fixture[]> {
-  const all = await getCompetitionAllFixtures(competition);
+  const all = await getCompetitionAllFixtures(competition, { avisar });
   const finished = all
     .filter(isFinal)
     .sort(
@@ -1367,10 +1379,10 @@ export function allFixturesCacheKey(competition: Competition): string {
 
 export async function getCompetitionAllFixtures(
   competition: Competition,
-  opts: { forceLive?: boolean } = {},
+  opts: { avisar?: AvisoPortada; forceLive?: boolean } = {},
 ): Promise<Fixture[]> {
   const fetchLive = async (noCache = false) =>
-    (
+    respuestaPortada(
       await get<Fixture>(
         "/fixtures",
         { league: competition.leagueId, season: competition.season },
@@ -1380,12 +1392,13 @@ export async function getCompetitionAllFixtures(
         // recorta el fan-out de 9 competiciones sin perder frescura relevante.
         1800,
         noCache,
-      )
-    ).response;
+      ),
+      opts.avisar,
+    );
 
   // Precalculado por el cron — ver nota en getCompetitionStandings.
   if (opts.forceLive) return fetchLive(true);
-  return cachedOrLive(allFixturesCacheKey(competition), 2400, () => fetchLive());
+  return cachedOrLive(allFixturesCacheKey(competition), 2400, () => fetchLive(), opts.avisar);
 }
 
 export function getWorldCupAllFixtures(): Promise<Fixture[]> {
@@ -1454,6 +1467,7 @@ export async function getTeamFixtures(
     last?: number;
     next?: number;
     revalidate?: number;
+    avisar?: AvisoPortada;
     forceLive?: boolean;
   } = {},
 ): Promise<{
@@ -1468,7 +1482,7 @@ export async function getTeamFixtures(
   const fetchLast = async (noCache = false) =>
     (await get<Fixture>("/fixtures", { team: teamId, last }, rv, noCache)).response;
   const fetchNext = async (noCache = false) =>
-    (await get<Fixture>("/fixtures", { team: teamId, next }, rv, noCache)).response;
+    respuestaPortada(await get<Fixture>("/fixtures", { team: teamId, next }, rv, noCache), opts.avisar);
 
   // Precalculado por el cron para la combinación exacta que usa el
   // calendario de la portada (equipos destacados) — ver nota en
@@ -1478,7 +1492,7 @@ export async function getTeamFixtures(
     ? await Promise.all([last > 0 ? fetchLast(true) : [], next > 0 ? fetchNext(true) : []])
     : await Promise.all([
         last > 0 ? cachedOrLive(teamFixturesLastCacheKey(teamId, last), 2400, () => fetchLast()) : [],
-        next > 0 ? cachedOrLive(teamFixturesNextCacheKey(teamId, next), 2400, () => fetchNext()) : [],
+        next > 0 ? cachedOrLive(teamFixturesNextCacheKey(teamId, next), 2400, () => fetchNext(), opts.avisar) : [],
       ]);
 
   const recent = recentRaw.sort(

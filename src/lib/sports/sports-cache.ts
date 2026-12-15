@@ -184,10 +184,11 @@ export async function cachedOrLive<T>(
   key: string,
   maxAgeSeconds: number,
   liveFetch: () => Promise<T>,
+  alUsarRespaldo?: (estado: "respaldo") => void,
 ): Promise<T> {
   const cached = await readCache<T>(key, maxAgeSeconds);
   if (cached !== null) return cached;
-  return conUltimoBueno(key, await liveFetch());
+  return conUltimoBueno(key, await liveFetch(), alUsarRespaldo);
 }
 
 /**
@@ -196,9 +197,10 @@ export async function cachedOrLive<T>(
  * tabla de hace unas horas es mejor que una página vacía (7-oct: sin cuota,
  * la clasificación salió vacía hasta medianoche).
  */
-export async function conUltimoBueno<T>(key: string, vivo: T): Promise<T> {
+export async function conUltimoBueno<T>(key: string, vivo: T, alUsarRespaldo?: (estado: "respaldo") => void): Promise<T> {
   const vacio = vivo == null || (Array.isArray(vivo) && vivo.length === 0);
   if (!vacio) return vivo;
   const viejo = await readCache<T>(key, Number.POSITIVE_INFINITY);
+  if (viejo != null) alUsarRespaldo?.("respaldo");
   return viejo ?? vivo;
 }

@@ -1,3 +1,4 @@
+import { EDICION_LALIGA } from "@/lib/quiniela-liga/temporada";
 import { createClient } from "@/lib/supabase/server";
 import { MAX_RETOS_POR_JORNADA, PREMIO_DUELOS } from "@/lib/quiniela-liga/duelos";
 import { getMyClubLeagues, pickLeague } from "@/lib/quiniela-liga/leagues";
@@ -5,7 +6,7 @@ import { T } from "@/components/EnApp";
 
 export const metadata = {
   alternates: { canonical: "/adivina/reglas" },
-  title: "Reglas · Adivina el marcador LaLiga 2026-27 | Soy Reinaldo",
+  title: `Reglas · Adivina el marcador LaLiga ${EDICION_LALIGA} | Soy Reinaldo`,
   description:
     "Cómo se puntúa Adivina el marcador de LaLiga: marcadores, picks especiales y fechas límite.",
 };
@@ -13,20 +14,11 @@ export const metadata = {
 type Row = { label: string; points: string; note?: string };
 
 /** Baremo de la quiniela general; cada liga privada puede tener el suyo. */
-const DEFAULT_RULES = {
-  exact: 3,
-  result: 1,
-  champion: 15,
-  pichichi: 10,
-  relegated: 5,
-  gk: 10,
-  assist: 10,
-  mvp: 10,
-  defense: 10,
-  attack: 10,
-  specials: true,
+type Rules = {
+  exact: number; result: number; champion: number; pichichi: number;
+  relegated: number; gk: number; assist: number; mvp: number;
+  defense: number; attack: number; specials: boolean;
 };
-type Rules = typeof DEFAULT_RULES;
 
 const pts = (n: number) => `${n} ${n === 1 ? "pt" : "pts"}`;
 
@@ -106,18 +98,18 @@ export default async function QuinielaLigaReglasPage({
   const leagues = user ? await getMyClubLeagues(user.id) : [];
   const active = pickLeague(leagues, liga);
 
-  let rules = DEFAULT_RULES;
-  if (active) {
-    const { data } = await supabase
+  let rules: Rules | null = null;
+  {
+    const consulta = supabase
       .from("leagues")
       .select(
         `lq_points_exact, lq_points_result, lq_points_champion, lq_points_pichichi,
          lq_points_relegated, lq_points_gk, lq_points_assist, lq_points_mvp,
          lq_points_defense, lq_points_attack, lq_specials_enabled`,
-      )
-      .eq("id", active.id)
-      .maybeSingle();
-    if (data) {
+      );
+    const { data } = await (active ? consulta.eq("id", active.id)
+      : consulta.eq("is_public", true).eq("kind", "clubs").order("created_at").limit(1)).maybeSingle();
+    if (data?.lq_points_exact != null && data.lq_points_result != null) {
       rules = {
         exact: data.lq_points_exact,
         result: data.lq_points_result,
@@ -134,9 +126,9 @@ export default async function QuinielaLigaReglasPage({
     }
   }
 
-  const PREDICTION_ROWS = predictionRows(rules);
-  const SEASON_ROWS = seasonRows(rules);
-  const MIDSEASON_ROWS = midseasonRows(rules);
+  const PREDICTION_ROWS = rules ? predictionRows(rules) : [];
+  const SEASON_ROWS = rules ? seasonRows(rules) : [];
+  const MIDSEASON_ROWS = rules ? midseasonRows(rules) : [];
 
   return (
     <main className="page">
@@ -145,8 +137,8 @@ export default async function QuinielaLigaReglasPage({
           <p className="eyebrow">
             <T>
               {active && !active.isPublic
-                ? `${active.name} · LaLiga 2026-27`
-                : "Adivina el marcador · LaLiga 2026-27"}
+                ? `${active.name} · LaLiga ${EDICION_LALIGA}`
+                : `Adivina el marcador · LaLiga ${EDICION_LALIGA}`}
             </T>
           </p>
           <h1 className="phero__title" style={{ fontSize: "clamp(2rem,5vw,3.4rem)" }}>
@@ -168,7 +160,7 @@ export default async function QuinielaLigaReglasPage({
               <T>Marcadores, jornada a jornada</T>
             </h2>
           </div>
-          <PointsTable rows={PREDICTION_ROWS} />
+          {rules ? <PointsTable rows={PREDICTION_ROWS} /> : <p>Puntos pendientes.</p>}
           <p className="hint" style={{ marginTop: 12 }}>
             <T>Se adivina partido a partido, hasta</T> <b>30 minutos antes</b> del
             pitido inicial — pasado ese punto, el marcador queda bloqueado.
@@ -176,7 +168,7 @@ export default async function QuinielaLigaReglasPage({
         </div>
       </section>
 
-      {rules.specials && (
+      {rules?.specials && (
         <>
         <section className="section" style={{ paddingTop: 8, paddingBottom: 16 }}>
           <div className="wrap" style={{ maxWidth: 620 }}>

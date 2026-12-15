@@ -1,5 +1,6 @@
 "use server";
 
+import { destinoAcceso } from "@/lib/destino-acceso";
 import { createClient } from "@/lib/supabase/server";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -35,8 +36,7 @@ export async function signUp(
     (formData.get("phone_number") as string | null)?.replace(/\s+/g, "") ?? "";
   const password = (formData.get("password") as string | null) ?? "";
   const confirm = (formData.get("confirm") as string | null) ?? "";
-  const redirectTarget =
-    (formData.get("redirect") as string | null) ?? "/quiniela";
+  const redirectTarget = destinoAcceso(formData.get("redirect"));
 
   if (!email || !email.includes("@")) {
     return { status: "error", field: "email", message: "Introduce un email válido." };

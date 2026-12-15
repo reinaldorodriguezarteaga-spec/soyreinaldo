@@ -1,3 +1,4 @@
+import { destinoConfirmacion } from "@/lib/destino-acceso";
 import { createClient } from "@/lib/supabase/server";
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
@@ -26,29 +27,11 @@ const TIPOS: EmailOtpType[] = [
   "invite",
 ];
 
-/** Solo rutas de esta web: `next` llega en la URL y no puede mandar fuera. */
-function destinoSeguro(next: string | null, origin: string): string {
-  if (!next) return "/quiniela";
-  try {
-    const url = new URL(next, origin);
-    if (url.origin !== origin) return "/quiniela";
-    // `next` suele ser `/auth/callback?redirect=X` (el emailRedirectTo del
-    // registro): saltamos directo a X, que la sesión ya está creada.
-    if (url.pathname === "/auth/callback") {
-      const r = url.searchParams.get("redirect");
-      return r && r.startsWith("/") && !r.startsWith("//") ? r : "/quiniela";
-    }
-    return `${url.pathname}${url.search}`;
-  } catch {
-    return "/quiniela";
-  }
-}
-
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
   const tokenHash = searchParams.get("token_hash");
   const tipo = searchParams.get("type") as EmailOtpType | null;
-  const destino = destinoSeguro(searchParams.get("next"), origin);
+  const destino = destinoConfirmacion(searchParams.get("next"), origin);
 
   if (!tokenHash || !tipo || !TIPOS.includes(tipo)) {
     return NextResponse.redirect(
@@ -72,9 +55,8 @@ export async function GET(request: Request) {
     );
   }
 
-  // Recuperar contraseña: a poner una nueva.
-  if (tipo === "recovery") {
-    return NextResponse.redirect(`${origin}/perfil`);
+  if (tipo === "recovery" && !destino.startsWith("/nueva-contrasena?")) {
+    return NextResponse.redirect(`${origin}/nueva-contrasena?redirect=${encodeURIComponent(destino)}`);
   }
   return NextResponse.redirect(`${origin}${destino}`);
 }

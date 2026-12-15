@@ -1,69 +1,145 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import type { CalendarDay, HomeWidgetData } from "@/lib/sports/widget-data";
+import { diaMadrid, medianocheMadrid, siguienteSaque, vistaHoy } from "@/lib/sports/hoy";
 import HomeMatchWidgetClient from "@/components/HomeMatchWidgetClient";
 import HomeCalendarView from "@/components/HomeCalendarView";
 import HomeFechas from "@/components/HomeFechas";
+import { useDirecto } from "@/components/useDirecto";
 import type { Seguidos } from "@/lib/favoritos-puros";
 
-/**
- * Feed único de la portada (pedido 18-ago: fuera pestañas — "los partidos
- * en vivo arriba de los próximos, eliminando esas pestañas"): ⭐ favoritos →
- * tarjeta En vivo/Hoy (con su polling) → días del calendario. Ambos
- * datasets vienen resueltos por `HomeScoreboard` (Server Component). Sin
- * <section>/<wrap> propios: el contenedor lo pone la columna central del
- * layout de 3 columnas de page.tsx.
- */
 export default function HomeScoreboardTabs({
-  widgetData,
-  calendarDays,
-  favoriteTeamIds,
-  seguidos,
-  hoy,
+  widgetData, calendarDays, errorCalendario, respaldo, favoriteTeamIds, seguidos, hoy,
 }: {
-  /** yyyy-mm-dd de hoy en Madrid, para la tira de fechas. */
   hoy: string;
   widgetData: HomeWidgetData | null;
   calendarDays: CalendarDay[] | null;
+  errorCalendario: boolean;
+  respaldo: boolean;
   favoriteTeamIds: number[];
-  /** Equipos y ligas ⭐, para el interruptor "Solo favoritos". */
   seguidos: Seguidos;
 }) {
-  const hasLive = !!widgetData && widgetData.groups.length > 0;
-  // ¿Juega ahora alguno de SUS EQUIPOS? Entonces el directo va lo primero
-  // (17-oct, pedido del dueño). Solo equipos, no ligas: con una liga
-  // entera seguida se llenaba la sección de partidos que no buscaba.
-  const equiposFav = new Set(favoriteTeamIds);
-  const favEnVivo =
-    !!widgetData &&
-    widgetData.groups.some((g) =>
-      g.live.some((fx) => equiposFav.has(fx.teams.home.id) || equiposFav.has(fx.teams.away.id)),
-    );
-  const hasCalendar = !!calendarDays && calendarDays.length > 0;
+  const router = useRouter();
+  const [fecha, setFecha] = useState<string | null>(null);
+  const viendoHoy = !fecha || fecha === hoy;
+  const [base, setBase] = useState(widgetData);
+  const [data, setData] = useState(widgetData);
+  const [fallo, setFallo] = useState(false);
+  const [offline, setOffline] = useState(false);
+  const enCurso = useRef(false);
+  const ultimoAviso = useRef<number | null>(null);
+  if (base !== widgetData) {
+    setBase(widgetData);
+    const conservar = data && diaMadrid(data.actualizado) === hoy && (!widgetData || (widgetData.parcial && !widgetData.groups.length));
+    if (!conservar) setData(widgetData);
+    setFallo(!!conservar);
+  }
 
-  // Con clave propia: HomeCalendarView la coloca entre sus listas de días y,
-  // al venir ya creada desde aquí (componente de servidor), React avisaba de
-  // «Each child in a list should have a unique key» en la portada.
-  const liveCard = hasLive ? (
-    <HomeMatchWidgetClient
-      key="directo"
-      initial={widgetData!}
-      liveOnly
-      favoriteTeamIds={favoriteTeamIds}
-      seguidos={seguidos}
-    />
-  ) : undefined;
+  const refrescar = useCallback(async () => {
+    if (document.hidden || enCurso.current || !navigator.onLine) return;
+    if (diaMadrid(Date.now()) !== hoy) return router.refresh();
+    enCurso.current = true;
+    try {
+      const res = await fetch("/api/sports/home-widget", { cache: "no-store" });
+      if (!res.ok) throw new Error();
+      const nuevo: HomeWidgetData = await res.json();
+      if (!Array.isArray(nuevo.groups)) throw new Error();
+      const aviso = ultimoAviso.current;
+      setData(prev => {
+        if (prev && nuevo.actualizado < prev.actualizado) return prev;
+        if (nuevo.parcial && !nuevo.groups.length && prev?.groups.length) return prev;
+        if (prev?.needsPolling && nuevo.proximoSaque === aviso && !nuevo.needsPolling && nuevo.proximoSaque) {
+          return { ...nuevo, needsPolling: true, finVentana: prev.finVentana };
+        }
+        return nuevo;
+      });
+      setFallo(nuevo.parcial);
+    } catch {
+      setFallo(true);
+    } finally {
+      enCurso.current = false;
+    }
+  }, [hoy, router]);
 
-  // Tira de fechas encima (24-oct): en «Hoy», este feed; en otro día, sus
-  // partidos. Va siempre, aunque hoy no haya nada: así se llega a ayer.
+  const fin = data?.finVentana;
+  const saque = siguienteSaque(data, calendarDays, hoy);
+  const activo = viendoHoy && !!data?.needsPolling && !offline;
+  const conectado = useDirecto(refrescar, { esperaMs: 900, activo });
+  useEffect(() => {
+    if (!activo || !fin) return;
+    const intervalo = setInterval(refrescar, conectado ? 60_000 : 20_000);
+    const corte = setTimeout(() => {
+      clearInterval(intervalo);
+      setData(prev => prev && { ...prev, needsPolling: false, finVentana: null });
+    }, Math.max(0, fin - Date.now()));
+    return () => { clearInterval(intervalo); clearTimeout(corte); };
+  }, [activo, conectado, fin, refrescar]);
+
+  useEffect(() => {
+    if (!viendoHoy || !saque || activo || offline) return;
+    // Si el reloj local va adelantado, la misma respuesta NS no debe
+    // encadenar temporizadores de cero milisegundos.
+    if (ultimoAviso.current === saque) return;
+    const timer = setTimeout(() => {
+      ultimoAviso.current = saque;
+      // Aunque la primera petición falle, se conserva la ventana acotada.
+      const limite = saque + 3 * 3600_000;
+      if (Date.now() < limite) {
+        setData(prev => prev && { ...prev, proximoSaque: null, needsPolling: true, finVentana: limite });
+      }
+      void refrescar();
+    }, Math.max(0, saque - Date.now()));
+    return () => clearTimeout(timer);
+  }, [saque, activo, offline, viendoHoy, refrescar]);
+
+  useEffect(() => {
+    const volver = () => {
+      setOffline(!navigator.onLine);
+      if (document.hidden || !navigator.onLine) return;
+      if (errorCalendario || diaMadrid(Date.now()) !== hoy) router.refresh();
+      else if (viendoHoy) void refrescar();
+    };
+    const ahora = Date.now();
+    const cambio = setTimeout(volver, diaMadrid(ahora) === hoy ? medianocheMadrid(ahora) - ahora : 0);
+    if (!navigator.onLine) volver();
+    document.addEventListener("visibilitychange", volver);
+    window.addEventListener("online", volver);
+    window.addEventListener("offline", volver);
+    return () => {
+      clearTimeout(cambio);
+      document.removeEventListener("visibilitychange", volver);
+      window.removeEventListener("online", volver);
+      window.removeEventListener("offline", volver);
+    };
+  }, [errorCalendario, hoy, refrescar, router, viendoHoy]);
+
+  const { calendario, error, vacio } = vistaHoy(data, calendarDays, errorCalendario);
+  const equipos = new Set(favoriteTeamIds);
+  const primero = data?.groups.some(g => g.live.some(f => equipos.has(f.teams.home.id) || equipos.has(f.teams.away.id)));
+  const directo = data && data.groups.length > 0 ? (
+    <HomeMatchWidgetClient key="directo" initial={data} liveOnly favoriteTeamIds={favoriteTeamIds} seguidos={seguidos} />
+  ) : null;
+  const aviso = error || fallo || offline;
   return (
     <div aria-label="Marcador y calendario">
-      <HomeFechas hoy={hoy} seguidos={seguidos}>
-        {hasCalendar ? (
-          <HomeCalendarView days={calendarDays!} liveContent={liveCard} vivoPrimero={favEnVivo} seguidos={seguidos} />
-        ) : hasLive ? (
-          <div aria-label="Marcador en vivo">{liveCard}</div>
-        ) : (
-          <p className="panel hfechas__aviso">Hoy no hay partidos de nuestras competiciones.</p>
+      <HomeFechas hoy={hoy} seguidos={seguidos} elegido={fecha ?? hoy} cambiarFecha={dia => {
+        setFecha(dia === hoy ? null : dia);
+        if (!viendoHoy && dia === hoy) void refrescar();
+      }}>
+        {aviso && (
+          <div className="panel hfechas__aviso" role="status">
+            {offline ? "Sin conexión." : "No se pudieron actualizar todos los partidos."}{" "}
+            {respaldo && "Parte del calendario procede de una copia anterior. "}
+            {data && !data.parcial && <>Última actualización del directo a las {new Date(data.actualizado).toLocaleTimeString("es-ES", { timeZone: "Europe/Madrid" })}. </>}
+            <button type="button" className="backbtn" onClick={() => router.refresh()}>Reintentar</button>
+          </div>
         )}
+        {calendario.length ? (
+          <HomeCalendarView days={calendario} liveContent={directo} vivoPrimero={primero} seguidos={seguidos} />
+        ) : directo}
+        {!aviso && vacio && <p className="panel hfechas__aviso">Hoy no hay partidos de nuestras competiciones.</p>}
       </HomeFechas>
     </div>
   );

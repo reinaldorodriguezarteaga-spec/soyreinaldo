@@ -1,3 +1,4 @@
+import { EDICION_LALIGA } from "@/lib/quiniela-liga/temporada";
 import { ImageResponse } from "next/og";
 import { fuentesOG, tituloOG } from "@/lib/og/fuentes";
 import { temporadaDe } from "@/lib/quiniela-liga/logros";
@@ -23,7 +24,7 @@ export default async function Image({ params }: { params: Promise<{ usuario: str
           padding: "52px 72px", background: "linear-gradient(135deg, #0B0D12 0%, #202630 100%)", color: "#F5F7FA", fontFamily: "Archivo",
         }}
       >
-        <div style={{ display: "flex", fontSize: 28, letterSpacing: 4, ...tituloOG, color: "#f5c542" }}>MI TEMPORADA · 2026-27</div>
+        <div style={{ display: "flex", fontSize: 28, letterSpacing: 4, ...tituloOG, color: "#f5c542" }}>MI TEMPORADA · {EDICION_LALIGA}</div>
         {t ? (
           <div style={{ display: "flex", flexDirection: "column" }}>
             <div style={{ display: "flex", fontSize: 56, ...tituloOG }}>{t.nombre}</div>

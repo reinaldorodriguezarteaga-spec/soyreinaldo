@@ -1,3 +1,4 @@
+import { LALIGA } from "@/lib/sports/competitions";
 import { NextResponse } from "next/server";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { equiposEnEspanol } from "@/lib/sports/nombres";
@@ -31,7 +32,7 @@ export const maxDuration = 60;
  * eliminatorias aparecen según avanza el sorteo— y van con
  * counts_for_scoring = false: es otra quiniela (migración 084). */
 const COMPETITIONS = [
-  { competition: "laliga", leagueId: 140, season: 2026, crear: false },
+  { competition: "laliga", leagueId: 140, season: LALIGA.season, crear: false },
   { competition: "champions", leagueId: 2, season: 2026, crear: true },
 ];
 

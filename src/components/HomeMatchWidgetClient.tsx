@@ -2,18 +2,10 @@
 import { Star } from "lucide-react";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
-import { useDirecto } from "@/components/useDirecto";
 import type { CompetitionGroup, HomeWidgetData } from "@/lib/sports/widget-data";
 import CompactMatchRow from "@/components/CompactMatchRow";
 import { hrefPartido } from "@/lib/sports/enlaces";
 import { esDeFavoritos, useSoloFavoritos, type Seguidos } from "@/lib/solo-favoritos";
-
-// >45s (el TTL de getCompetitionFixturesWindow) para que la mayoría de polls
-// acierten en caché en vez de pegar en vivo a la API — este widget cruza
-// las 9 competiciones en cada poll, así que el margen importa el triple.
-// 20 s (13-oct; antes 30): la caché del directo baja a 20 s con partido cerca.
-const POLL_MS = 20_000;
 
 function GroupLabel({ children }: { children: React.ReactNode }) {
   return (
@@ -104,18 +96,9 @@ function CompetitionAccordion({ group }: { group: CompetitionGroup }) {
   );
 }
 
-/**
- * Contenido de la pestaña "Marcador en vivo"/"Fútbol de hoy" (envuelto por
- * `HomeScoreboardTabs`, que pone la cabecera y el selector de pestañas
- * compartido con el calendario). Una competición por desplegable (no se
- * mezclan los partidos de distintas ligas, para evitar confusión con varias
- * competiciones activas a la vez). Se actualiza sola cada 30s mientras haya
- * algo en juego o a punto de empezar (`needsPolling`), contra
- * `/api/sports/home-widget` (paralelo a `/api/sports/widget`, exclusivo del
- * Mundial — no se toca).
- */
+/** La suscripción vive junto al calendario para compartir los identificadores. */
 export default function HomeMatchWidgetClient({
-  initial,
+  initial: data,
   liveOnly = false,
   favoriteTeamIds = [],
   seguidos,
@@ -123,7 +106,7 @@ export default function HomeMatchWidgetClient({
   initial: HomeWidgetData;
   /** true → una sola tarjeta "En vivo" con SOLO los partidos en juego
    * (badge de competición por fila), para incrustar encima del calendario.
-   * Mantiene el mismo polling de 30s que el widget completo. */
+   * La portada se encarga de actualizar los datos. */
   liveOnly?: boolean;
   /** Equipos ⭐ del usuario: sus partidos van primero. Se ordena aquí y no
    * en el servidor porque el poll (`/api/sports/home-widget`) es igual para
@@ -132,45 +115,9 @@ export default function HomeMatchWidgetClient({
   /** Con el interruptor "Solo favoritos" activo, solo sus partidos. */
   seguidos?: Seguidos;
 }) {
-  const [data, setData] = useState<HomeWidgetData>(initial);
   const [soloFav] = useSoloFavoritos();
   const filtrar =
     soloFav && seguidos && seguidos.equipos.length > 0;
-
-  // Pide el estado de los marcadores. Best-effort: un fallo puntual no rompe
-  // la UI y el siguiente aviso o sondeo lo arregla.
-  const refrescar = useCallback(async () => {
-    if (document.hidden) return;
-    try {
-      const res = await fetch("/api/sports/home-widget", { cache: "no-store" });
-      if (!res.ok) return;
-      setData((await res.json()) as HomeWidgetData);
-    } catch {
-      // ver arriba
-    }
-  }, []);
-
-  // Tiempo real (13-oct): cada cambio que guarda el cron `directo` (gol,
-  // minuto, tarjeta) llega al instante. El sondeo queda de respaldo: cada
-  // 60 s con el tiempo real vivo, cada 20 s si no.
-  const enTiempoReal = useDirecto(() => void refrescar(), {
-    esperaMs: 900,
-    activo: data.needsPolling,
-  });
-  const cada = enTiempoReal ? 60_000 : POLL_MS;
-
-  useEffect(() => {
-    if (!data.needsPolling) return;
-    const timer = setInterval(() => void refrescar(), cada);
-    const onVisibility = () => {
-      if (!document.hidden) void refrescar();
-    };
-    document.addEventListener("visibilitychange", onVisibility);
-    return () => {
-      clearInterval(timer);
-      document.removeEventListener("visibilitychange", onVisibility);
-    };
-  }, [data.needsPolling, refrescar, cada]);
 
   const favs = new Set(favoriteTeamIds);
   // Favorito = partido de un EQUIPO con estrella (17-oct: las ligas

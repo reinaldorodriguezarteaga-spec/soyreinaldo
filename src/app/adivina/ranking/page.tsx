@@ -1,3 +1,5 @@
+import { EDICION_LALIGA } from "@/lib/quiniela-liga/temporada";
+import { LALIGA } from "@/lib/sports/competitions";
 import MiPosicion from "./mi-posicion";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
@@ -22,7 +24,7 @@ import { estadoJornadas, type PartidoJornada } from "@/lib/quiniela-liga/estado-
 const PUBLIC_LEAGUE_ID = "9f992fa0-5f45-4204-87a7-b4c5feda6ae1";
 
 export const metadata = {
-  title: "Clasificación · Adivina el marcador LaLiga 2026-27 | Soy Reinaldo",
+  title: `Clasificación · Adivina el marcador LaLiga ${EDICION_LALIGA} | Soy Reinaldo`,
 };
 
 type FilaJornada = {
@@ -87,7 +89,9 @@ export default async function QuinielaLigaRankingPage({
       : { data: null },
     supabase
       .from("lq_matches")
-      .select("matchday, finished, status")
+      .select("matchday, finished, status, kickoff_at")
+      .eq("competition", LALIGA.slug)
+      .eq("season", LALIGA.season)
       .eq("counts_for_scoring", true)
       .returns<PartidoJornada[]>(),
   ]);
@@ -165,7 +169,7 @@ export default async function QuinielaLigaRankingPage({
           </h1>
           <p className="phero__lede" style={{ marginTop: 8 }}>
             <T>{active && !active.isPublic ? `${active.name} · ` : ""}</T>
-            LaLiga 2026-27 · {textoBaremo(baremo)}.
+            LaLiga {EDICION_LALIGA} · {textoBaremo(baremo)}.
           </p>
         </div>
       </section>
@@ -191,7 +195,7 @@ export default async function QuinielaLigaRankingPage({
               >
                 ⚔️ Duelos
               </Link>
-              {[...conPartidos].sort((a, b) => b - a).slice(0, 6).map((n) => (
+              {conPartidos.slice(-6).reverse().map((n) => (
                 <Link
                   key={n}
                   href={hrefRanking(baseRanking, { vista: "jornada", j: String(n) })}

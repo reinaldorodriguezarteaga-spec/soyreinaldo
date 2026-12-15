@@ -53,8 +53,8 @@ export type LqMatchCardData = {
   tipo?: ReturnType<typeof tipoAcierto> | null;
   sinPuntos?: boolean;
   /** Pronóstico de Reinaldo ("¿Le ganas a Reinaldo?"); null para él mismo. */
-  aficion: string | null;
   anfitrion?: PronosticoAnfitrion | null;
+  aficion: React.ReactNode;
   /** Solo en partidos por jugar. */
   caraACara?: CaraACara | null;
 };
@@ -229,6 +229,7 @@ export default function LqMatchCard({
             </b>
           </span>
           {match.sinPuntos && <span>Sin puntuación</span>}
+          {isFinal && !match.sinPuntos && match.points == null && <span>Puntos pendientes</span>}
           {isFinal && match.points != null && (
             <span
               className={`badge ${match.points > 0 ? "badge--accent" : ""}`}
@@ -257,7 +258,7 @@ export default function LqMatchCard({
           {match.caraACara && <LineaCaraACara c={match.caraACara} />}
         </details>
       )}
-      {match.aficion && <p className="mt-2 text-center text-xs text-text-dim">{match.aficion}</p>}
+      {match.aficion}
       {match.anfitrion && <LineaAnfitrion p={match.anfitrion} />}
 
       <footer className="gamecard__foot flex h-8 items-center justify-end" role="status">

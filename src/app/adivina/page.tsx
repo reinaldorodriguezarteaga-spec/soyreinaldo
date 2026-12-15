@@ -1,3 +1,4 @@
+import { EDICION_LALIGA } from "@/lib/quiniela-liga/temporada";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -82,12 +83,12 @@ export default async function QuinielaLigaIndex({
       ? { data: null }
       : supabase.from("leagues").select("code, name, description").eq("id", PUBLIC_LEAGUE_ID).maybeSingle(),
     supabase.rpc("ligas_anunciadas"),
-    supabase.rpc("lq_ranking_competicion", {
+    baremo ? supabase.rpc("lq_ranking_competicion", {
       p_comp: COMPETICION_CHAMPIONS,
       p_season: TEMPORADA_CHAMPIONS,
       p_exacto: baremo.exacto,
       p_acierto: baremo.acierto,
-    }),
+    }) : { data: null, error: true },
     Promise.all(leagues.map(async (l) => {
       const { data, error } = await supabase.rpc("lq_leaderboard", { p_league_id: l.id });
       if (error || data == null) return undefined;
@@ -110,7 +111,7 @@ export default async function QuinielaLigaIndex({
     <main className="page">
       <section className="phero" style={{ paddingBottom: 12 }}>
         <div className="wrap">
-          <p className="eyebrow"><T>Adivina el marcador · LaLiga 2026-27</T></p>
+          <p className="eyebrow"><T>Adivina el marcador · LaLiga {EDICION_LALIGA}</T></p>
           <h1 className="phero__title" style={{ fontSize: "clamp(2.2rem,6vw,4rem)", marginTop: 12 }}>
             <T>Elige tu liga</T>
           </h1>

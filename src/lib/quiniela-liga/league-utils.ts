@@ -63,7 +63,9 @@ export type Baremo = { exacto: number; acierto: number };
  * cambió el baremo de 3/1 a 5/2 la web siguió anunciando lo viejo. Ahora se
  * escriben desde el dato real, como el total de seguidores.
  */
-export function textoBaremo({ exacto, acierto }: Baremo): string {
+export function textoBaremo(baremo: Baremo | null): string {
+  if (!baremo) return "puntos pendientes";
+  const { exacto, acierto } = baremo;
   const pts = (n: number) => `${n} ${n === 1 ? "pt" : "pts"}`;
   return `marcador exacto ${pts(exacto)}, acertar el ganador ${pts(acierto)}`;
 }

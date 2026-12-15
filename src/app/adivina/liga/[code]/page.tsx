@@ -1,3 +1,4 @@
+import { EDICION_LALIGA } from "@/lib/quiniela-liga/temporada";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -169,7 +170,7 @@ export default async function LeaguePanelPage({
             <T>{league.name}</T>
           </h1>
           <p className="phero__lede" style={{ marginTop: 8 }}>
-            <T>{league.description ?? "Liga privada de LaLiga 2026-27."}</T>
+            <T>{league.description ?? `Liga privada de LaLiga ${EDICION_LALIGA}.`}</T>
           </p>
           <p style={{ marginTop: 14, display: "flex", gap: 10, flexWrap: "wrap" }}>
             <Link href={rankingHref} className="btn btn--accent">

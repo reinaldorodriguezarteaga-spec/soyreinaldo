@@ -1,3 +1,4 @@
+import { LALIGA } from "@/lib/sports/competitions";
 import Link from "next/link";
 import { cache, Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
@@ -52,7 +53,7 @@ export const cargarJornada = cache(async (id: string) => {
   const [ligas, historial, siguiente] = await Promise.all([
     getMyClubLeagues(id),
     db.from("lq_predictions").select("match_id").eq("user_id", id).limit(1),
-    db.from("lq_matches").select("matchday").eq("competition", "laliga").eq("season", 2026)
+    db.from("lq_matches").select("matchday").eq("competition", "laliga").eq("season", LALIGA.season)
       .or("status.is.null,status.not.in.(PST,CANC,ABD)")
       .eq("counts_for_scoring", true).eq("finished", false).not("matchday", "is", null)
       .gt("kickoff_at", new Date(limiteInicio(ahora)).toISOString())
@@ -65,7 +66,7 @@ export const cargarJornada = cache(async (id: string) => {
   if (!historial.data.length) return { j, liga, href, juega: false, p: null };
 
   const { data } = await db.from("lq_matches").select("kickoff_at, lq_predictions(match_id)")
-    .eq("competition", "laliga").eq("season", 2026)
+    .eq("competition", "laliga").eq("season", LALIGA.season)
     .or("status.is.null,status.not.in.(PST,CANC,ABD)").eq("matchday", j)
     .eq("counts_for_scoring", true).eq("finished", false).eq("lq_predictions.user_id", id);
   if (!data?.length) return null;

@@ -3,24 +3,21 @@ import { createClient } from "@/lib/supabase/server";
 import { clientePublico } from "@/lib/supabase/publico";
 import type { Baremo } from "./league-utils";
 
-/** Si la consulta falla, lo que valía históricamente. */
-const POR_DEFECTO: Baremo = { exacto: 3, acierto: 1 };
-
 /**
  * Baremo de la liga pública de clubes — el que se anuncia en la portada y en
  * las páginas abiertas. Se lee de la base de datos en vez de escribirse a
  * mano: el 21-ago la web seguía diciendo "3 pts" tres días después de que el
  * baremo pasara a 5/2.
  */
-export const getBaremoPublico = unstable_cache(leerBaremoPublico, ["baremo-publico"], {
+export const getBaremoPublico = unstable_cache(leerBaremoPublico, ["baremo-publico-v2"], {
   // 5 min (17-oct): estaba en la ruta crítica de la portada en cada visita.
   revalidate: 300,
 });
 
-async function leerBaremoPublico(): Promise<Baremo> {
+async function leerBaremoPublico(): Promise<Baremo | null> {
   try {
     const supabase = clientePublico();
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("leagues")
       .select("lq_points_exact, lq_points_result")
       .eq("is_public", true)
@@ -28,10 +25,10 @@ async function leerBaremoPublico(): Promise<Baremo> {
       .order("created_at")
       .limit(1)
       .maybeSingle<{ lq_points_exact: number; lq_points_result: number }>();
-    if (!data) return POR_DEFECTO;
+    if (error || data?.lq_points_exact == null || data.lq_points_result == null) return null;
     return { exacto: data.lq_points_exact, acierto: data.lq_points_result };
   } catch {
-    return POR_DEFECTO;
+    return null;
   }
 }
 
@@ -42,18 +39,18 @@ async function leerBaremoPublico(): Promise<Baremo> {
  */
 export async function getBaremoDeLiga(
   leagueId: string | null | undefined,
-): Promise<Baremo> {
+): Promise<Baremo | null> {
   if (!leagueId) return getBaremoPublico();
   try {
     const supabase = await createClient();
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("leagues")
       .select("lq_points_exact, lq_points_result")
       .eq("id", leagueId)
       .maybeSingle<{ lq_points_exact: number; lq_points_result: number }>();
-    if (!data) return POR_DEFECTO;
+    if (error || data?.lq_points_exact == null || data.lq_points_result == null) return null;
     return { exacto: data.lq_points_exact, acierto: data.lq_points_result };
   } catch {
-    return POR_DEFECTO;
+    return null;
   }
 }

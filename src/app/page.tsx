@@ -385,8 +385,8 @@ async function HomePromoQuiniela({ compacta = false }: { compacta?: boolean }) {
           lineHeight: 1.5,
         }}
       >
-        <T>Adivina cada jornada, marcador exacto</T>{" "}
-        <b style={{ color: "var(--text)" }}>{baremo.exacto} pts</b>, y
+        {baremo ? <><T>Adivina cada jornada, marcador exacto</T>{" "}
+        <b style={{ color: "var(--text)" }}>{baremo.exacto} pts</b></> : "Adivina cada jornada (puntos pendientes)"}, y
         compite en la clasificación pública. Sin código: entras de un
         toque y a jugar.
       </p>
