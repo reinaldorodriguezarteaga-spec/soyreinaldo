@@ -21,8 +21,8 @@ function GroupLabel({ children }: { children: React.ReactNode }) {
       className="mono"
       style={{
         color: "var(--text-dim)",
-        fontSize: "0.62rem",
-        letterSpacing: "0.12em",
+        fontSize: "0.8125rem",
+        letterSpacing: "0.03em",
         textTransform: "uppercase",
         margin: "10px 4px 2px",
       }}
@@ -64,7 +64,7 @@ function CompetitionAccordion({ group }: { group: CompetitionGroup }) {
         <b style={{ flex: 1, minWidth: 0 }} className="truncate">
           {competition.name}
         </b>
-        <span className="mono" style={{ color: "var(--text-dim)", fontSize: "0.66rem" }}>
+        <span className="mono" style={{ color: "var(--text-dim)", fontSize: "0.8125rem" }}>
           {total} partido{total === 1 ? "" : "s"}
         </span>
         {hrefPartido(competition.slug, 0) && (
@@ -214,11 +214,11 @@ export default function HomeMatchWidgetClient({
           {anyLive && <span className="livepulse" />}
           <b
             className="mono"
-            style={{ flex: 1, minWidth: 0, fontSize: "0.64rem", letterSpacing: "0.12em", textTransform: "uppercase" }}
+            style={{ flex: 1, minWidth: 0, fontSize: "0.8125rem", letterSpacing: "0.03em", textTransform: "uppercase" }}
           >
             {anyLive ? "En vivo" : "Hoy"}
           </b>
-          <span className="mono" style={{ color: "var(--text-dim)", fontSize: "0.66rem" }}>
+          <span className="mono" style={{ color: "var(--text-dim)", fontSize: "0.8125rem" }}>
             {liveRows.length + finishedRows.length} partido
             {liveRows.length + finishedRows.length === 1 ? "" : "s"}
           </span>

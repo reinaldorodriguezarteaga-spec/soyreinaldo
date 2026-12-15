@@ -108,7 +108,7 @@ export default function TeamOverview({
                       height: 30,
                       borderRadius: 8,
                       background: r ? RESULT_COLOR[r] : "var(--surface-2)",
-                      color: "#0a1030",
+                      color: "var(--bg)",
                       fontWeight: 800,
                       fontSize: "0.8rem",
                     }}

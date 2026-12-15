@@ -99,9 +99,9 @@ export function Empty({ children }: { children: React.ReactNode }) {
  * como «el último», era el más antiguo (como en match-previa). */
 export function FormMini({ form }: { form: string }) {
   const map: Record<string, { bg: string; fg: string; label: string }> = {
-    W: { bg: "#4ade80", fg: "#0a1030", label: "V" },
+    W: { bg: "#4ade80", fg: "var(--bg)", label: "V" },
     D: { bg: "var(--line-strong)", fg: "var(--text)", label: "E" },
-    L: { bg: "#ff8a8a", fg: "#0a1030", label: "D" },
+    L: { bg: "#ff8a8a", fg: "var(--bg)", label: "D" },
   };
   const chars = form.replace(/[^WDL]/g, "").slice(0, 5).split("").reverse();
   if (chars.length === 0) return null;
@@ -152,7 +152,7 @@ export function RankPill({ rank }: { rank: number }) {
         width: 22,
         height: 22,
         borderRadius: 5,
-        fontSize: "0.7rem",
+        fontSize: "0.8125rem",
         fontWeight: 700,
         ...style,
       }}
@@ -1011,7 +1011,7 @@ export function StandingsTableView({
             alignItems: "center",
             gap: 8,
             color: "var(--text-dim)",
-            fontSize: "0.68rem",
+            fontSize: "0.8125rem",
             margin: "0 0 12px",
           }}
         >
@@ -2058,7 +2058,7 @@ function SeasonContent({ p }: { p: PlayerSeason }) {
                 top: -6,
                 right: -10,
                 background: seasonColor(p.rating),
-                color: "#0a1030",
+                color: "var(--bg)",
                 borderRadius: 8,
                 padding: "2px 8px",
                 fontWeight: 800,

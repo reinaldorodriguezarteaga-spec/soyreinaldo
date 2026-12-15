@@ -56,14 +56,14 @@ export default async function Image({ params }: { params: Promise<{ slug: string
           flexDirection: "column",
           justifyContent: "space-between",
           padding: "52px 64px",
-          background: "linear-gradient(135deg, #0a1030 0%, #1b2a6b 100%)",
-          color: "#e8ecff",
+          background: "linear-gradient(135deg, #0B0D12 0%, #202630 100%)",
+          color: "#F5F7FA",
           fontFamily: "sans-serif",
         }}
       >
-        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 28, color: "#9aa4d6", letterSpacing: 2 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 28, color: "#ACB6C6", letterSpacing: 2 }}>
           <span style={{ display: "flex" }}>{(competition?.name ?? "").toUpperCase()}</span>
-          <span style={{ display: "flex", color: enVivo ? "#ff4d57" : "#9aa4d6" }}>{estado}</span>
+          <span style={{ display: "flex", color: enVivo ? "#ff4d57" : "#ACB6C6" }}>{estado}</span>
         </div>
         {fx ? (
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
@@ -75,8 +75,8 @@ export default async function Image({ params }: { params: Promise<{ slug: string
           <div style={{ display: "flex", fontSize: 64, fontWeight: 800 }}>El fútbol, en vivo</div>
         )}
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 30 }}>
-          <span style={{ display: "flex", color: "#c5cbef" }}>Marcador, estadísticas y alineaciones</span>
-          <span style={{ display: "flex", color: "#3b82f6", fontWeight: 700 }}>soyreinaldo.com</span>
+          <span style={{ display: "flex", color: "#ACB6C6" }}>Marcador, estadísticas y alineaciones</span>
+          <span style={{ display: "flex", color: "#85BAFF", fontWeight: 700 }}>soyreinaldo.com</span>
         </div>
       </div>
     ),

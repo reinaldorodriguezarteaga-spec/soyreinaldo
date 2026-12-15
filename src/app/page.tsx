@@ -81,7 +81,7 @@ export default async function Home() {
   const hoy = fecha.charAt(0).toUpperCase() + fecha.slice(1);
 
   return (
-    <main className="page">
+    <main className="page portada">
       {user ? (
         <section className="section" style={{ paddingTop: 24, paddingBottom: 0 }}>
           <div className="wrap ios__cab">
@@ -161,23 +161,10 @@ export default async function Home() {
       </section>
       )}
 
-      {/* FEED PRINCIPAL — 3 columnas en escritorio (estilo FotMob, pedido
-          18-ago: "a los lados se pierde mucho espacio"): LaLiga + Fichajes a
-          la izquierda, marcador/calendario al centro, Premier + Noticias a
-          la derecha. En móvil se apila: feed primero, rails después. */}
       <section className="section" style={{ paddingTop: user ? 20 : 44, paddingBottom: 10 }}>
         <div className="wrap">
-          <div className="home3col">
-            <aside className="home3col__side home3col__left">
-              <Suspense fallback={<SkeletonLista filas={5} etiqueta="Cargando la clasificación…" />}>
-                <HomeStandings slug="laliga" />
-              </Suspense>
-              <Suspense fallback={null}>
-                <TransfersCard />
-              </Suspense>
-            </aside>
-
-            <div className="home3col__main" style={{ display: "grid", gap: 20 }}>
+          <div className="home-feed">
+            <div className="home-feed__main">
               <Suspense fallback={null}>
                 <BienvenidaPasos />
               </Suspense>
@@ -187,14 +174,6 @@ export default async function Home() {
               <Suspense fallback={null}>
                 <RetosPendientes />
               </Suspense>
-              <Suspense fallback={null}>
-                <QuinielaPendientes />
-              </Suspense>
-              {/* El calendario, arriba otra vez (25-nov, pedido del dueño):
-                  «mucha gente entra a ver qué se juega». Lo de encima solo
-                  sale con sesión (tu equipo, tus retos y partidos por
-                  adivinar), así que a quien llega de nuevas le sale lo
-                  primero. Los análisis y la opinión van justo debajo. */}
               <Suspense fallback={<SkeletonLista filas={6} etiqueta="Cargando partidos…" />}>
                 <HomeScoreboard />
               </Suspense>
@@ -213,7 +192,16 @@ export default async function Home() {
               <HomeAnalysisCard saltar={1} />
             </div>
 
-            <aside className="home3col__side home3col__right">
+            <aside className="home-feed__side">
+              <Suspense fallback={null}>
+                <QuinielaPendientes />
+              </Suspense>
+              <Suspense fallback={<SkeletonLista filas={5} etiqueta="Cargando la clasificación…" />}>
+                <HomeStandings slug="laliga" />
+              </Suspense>
+              <Suspense fallback={null}>
+                <TransfersCard />
+              </Suspense>
               <Suspense fallback={<SkeletonLista filas={5} etiqueta="Cargando la clasificación…" />}>
                 <HomeStandings slug="premier" />
               </Suspense>

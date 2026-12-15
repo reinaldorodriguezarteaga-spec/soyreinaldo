@@ -32,6 +32,7 @@ export default async function DuelosVista({
   ]);
   const duelos = ((dData ?? []) as Duelo[]).filter((d) => d.estado !== "rechazado");
   const tabla = tablaDuelos(duelos);
+  const miIndice = tabla.findIndex((f) => f.userId === meId);
   const proxima = (jornada as number | null) ?? null;
 
   const recibidos = duelos.filter((d) => d.estado === "pendiente" && d.rival === meId && !d.empezada);
@@ -77,6 +78,46 @@ export default async function DuelosVista({
         </div>
       ) : (
         <>
+          {miIndice >= 3 && (
+            <p className="ranking__puesto">Tu posición en duelos <strong>{miIndice + 1}.º</strong></p>
+          )}
+          <section className="panel" style={{ overflowX: "auto" }}>
+            <p style={{ margin: 0, padding: "12px 16px 0", color: "var(--text-dim)", fontSize: "0.88rem" }}>
+              Tabla de duelos · el primero al final suma {PREMIO_DUELOS} puntos
+            </p>
+            {tabla.length === 0 ? (
+              <p className="duelo__nota" style={{ padding: "12px 16px 16px" }}>
+                Aún no ha terminado ningún duelo. ¡Lanza el primero!
+              </p>
+            ) : (
+              <table className="board">
+                <thead>
+                  <tr>
+                    <th className="pos">#</th>
+                    <th>Jugador</th>
+                    <th style={{ textAlign: "right" }}>E</th>
+                    <th style={{ textAlign: "right" }}>P</th>
+                    <th className="pts">G</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {tabla.map((f, i) => (
+                    <tr key={f.userId} className={f.userId === meId ? "me" : undefined}>
+                      <td className="pos">{i + 1}</td>
+                      <td className="who">
+                        {f.userId === meId && <span className="ranking__tu">Tú </span>}
+                        {f.nombre}
+                      </td>
+                      <td style={{ textAlign: "right" }}>{f.empatados}</td>
+                      <td style={{ textAlign: "right" }}>{f.perdidos}</td>
+                      <td className="pts">{f.ganados}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </section>
+
           {recibidos.length > 0 && (
             <section className="panel duelo__bloque duelo__bloque--aviso">
               <h3>Te han retado</h3>
@@ -133,40 +174,6 @@ export default async function DuelosVista({
               ))}
             </section>
           )}
-
-          <section className="panel" style={{ overflowX: "auto" }}>
-            <p style={{ margin: 0, padding: "12px 16px 0", color: "var(--text-dim)", fontSize: "0.88rem" }}>
-              Tabla de duelos · el primero al final suma {PREMIO_DUELOS} puntos
-            </p>
-            {tabla.length === 0 ? (
-              <p className="duelo__nota" style={{ padding: "12px 16px 16px" }}>
-                Aún no ha terminado ningún duelo. ¡Lanza el primero!
-              </p>
-            ) : (
-              <table className="board">
-                <thead>
-                  <tr>
-                    <th className="pos">#</th>
-                    <th>Jugador</th>
-                    <th style={{ textAlign: "right" }}>E</th>
-                    <th style={{ textAlign: "right" }}>P</th>
-                    <th className="pts">G</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {tabla.map((f, i) => (
-                    <tr key={f.userId} className={f.userId === meId ? "me" : undefined}>
-                      <td className={`pos${i < 3 ? " top" : ""}`}>{i + 1}</td>
-                      <td className="who">{f.nombre}</td>
-                      <td style={{ textAlign: "right" }}>{f.empatados}</td>
-                      <td style={{ textAlign: "right" }}>{f.perdidos}</td>
-                      <td className="pts">{f.ganados}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-          </section>
 
           {resultados.length > 0 && (
             <section className="panel duelo__bloque">

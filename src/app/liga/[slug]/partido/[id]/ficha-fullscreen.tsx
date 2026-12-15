@@ -176,7 +176,7 @@ export default function FichaFullscreen({
       // datos en la copia: así la captura ya no depende de nada externo.
       await Promise.all(imgs.map((img) => incrustar(img)));
       const { toBlob } = await import("html-to-image");
-      const fondo = getComputedStyle(document.body).backgroundColor || "#0a1030";
+      const fondo = getComputedStyle(document.body).backgroundColor || "#0B0D12";
       const opciones = { pixelRatio: 2, backgroundColor: fondo, cacheBust: true };
       // Safari pinta las imágenes del SVG intermedio tarde: la primera pasada
       // sale sin ellas (fallo conocido de html-to-image). Una de calentamiento.

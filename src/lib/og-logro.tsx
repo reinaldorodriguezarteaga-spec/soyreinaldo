@@ -13,8 +13,8 @@ export function imagenLogro(o: { emoji: string; titulo: string; nombre: string; 
           alignItems: "center",
           justifyContent: "center",
           padding: "48px 72px",
-          background: "linear-gradient(135deg, #0a1030 0%, #1b2a6b 100%)",
-          color: "#e8ecff",
+          background: "linear-gradient(135deg, #0B0D12 0%, #202630 100%)",
+          color: "#F5F7FA",
           fontFamily: "sans-serif",
           textAlign: "center",
         }}
@@ -24,8 +24,8 @@ export function imagenLogro(o: { emoji: string; titulo: string; nombre: string; 
           {o.titulo.toUpperCase()}
         </div>
         <div style={{ display: "flex", marginTop: 12, fontSize: 72, fontWeight: 800 }}>{o.nombre}</div>
-        <div style={{ display: "flex", marginTop: 14, fontSize: 32, color: "#c5cbef" }}>{o.detalle}</div>
-        <div style={{ display: "flex", marginTop: 40, fontSize: 30, color: "#3b82f6", fontWeight: 700 }}>soyreinaldo.com</div>
+        <div style={{ display: "flex", marginTop: 14, fontSize: 32, color: "#ACB6C6" }}>{o.detalle}</div>
+        <div style={{ display: "flex", marginTop: 40, fontSize: 30, color: "#85BAFF", fontWeight: 700 }}>soyreinaldo.com</div>
       </div>
     ),
     { width: 1200, height: 630 },

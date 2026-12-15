@@ -1580,8 +1580,8 @@ async function cargarFotos(urls: (string | null)[]): Promise<Map<string, HTMLIma
 /** Pinta la escena con el campo en vertical (local abajo) en un lienzo W×H. */
 function dibujarEscena(g: CanvasRenderingContext2D, W: number, H: number, e: Escena, fotos: Map<string, HTMLImageElement>) {
   const fondo = g.createLinearGradient(0, 0, 0, H);
-  fondo.addColorStop(0, "#0a1030");
-  fondo.addColorStop(1, "#1b2a6b");
+  fondo.addColorStop(0, "#0B0D12");
+  fondo.addColorStop(1, "#202630");
   g.fillStyle = fondo;
   g.fillRect(0, 0, W, H);
 
@@ -1596,11 +1596,11 @@ function dibujarEscena(g: CanvasRenderingContext2D, W: number, H: number, e: Esc
   const cy = 150 + Math.round((hueco - ch) / 2);
 
   g.textAlign = "center";
-  g.fillStyle = "#e8ecff";
+  g.fillStyle = "#F5F7FA";
   g.font = "800 46px sans-serif";
   g.fillText(e.titulo, W / 2, cy - 76, W - 80);
   g.font = "28px sans-serif";
-  g.fillStyle = "#9aa4d6";
+  g.fillStyle = "#ACB6C6";
   g.fillText(e.subtitulo, W / 2, cy - 32);
 
   const aLienzo = (p: Punto) =>
@@ -1812,7 +1812,7 @@ function dibujarEscena(g: CanvasRenderingContext2D, W: number, H: number, e: Esc
   for (const t of e.textos) {
     const { x, y } = aLienzo(t.p);
     const ancho = Math.min(W - 40, g.measureText(t.t).width + 28);
-    g.fillStyle = "rgba(10,16,48,0.82)";
+    g.fillStyle = "rgba(11,13,18,0.82)";
     g.beginPath();
     g.roundRect(x - ancho / 2, y - 26, ancho, 44, 10);
     g.fill();

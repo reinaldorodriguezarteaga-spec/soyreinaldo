@@ -155,7 +155,7 @@ export default async function LigaBracketPage({
               </div>
             </div>
           )}
-          <p className="mono" style={{ color: "var(--text-dim)", fontSize: "0.62rem", marginTop: 14 }}>
+          <p className="mono" style={{ color: "var(--text-dim)", fontSize: "0.8125rem", marginTop: 14 }}>
             Desliza para ver todas las rondas. Toca un cruce para su detalle.
           </p>
         </div>
@@ -181,7 +181,7 @@ function RoundColumn({ competition, round }: { competition: Competition; round: 
         style={{
           textAlign: "center",
           color: "var(--accent)",
-          fontSize: "0.64rem",
+          fontSize: "0.8125rem",
           textTransform: "uppercase",
           letterSpacing: "0.12em",
           fontWeight: 700,
@@ -250,7 +250,7 @@ function BracketMatch({ competition, fx }: { competition: Competition; fx: Fixtu
     >
       <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
         {live ? (
-          <span className="badge badge--danger" style={{ fontSize: "0.58rem" }}>
+          <span className="badge badge--danger" style={{ fontSize: "0.8125rem" }}>
             <span className="livepulse" />
             {fx.fixture.status.short === "HT"
               ? "DESC"
@@ -259,11 +259,11 @@ function BracketMatch({ competition, fx }: { competition: Competition; fx: Fixtu
                 : "VIVO"}
           </span>
         ) : final ? (
-          <span className="mono" style={{ fontSize: "0.56rem", color: "var(--text-dim)" }}>
+          <span className="mono" style={{ fontSize: "0.8125rem", color: "var(--text-dim)" }}>
             {fx.fixture.status.short === "PEN" ? "PENALTIS" : "FINAL"}
           </span>
         ) : (
-          <span className="mono" style={{ fontSize: "0.56rem", color: "var(--text-dim)" }}>
+          <span className="mono" style={{ fontSize: "0.8125rem", color: "var(--text-dim)" }}>
             {shortWhen(fx.fixture.date)}
           </span>
         )}
