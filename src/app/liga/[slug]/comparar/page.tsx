@@ -129,9 +129,9 @@ export default async function LigaCompararPage({
 
 function FormDots({ form }: { form: string }) {
   const map: Record<string, { bg: string; fg: string; label: string }> = {
-    W: { bg: "#4ade80", fg: "#0a1030", label: "V" },
+    W: { bg: "#4ade80", fg: "var(--bg)", label: "V" },
     D: { bg: "var(--line-strong)", fg: "var(--text)", label: "E" },
-    L: { bg: "#ff8a8a", fg: "#0a1030", label: "D" },
+    L: { bg: "#ff8a8a", fg: "var(--bg)", label: "D" },
   };
   const chars = form.replace(/[^WDL]/g, "").slice(-5).split("");
   return (

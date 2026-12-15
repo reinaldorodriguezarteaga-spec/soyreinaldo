@@ -418,7 +418,7 @@ function DonutChart({
         </div>
         <div
           className="mono"
-          style={{ marginTop: 4, padding: "0 12px", fontSize: "0.56rem" }}
+          style={{ marginTop: 4, padding: "0 12px", fontSize: "0.8125rem" }}
         >
           {centerLabel}
         </div>

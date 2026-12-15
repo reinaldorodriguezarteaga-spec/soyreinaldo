@@ -32,7 +32,7 @@ export async function GET(request: Request) {
   const fichas = valido ? fichasVistaPrevia(estado, { local: plantillas[0], visitante: plantillas[1] }) : [];
 
   return new ImageResponse(
-    <div style={{ display: "flex", width: "100%", height: "100%", flexDirection: "column", alignItems: "center", justifyContent: "space-between", padding: "24px 60px", background: "linear-gradient(160deg, #0a1030 0%, #1b2a6b 100%)", color: "#e8ecff", fontFamily: "sans-serif" }}>
+    <div style={{ display: "flex", width: "100%", height: "100%", flexDirection: "column", alignItems: "center", justifyContent: "space-between", padding: "24px 60px", background: "linear-gradient(160deg, #0B0D12 0%, #202630 100%)", color: "#F5F7FA", fontFamily: "sans-serif" }}>
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: "100%" }}>
         <div style={{ display: "flex", fontSize: 36, fontWeight: 800, maxWidth: ANCHO, textAlign: "center" }}>
           {valido ? `${equipos.local.name} vs ${equipos.visitante.name}` : "Pizarra táctica"}
@@ -51,8 +51,8 @@ export async function GET(request: Request) {
           {valido && estado.flechas.map((f, i) => <line key={`flecha-${i}`} x1={x(f.a.x)} y1={y(f.a.y)} x2={x(f.b.x)} y2={y(f.b.y)} stroke={f.tipo === "pase" ? "#ffffff" : "#f5c542"} strokeWidth="4" strokeLinecap="round" />)}
         </svg>
         {fichas.map((f) => <div key={`${f.lado}:${f.indice}`} style={{ display: "flex", position: "absolute", left: x(f.x) - 48, top: y(f.y) - 18, width: 96, flexDirection: "column", alignItems: "center" }}>
-          <div style={{ display: "flex", width: 36, height: 36, borderRadius: 36, background: f.color, border: "2px solid #e8ecff", color: f.color === "#111827" || f.color === "#a50044" || f.color === "#8b5cf6" ? "#ffffff" : "#0a1030", alignItems: "center", justifyContent: "center", fontSize: 21, fontWeight: 800 }}>{f.dorsal ?? ""}</div>
-          {f.apellido && f.apellido.length <= 14 && <div style={{ display: "flex", fontSize: 14, marginTop: 2, padding: "1px 4px", borderRadius: 3, background: "rgba(10,16,48,0.82)", color: "#ffffff" }}>{f.apellido}</div>}
+          <div style={{ display: "flex", width: 36, height: 36, borderRadius: 36, background: f.color, border: "2px solid #F5F7FA", color: f.color === "#111827" || f.color === "#a50044" || f.color === "#8b5cf6" ? "#ffffff" : "#0B0D12", alignItems: "center", justifyContent: "center", fontSize: 21, fontWeight: 800 }}>{f.dorsal ?? ""}</div>
+          {f.apellido && f.apellido.length <= 14 && <div style={{ display: "flex", fontSize: 14, marginTop: 2, padding: "1px 4px", borderRadius: 3, background: "rgba(11,13,18,0.82)", color: "#ffffff" }}>{f.apellido}</div>}
         </div>)}
         {valido && estado.balon && <div style={{ display: "flex", position: "absolute", left: x(estado.balon.x) - 9, top: y(estado.balon.y) - 9, width: 18, height: 18, borderRadius: 18, background: "#ffffff", border: "5px solid #111827" }} />}
       </div>

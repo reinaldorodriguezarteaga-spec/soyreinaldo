@@ -364,7 +364,7 @@ function SeasonStats({ p }: { p: PlayerSeason }) {
             className="tabular-nums"
             style={{
               background: "#4ade80",
-              color: "#0a1030",
+              color: "var(--bg)",
               borderRadius: 8,
               padding: "2px 8px",
               fontWeight: 800,

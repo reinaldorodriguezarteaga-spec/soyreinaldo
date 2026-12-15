@@ -586,7 +586,7 @@ export default async function LigaPartidoPage({
                   style={{
                     textAlign: "center",
                     color: "var(--text-dim)",
-                    fontSize: "0.6rem",
+                    fontSize: "0.8125rem",
                     marginBottom: 8,
                   }}
                 >
@@ -864,7 +864,7 @@ function TeamHead({
       {puesto && (
         <span
           className="mono"
-          style={{ color: "var(--text-dim)", fontSize: "0.7rem", marginTop: -4 }}
+          style={{ color: "var(--text-dim)", fontSize: "0.8125rem", marginTop: -4 }}
         >
           {puesto}
         </span>
@@ -897,7 +897,7 @@ function StatPill({
         fontWeight: 800,
         fontSize: "0.95rem",
         background: lead ? color : "var(--surface-2)",
-        color: lead ? "#0a1030" : "var(--text-dim)",
+        color: lead ? "var(--bg)" : "var(--text-dim)",
         border: lead ? "none" : "1px solid var(--line)",
       }}
     >
@@ -932,7 +932,7 @@ function StatRow({
           style={{
             textAlign: "center",
             color: "var(--text-dim)",
-            fontSize: "0.66rem",
+            fontSize: "0.8125rem",
             textTransform: "uppercase",
             letterSpacing: "0.1em",
             marginBottom: 8,
@@ -949,7 +949,7 @@ function StatRow({
             overflow: "hidden",
             fontWeight: 800,
             fontSize: "0.9rem",
-            color: "#0a1030",
+            color: "var(--bg)",
           }}
         >
           <div
@@ -998,7 +998,7 @@ function StatRow({
           flex: 1,
           textAlign: "center",
           color: "var(--text-dim)",
-          fontSize: "0.72rem",
+          fontSize: "0.8125rem",
           textTransform: "uppercase",
           letterSpacing: "0.08em",
         }}

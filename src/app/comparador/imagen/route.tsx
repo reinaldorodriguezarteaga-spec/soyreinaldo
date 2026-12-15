@@ -21,7 +21,7 @@ export async function GET(req: Request) {
       {/* eslint-disable-next-line @next/next/no-img-element -- Satori solo entiende <img> */}
       <img src={l.foto} width={170} height={170} alt="" style={{ borderRadius: 85, border: `6px solid ${color}`, background: "#e2e8f0" }} />
       <div style={{ display: "flex", marginTop: 16, fontSize: 44, fontWeight: 800, textAlign: "center" }}>{l.nombre}</div>
-      <div style={{ display: "flex", marginTop: 6, fontSize: 24, color: "#8e9adc", textAlign: "center" }}>{l.etiqueta}</div>
+      <div style={{ display: "flex", marginTop: 6, fontSize: 24, color: "#ACB6C6", textAlign: "center" }}>{l.etiqueta}</div>
     </div>
   );
 
@@ -34,17 +34,17 @@ export async function GET(req: Request) {
           display: "flex",
           flexDirection: "column",
           alignItems: "center",
-          background: "radial-gradient(circle at 50% 20%, #16225c 0%, #0a1030 70%)",
-          color: "#eef1ff",
+          background: "radial-gradient(circle at 50% 20%, #202630 0%, #0B0D12 70%)",
+          color: "#F5F7FA",
           fontFamily: "sans-serif",
           padding: relleno(formato, 56, 60),
           // En story sobra alto: la tabla, centrada en vez de pegada arriba.
           justifyContent: formato.arriba ? "center" : "flex-start",
         }}
       >
-        <div style={{ display: "flex", fontSize: 28, letterSpacing: 8, color: "#8e9adc" }}>COMPARADOR · SOY REINALDO</div>
+        <div style={{ display: "flex", fontSize: 28, letterSpacing: 8, color: "#ACB6C6" }}>COMPARADOR · SOY REINALDO</div>
         <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "center", marginTop: 36 }}>
-          {cabeza(a, "#2c8fff")}
+          {cabeza(a, "#85BAFF")}
           <div style={{ display: "flex", fontSize: 50, fontWeight: 900, color: "#ff9d00", marginTop: 60, width: 80, justifyContent: "center" }}>VS</div>
           {cabeza(b, "#ff5b8a")}
         </div>
@@ -54,12 +54,12 @@ export async function GET(req: Request) {
             const vb = f.b ?? 0;
             const gana = f.a == null || f.b == null || va === vb ? null : (va > vb) !== !!f.menosEsMejor ? "a" : "b";
             return (
-              <div key={f.etiqueta} style={{ display: "flex", alignItems: "center", fontSize: 32, borderBottom: "1px solid rgba(140,160,255,0.18)", paddingBottom: 8 }}>
-                <div style={{ display: "flex", width: 200, justifyContent: "flex-start", fontWeight: 800, color: gana === "a" ? "#2c8fff" : "#eef1ff" }}>
+              <div key={f.etiqueta} style={{ display: "flex", alignItems: "center", fontSize: 32, borderBottom: "1px solid #303640", paddingBottom: 8 }}>
+                <div style={{ display: "flex", width: 200, justifyContent: "flex-start", fontWeight: 800, color: gana === "a" ? "#85BAFF" : "#F5F7FA" }}>
                   {formatear(f.a, f.formato)}
                 </div>
-                <div style={{ display: "flex", flex: 1, justifyContent: "center", color: "#8e9adc", fontSize: 28 }}>{f.etiqueta}</div>
-                <div style={{ display: "flex", width: 200, justifyContent: "flex-end", fontWeight: 800, color: gana === "b" ? "#ff5b8a" : "#eef1ff" }}>
+                <div style={{ display: "flex", flex: 1, justifyContent: "center", color: "#ACB6C6", fontSize: 28 }}>{f.etiqueta}</div>
+                <div style={{ display: "flex", width: 200, justifyContent: "flex-end", fontWeight: 800, color: gana === "b" ? "#ff5b8a" : "#F5F7FA" }}>
                   {formatear(f.b, f.formato)}
                 </div>
               </div>

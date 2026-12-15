@@ -156,7 +156,7 @@ export default function LqMatchCard({
   return (
     <article
       id={`lqmatch-${match.id}`}
-      className={`gamecard scroll-mt-24${match.locked ? " locked" : ""}`}
+      className="gamecard scroll-mt-24"
     >
       <header className="gamecard__head">
         <div className="gamecard__when">
@@ -177,6 +177,9 @@ export default function LqMatchCard({
           </span>
         )}
         {isFinal && !isLive && <span className="badge">Final</span>}
+        {inputsDisabled && !match.sinSesion && !isFinal && !isLive && (
+          <span className="badge">Cerrado</span>
+        )}
       </header>
 
       <div>
@@ -250,7 +253,6 @@ export default function LqMatchCard({
             Inicia sesión para jugar
           </Link>
         )}
-        {match.locked && !match.sinSesion && !showScoreBlock && <span>🔒 Cerrado · falta &lt;30min</span>}
         {!match.locked && status === "saving" && <span>Guardando…</span>}
         {!match.locked && status === "saved" && (
           <span style={{ color: "var(--accent)" }}>✓ Guardado</span>
@@ -322,7 +324,7 @@ function LineaAnfitrion({ p }: { p: PronosticoAnfitrion }) {
   );
 }
 
-const COLOR_RESULTADO = { V: "#22c55e", E: "#9aa4d6", D: "#ef4444" } as const;
+const COLOR_RESULTADO = { V: "var(--ok)", E: "var(--text-dim)", D: "var(--mal)" } as const;
 const TITULO_RESULTADO = { V: "Ganó", E: "Empató", D: "Perdió" } as const;
 
 /** "3º · DG +12" y debajo la racha (V E D V V, la última a la derecha):
@@ -346,7 +348,7 @@ function LineaForma({ forma }: { forma: FormaEquipo }) {
         flexDirection: "column",
         gap: 3,
         color: "var(--text-dim)",
-        fontSize: "0.66rem",
+        fontSize: "0.8125rem",
         marginTop: 2,
       }}
     >
@@ -368,12 +370,12 @@ function LineaForma({ forma }: { forma: FormaEquipo }) {
               style={{
                 display: "inline-grid",
                 placeItems: "center",
-                width: 14,
-                height: 14,
+                width: 18,
+                height: 18,
                 borderRadius: 3,
-                fontSize: "0.56rem",
+                fontSize: "0.8125rem",
                 fontWeight: 700,
-                color: "#fff",
+                color: "var(--bg)",
                 background: COLOR_RESULTADO[r],
                 opacity: i === forma.racha.length - 1 ? 1 : 0.8,
               }}
@@ -397,7 +399,7 @@ function LineaCaraACara({ c }: { c: CaraACara }) {
       style={{
         margin: "8px 0 0",
         textAlign: "center",
-        fontSize: "0.78rem",
+        fontSize: "0.8125rem",
         color: "var(--text-dim)",
       }}
     >
@@ -436,7 +438,7 @@ function ScoreInput({
       onChange={(e) => onChange(e.target.value.replace(/[^\d]/g, "").slice(0, 2))}
       disabled={disabled}
       aria-label={label}
-      className="scorein"
+      className={value ? "scorein has-value" : "scorein"}
     />
   );
 }

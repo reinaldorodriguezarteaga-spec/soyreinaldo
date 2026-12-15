@@ -161,14 +161,14 @@ function DayCard({ day, open = true }: { day: CalendarDay; open?: boolean }) {
           style={{
             flex: 1,
             minWidth: 0,
-            fontSize: "0.64rem",
-            letterSpacing: "0.12em",
+            fontSize: "0.8125rem",
+            letterSpacing: "0.03em",
             textTransform: "uppercase",
           }}
         >
           {day.dateKey === "favoritos" && <Star className="ico-txt" aria-hidden />} {day.label}
         </b>
-        <span className="mono" style={{ color: "var(--text-dim)", fontSize: "0.66rem" }}>
+        <span className="mono" style={{ color: "var(--text-dim)", fontSize: "0.8125rem" }}>
           {day.fixtures.length} partido{day.fixtures.length === 1 ? "" : "s"}
         </span>
         <span className="chev" style={{ color: "var(--text-dim)" }}>

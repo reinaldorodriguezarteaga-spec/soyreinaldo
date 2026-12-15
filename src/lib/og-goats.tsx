@@ -42,8 +42,8 @@ export async function imagenGoats(formato: "vertical" | "enlace") {
           alignItems: "center",
           justifyContent: "space-between",
           padding: vertical ? "72px 64px 56px" : "36px 64px 28px",
-          background: "linear-gradient(160deg, #0a1030 0%, #1b2a6b 100%)",
-          color: "#e8ecff",
+          background: "linear-gradient(160deg, #0B0D12 0%, #202630 100%)",
+          color: "#F5F7FA",
           fontFamily: "sans-serif",
         }}
       >
@@ -78,7 +78,7 @@ export async function imagenGoats(formato: "vertical" | "enlace") {
                       // "183/219" es más largo que una cifra suelta.
                       fontSize: v.length > 5 ? Math.round(cifra * 0.72) : cifra,
                       fontWeight: 800,
-                      color: gana ? "#ff9d00" : "#e8ecff",
+                      color: gana ? "#ff9d00" : "#F5F7FA",
                     }}
                   >
                     {v}
@@ -96,7 +96,7 @@ export async function imagenGoats(formato: "vertical" | "enlace") {
                     }}
                   >
                     {num(f.valor(totales.messi), m > r)}
-                    <span style={{ display: "flex", flex: 1, justifyContent: "center", fontSize: vertical ? 30 : 22, color: "#9aa4d6", textAlign: "center" }}>
+                    <span style={{ display: "flex", flex: 1, justifyContent: "center", fontSize: vertical ? 30 : 22, color: "#ACB6C6", textAlign: "center" }}>
                       {f.label}
                     </span>
                     {num(f.valor(totales.ronaldo), r > m)}
@@ -111,7 +111,7 @@ export async function imagenGoats(formato: "vertical" | "enlace") {
         )}
 
         <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
-          <div style={{ display: "flex", fontSize: vertical ? 40 : 26, color: "#3b82f6", fontWeight: 700 }}>
+          <div style={{ display: "flex", fontSize: vertical ? 40 : 26, color: "#85BAFF", fontWeight: 700 }}>
             soyreinaldo.com/messi-vs-ronaldo
           </div>
         </div>

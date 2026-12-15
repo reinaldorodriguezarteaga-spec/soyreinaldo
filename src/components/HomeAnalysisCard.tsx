@@ -32,14 +32,14 @@ export default async function HomeAnalysisCard({ saltar = 0 }: { saltar?: number
       >
         <b
           className="mono"
-          style={{ flex: 1, minWidth: 0, fontSize: "0.64rem", letterSpacing: "0.12em", textTransform: "uppercase" }}
+          style={{ flex: 1, minWidth: 0, fontSize: "0.8125rem", letterSpacing: "0.03em", textTransform: "uppercase" }}
         >
           Análisis
         </b>
         <Link
           href="/analisis"
           className="mono"
-          style={{ color: "var(--accent)", fontSize: "0.66rem", letterSpacing: "0.1em", textDecoration: "none" }}
+          style={{ color: "var(--accent)", fontSize: "0.8125rem", letterSpacing: "0.03em", textDecoration: "none" }}
         >
           VER TODOS →
         </Link>

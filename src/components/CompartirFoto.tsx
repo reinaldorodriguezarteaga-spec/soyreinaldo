@@ -46,7 +46,7 @@ export default function CompartirFoto({
       if (!nodo) throw new Error("sin nodo");
       await Promise.all([...nodo.querySelectorAll("img")].map((img) => incrustar(img)));
       const { toBlob } = await import("html-to-image");
-      const fondo = getComputedStyle(document.body).backgroundColor || "#0a1030";
+      const fondo = getComputedStyle(document.body).backgroundColor || "#0B0D12";
       const opciones = {
         pixelRatio: 2,
         backgroundColor: fondo,

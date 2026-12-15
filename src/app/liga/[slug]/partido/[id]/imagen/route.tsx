@@ -13,10 +13,10 @@ import { formatoImagen, relleno } from "@/lib/og-formato";
 // Al vuelo, como las demás ImageResponse (generarlas en el build fallaba).
 export const dynamic = "force-dynamic";
 
-const FONDO = "#0a1030";
-const TEXTO = "#eef1ff";
-const TENUE = "#8e9adc";
-const ACENTO = "#2c8fff";
+const FONDO = "#0B0D12";
+const TEXTO = "#F5F7FA";
+const TENUE = "#ACB6C6";
+const ACENTO = "#85BAFF";
 
 export async function GET(req: Request, { params }: { params: Promise<{ slug: string; id: string }> }) {
   const { slug, id } = await params;
@@ -71,7 +71,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
           display: "flex",
           flexDirection: "column",
           alignItems: "center",
-          background: `radial-gradient(circle at 50% 30%, #16225c 0%, ${FONDO} 70%)`,
+          background: `radial-gradient(circle at 50% 30%, #202630 0%, ${FONDO} 70%)`,
           color: TEXTO,
           padding: relleno(formato, 70, 50),
           fontFamily: "sans-serif",

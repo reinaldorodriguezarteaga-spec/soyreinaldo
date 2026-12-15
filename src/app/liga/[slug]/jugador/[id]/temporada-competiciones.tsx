@@ -202,7 +202,7 @@ function DetalleTotales({ t, sub = "Todas las competiciones" }: { t: Totales; su
         {t.valoracion != null && (
           <span
             className="tabular-nums"
-            style={{ background: "#4ade80", color: "#0a1030", borderRadius: 8, padding: "2px 8px", fontWeight: 800 }}
+            style={{ background: "#4ade80", color: "var(--bg)", borderRadius: 8, padding: "2px 8px", fontWeight: 800 }}
           >
             {t.valoracion.toFixed(2)}
           </span>

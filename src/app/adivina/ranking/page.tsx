@@ -145,11 +145,12 @@ export default async function QuinielaLigaRankingPage({
     };
   }
 
+  const miIndice = (enVistaJornada ? filasJornada : rows).findIndex((r) => r.user_id === meId);
   const baseRanking = leagueHref("/adivina/ranking", active);
 
   return (
-    <main className="page">
-      <section className="phero" style={{ paddingBottom: 20 }}>
+    <main className="page ranking">
+      <section className="phero">
         <div className="wrap">
           <Link
             href={leagueHref("/adivina/partidos", active)}
@@ -165,6 +166,150 @@ export default async function QuinielaLigaRankingPage({
             <T>{active && !active.isPublic ? `${active.name} · ` : ""}</T>
             LaLiga 2026-27 · {textoBaremo(baremo)}.
           </p>
+        </div>
+      </section>
+
+      <section className="section" style={{ paddingTop: 12 }}>
+        <div className="wrap">
+          <LeagueSwitcher
+            leagues={leagues}
+            active={active}
+            basePath="/adivina/ranking"
+          />
+          {ultimaConPartidos != null && rows.length > 0 && (
+            <nav className="segmentos segmentos--scroll" aria-label="Vista de la clasificación" style={{ margin: "0 0 14px" }}>
+              <Link
+                href={baseRanking}
+                aria-current={enVistaJornada || enVistaDuelos ? undefined : "page"}
+              >
+                General
+              </Link>
+              <Link
+                href={hrefRanking(baseRanking, { vista: "duelos" })}
+                aria-current={enVistaDuelos ? "page" : undefined}
+              >
+                ⚔️ Duelos
+              </Link>
+              {[...conPartidos].sort((a, b) => b - a).slice(0, 6).map((n) => (
+                <Link
+                  key={n}
+                  href={hrefRanking(baseRanking, { vista: "jornada", j: String(n) })}
+                  aria-current={enVistaJornada && jornadaVista === n ? "page" : undefined}
+                >
+                  J{n}
+                </Link>
+              ))}
+            </nav>
+          )}
+          {!errorRanking && !enVistaDuelos && miIndice >= 3 && (
+            <p className="ranking__puesto">
+              Tu posición{enVistaJornada ? " en la jornada" : ""} <strong>{miIndice + 1}.º</strong>
+            </p>
+          )}
+          {errorRanking || (enVistaJornada && filasJornadaData == null) ? (
+            <p className="panel" role="alert">No se pudo cargar la clasificación. Vuelve a intentarlo.</p>
+          ) : enVistaDuelos ? (
+            <DuelosVista
+              leagueId={leagueId}
+              meId={meId}
+              miembros={rows.map((r) => ({ id: r.user_id, nombre: r.display_name }))}
+            />
+          ) : enVistaJornada ? (
+            filasJornada.length === 0 ? (
+              <div className="panel" style={{ padding: 24, textAlign: "center", color: "var(--text-dim)" }}>
+                <T>Nadie de esta liga puso marcador a los partidos ya jugados de la jornada </T>{jornadaVista}.
+              </div>
+            ) : (
+              <div className="panel" style={{ overflowX: "auto" }}>
+                <p style={{ margin: 0, padding: "12px 16px 0", color: "var(--text-dim)", fontSize: "0.88rem" }}>
+                  Jornada {jornadaVista}
+                  {jornadaCompleta ? " · terminada" : " · provisional, quedan partidos por jugar"}
+                </p>
+                <table className="board">
+                  <thead>
+                    <tr>
+                      <th className="pos">#</th>
+                      <th>Jugador</th>
+                      <th style={{ textAlign: "right" }}>Exactos</th>
+                      <th className="hidem" style={{ textAlign: "right" }}>Aciertos</th>
+                      <th className="pts">Pts</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filasJornada.map((r, i) => (
+                      <tr key={r.user_id} className={r.user_id === meId ? "me" : undefined}>
+                        <td className="pos">{i + 1}</td>
+                        <td className="who">
+                          {ganadoresVista.has(r.user_id) && <span title="Ganador de la jornada">🥇 </span>}
+                          {r.user_id === meId && <span className="ranking__tu">Tú </span>}
+                          {r.display_name}
+                          {r.user_id === ANFITRION_ID && <span title="El anfitrión"> 🎙️</span>}
+                        </td>
+                        <td style={{ textAlign: "right" }}>{r.exactos}</td>
+                        <td className="hidem" style={{ textAlign: "right" }}>{r.aciertos}</td>
+                        <td className="pts">{r.puntos}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )
+          ) : rows.length === 0 ? (
+            <div
+              className="panel"
+              style={{
+                padding: 32,
+                textAlign: "center",
+                borderStyle: "dashed",
+                color: "var(--text-dim)",
+              }}
+            >
+              <T>Todavía no hay nadie en la clasificación. Haz tu primer marcador y aparecerás aquí.</T>
+              <div style={{ marginTop: 16 }}>
+                <Link
+                  href={leagueHref("/adivina/partidos", active)}
+                  className="btn btn--accent"
+                >
+                  <T>Ir a jugar</T> <span className="arr">→</span>
+                </Link>
+              </div>
+            </div>
+          ) : (
+            <div className="panel" style={{ overflowX: "auto" }}>
+              <table className="board">
+                <thead>
+                  <tr>
+                    <th className="pos">#</th>
+                    <th>Jugador</th>
+                    <th style={{ textAlign: "right" }}>Exactos</th>
+                    <th className="hidem" style={{ textAlign: "right" }}>Aciertos</th>
+                    <th className="pts">Pts</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((r, i) => (
+                    <tr key={r.user_id} className={r.user_id === meId ? "me" : undefined}>
+                      <td className="pos">{i + 1}</td>
+                      <td className="who">
+                        {r.user_id === meId && <span className="ranking__tu">Tú </span>}
+                        {r.display_name}
+                        {r.user_id === ANFITRION_ID && <span title="El anfitrión"> 🎙️</span>}
+                        {ganadoresUltima.has(r.user_id) && (
+                          <span title={`Ganador de la jornada ${ultimaTerminada}`}> 🏅</span>
+                        )}
+                        <Rachas r={rachas.get(r.user_id)} />
+                      </td>
+                      <td style={{ textAlign: "right" }}>{r.exact_count}</td>
+                      <td className="hidem" style={{ textAlign: "right" }}>{r.partial_count}</td>
+                      <td className="pts">{r.total_points}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+        <div className="wrap ranking__extras">
           {difAnfitrion != null && (
             <p
               className="panel"
@@ -186,7 +331,7 @@ export default async function QuinielaLigaRankingPage({
             </p>
           )}
           {miRacha && (miRacha.jornadas > 0 || miRacha.mejorAciertos > 0) && (
-            <p className="panel" style={{ display: "inline-block", marginTop: 14, marginLeft: 8, padding: "10px 14px" }}>
+            <p className="panel" style={{ display: "inline-block", marginTop: 14, padding: "10px 14px" }}>
               🔥 <strong>{miRacha.jornadas}</strong>{" "}
               {miRacha.jornadas === 1 ? "jornada seguida" : "jornadas seguidas"} jugando ·
               🎯 <strong>{miRacha.aciertos}</strong>{" "}
@@ -235,141 +380,6 @@ export default async function QuinielaLigaRankingPage({
                 <span className="arr">→</span>
               </Link>
             </p>
-          )}
-        </div>
-      </section>
-
-      <section className="section" style={{ paddingTop: 24 }}>
-        <div className="wrap">
-          <LeagueSwitcher
-            leagues={leagues}
-            active={active}
-            basePath="/adivina/ranking"
-          />
-          {ultimaConPartidos != null && rows.length > 0 && (
-            <nav className="segmentos segmentos--scroll" aria-label="Vista de la clasificación" style={{ margin: "0 0 14px" }}>
-              <Link
-                href={baseRanking}
-                aria-current={enVistaJornada || enVistaDuelos ? undefined : "page"}
-              >
-                General
-              </Link>
-              <Link
-                href={hrefRanking(baseRanking, { vista: "duelos" })}
-                aria-current={enVistaDuelos ? "page" : undefined}
-              >
-                ⚔️ Duelos
-              </Link>
-              {[...conPartidos].sort((a, b) => b - a).slice(0, 6).map((n) => (
-                <Link
-                  key={n}
-                  href={hrefRanking(baseRanking, { vista: "jornada", j: String(n) })}
-                  aria-current={enVistaJornada && jornadaVista === n ? "page" : undefined}
-                >
-                  J{n}
-                </Link>
-              ))}
-            </nav>
-          )}
-          {errorRanking || (enVistaJornada && filasJornadaData == null) ? (
-            <p className="panel" role="alert">No se pudo cargar la clasificación. Vuelve a intentarlo.</p>
-          ) : enVistaDuelos ? (
-            <DuelosVista
-              leagueId={leagueId}
-              meId={meId}
-              miembros={rows.map((r) => ({ id: r.user_id, nombre: r.display_name }))}
-            />
-          ) : enVistaJornada ? (
-            filasJornada.length === 0 ? (
-              <div className="panel" style={{ padding: 24, textAlign: "center", color: "var(--text-dim)" }}>
-                <T>Nadie de esta liga puso marcador a los partidos ya jugados de la jornada </T>{jornadaVista}.
-              </div>
-            ) : (
-              <div className="panel" style={{ overflowX: "auto" }}>
-                <p style={{ margin: 0, padding: "12px 16px 0", color: "var(--text-dim)", fontSize: "0.88rem" }}>
-                  Jornada {jornadaVista}
-                  {jornadaCompleta ? " · terminada" : " · provisional, quedan partidos por jugar"}
-                </p>
-                <table className="board">
-                  <thead>
-                    <tr>
-                      <th className="pos">#</th>
-                      <th>Jugador</th>
-                      <th style={{ textAlign: "right" }}>Exactos</th>
-                      <th className="hidem" style={{ textAlign: "right" }}>Aciertos</th>
-                      <th className="pts">Pts</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filasJornada.map((r, i) => (
-                      <tr key={r.user_id} className={r.user_id === meId ? "me" : undefined}>
-                        <td className={`pos${i < 3 ? " top" : ""}`}>{i + 1}</td>
-                        <td className="who">
-                          {ganadoresVista.has(r.user_id) && <span title="Ganador de la jornada">🥇 </span>}
-                          {r.display_name}
-                          {r.user_id === ANFITRION_ID && <span title="El anfitrión"> 🎙️</span>}
-                        </td>
-                        <td style={{ textAlign: "right" }}>{r.exactos}</td>
-                        <td className="hidem" style={{ textAlign: "right" }}>{r.aciertos}</td>
-                        <td className="pts">{r.puntos}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )
-          ) : rows.length === 0 ? (
-            <div
-              className="panel"
-              style={{
-                padding: 32,
-                textAlign: "center",
-                borderStyle: "dashed",
-                color: "var(--text-dim)",
-              }}
-            >
-              <T>Todavía no hay nadie en la clasificación. Haz tu primer marcador y aparecerás aquí.</T>
-              <div style={{ marginTop: 16 }}>
-                <Link
-                  href={leagueHref("/adivina/partidos", active)}
-                  className="btn btn--accent"
-                >
-                  <T>Ir a jugar</T> <span className="arr">→</span>
-                </Link>
-              </div>
-            </div>
-          ) : (
-            <div className="panel" style={{ overflowX: "auto" }}>
-              <table className="board">
-                <thead>
-                  <tr>
-                    <th className="pos">#</th>
-                    <th>Jugador</th>
-                    <th style={{ textAlign: "right" }}>Exactos</th>
-                    <th className="hidem" style={{ textAlign: "right" }}>Aciertos</th>
-                    <th className="pts">Pts</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((r, i) => (
-                    <tr key={r.user_id} className={r.user_id === meId ? "me" : undefined}>
-                      <td className={`pos${i < 3 ? " top" : ""}`}>{i + 1}</td>
-                      <td className="who">
-                        {r.display_name}
-                        {r.user_id === ANFITRION_ID && <span title="El anfitrión"> 🎙️</span>}
-                        {ganadoresUltima.has(r.user_id) && (
-                          <span title={`Ganador de la jornada ${ultimaTerminada}`}> 🏅</span>
-                        )}
-                        <Rachas r={rachas.get(r.user_id)} />
-                      </td>
-                      <td style={{ textAlign: "right" }}>{r.exact_count}</td>
-                      <td className="hidem" style={{ textAlign: "right" }}>{r.partial_count}</td>
-                      <td className="pts">{r.total_points}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
           )}
         </div>
       </section>

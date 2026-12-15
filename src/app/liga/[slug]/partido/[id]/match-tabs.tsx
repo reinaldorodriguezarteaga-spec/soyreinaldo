@@ -285,7 +285,7 @@ function TimelineDivider({ label }: { label: string }) {
           border: "0.5px solid var(--line-strong)",
           borderRadius: 999,
           padding: "3px 12px",
-          fontSize: "0.58rem",
+          fontSize: "0.8125rem",
           textTransform: "uppercase",
           letterSpacing: "0.1em",
           color: "var(--text-dim)",
@@ -373,7 +373,7 @@ function TimelineRow({ ev, homeId }: { ev: TimelineEvent; homeId: number }) {
         {sub && (
           <span
             style={{
-              fontSize: "0.72rem",
+              fontSize: "0.8125rem",
               color: "var(--text-dim)",
               display: "inline-flex",
               alignItems: "center",
@@ -392,7 +392,7 @@ function TimelineRow({ ev, homeId }: { ev: TimelineEvent; homeId: number }) {
     <div
       style={{
         display: "grid",
-        gridTemplateColumns: "1fr 42px 1fr",
+        gridTemplateColumns: "minmax(0, 1fr) max-content minmax(0, 1fr)",
         alignItems: "center",
         gap: 6,
         padding: "9px 0",
@@ -413,7 +413,7 @@ function TimelineRow({ ev, homeId }: { ev: TimelineEvent; homeId: number }) {
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          fontSize: "0.6rem",
+          fontSize: "0.8125rem",
           color: "var(--text-dim)",
           padding: "0 4px",
         }}
@@ -492,7 +492,7 @@ function H2HPanel({
             style={{
               textAlign: "center",
               color: "var(--text-dim)",
-              fontSize: "0.6rem",
+              fontSize: "0.8125rem",
               marginBottom: 12,
             }}
           >
@@ -535,7 +535,7 @@ function H2HPanel({
                 className="mono"
                 style={{
                   color: "var(--text-dim)",
-                  fontSize: "0.58rem",
+                  fontSize: "0.8125rem",
                   marginBottom: 8,
                   display: "flex",
                   justifyContent: "space-between",
@@ -667,7 +667,7 @@ function Tally({
       </div>
       <div
         style={{
-          fontSize: "0.72rem",
+          fontSize: "0.8125rem",
           color: "var(--text-dim)",
           marginTop: 4,
           overflow: "hidden",
@@ -843,7 +843,7 @@ function PredictionCard({
           className="mono"
           style={{
             color: "var(--text-dim)",
-            fontSize: "0.66rem",
+            fontSize: "0.8125rem",
             marginTop: 12,
             textAlign: "center",
           }}
@@ -859,7 +859,7 @@ function PredictionCard({
             style={{
               display: "block",
               color: "var(--text-dim)",
-              fontSize: "0.6rem",
+              fontSize: "0.8125rem",
               textTransform: "uppercase",
               letterSpacing: "0.08em",
               marginBottom: 3,
@@ -872,7 +872,7 @@ function PredictionCard({
       )}
       <p
         className="mono"
-        style={{ color: "var(--text-dim)", fontSize: "0.58rem", marginTop: 12 }}
+        style={{ color: "var(--text-dim)", fontSize: "0.8125rem", marginTop: 12 }}
       >
         Estimación estadística de API-Football, no una certeza.
       </p>
@@ -915,7 +915,7 @@ function SubArrow({ dir }: { dir: "in" | "out" }) {
       title={dir === "in" ? "Entró" : "Salió"}
       style={{
         color: dir === "in" ? "#4ade80" : "#ff5b6a",
-        fontSize: "0.78rem",
+        fontSize: "0.8125rem",
         flex: "none",
       }}
     >
@@ -945,7 +945,7 @@ function TeamLineup({
         {lineup?.formation && (
           <span
             className="mono"
-            style={{ marginLeft: "auto", color: "var(--text-dim)", fontSize: "0.72rem" }}
+            style={{ marginLeft: "auto", color: "var(--text-dim)", fontSize: "0.8125rem" }}
           >
             {lineup.formation}
           </span>
@@ -976,7 +976,7 @@ function TeamLineup({
               {p.pos && (
                 <span
                   className="mono"
-                  style={{ marginLeft: "auto", color: "var(--text-dim)", fontSize: "0.68rem" }}
+                  style={{ marginLeft: "auto", color: "var(--text-dim)", fontSize: "0.8125rem" }}
                 >
                   {p.pos}
                 </span>
@@ -996,7 +996,7 @@ function TeamLineup({
             className="mono"
             style={{
               color: "var(--text-dim)",
-              fontSize: "0.6rem",
+              fontSize: "0.8125rem",
               textTransform: "uppercase",
               letterSpacing: "0.08em",
               marginBottom: 6,
@@ -1030,7 +1030,7 @@ function TeamLineup({
                 {p.pos && (
                   <span
                     className="mono"
-                    style={{ marginLeft: "auto", fontSize: "0.66rem" }}
+                    style={{ marginLeft: "auto", fontSize: "0.8125rem" }}
                   >
                     {p.pos}
                   </span>
@@ -1096,7 +1096,7 @@ function TeamInjuries({ team, list }: { team: Team; list: Injury[] }) {
               <span className="truncate">{i.player}</span>
               <span
                 className="mono"
-                style={{ marginLeft: "auto", color: "var(--text-dim)", fontSize: "0.68rem" }}
+                style={{ marginLeft: "auto", color: "var(--text-dim)", fontSize: "0.8125rem" }}
               >
                 {reasonEs(i.reason)}
               </span>
@@ -1141,7 +1141,7 @@ function OddsCell({ label, val }: { label: string; val: number | null }) {
         className="mono truncate"
         style={{
           color: "var(--text-dim)",
-          fontSize: "0.56rem",
+          fontSize: "0.8125rem",
           textTransform: "uppercase",
           letterSpacing: "0.04em",
           marginBottom: 5,
@@ -1206,7 +1206,7 @@ function OddsCard({
         className="mono"
         style={{
           color: "var(--text-dim)",
-          fontSize: "0.58rem",
+          fontSize: "0.8125rem",
           marginTop: 14,
           textAlign: "center",
         }}
@@ -1225,7 +1225,7 @@ function OddsRow({ label, children }: { label: string; children: React.ReactNode
         className="mono"
         style={{
           color: "var(--text-dim)",
-          fontSize: "0.58rem",
+          fontSize: "0.8125rem",
           textTransform: "uppercase",
           letterSpacing: "0.1em",
           marginBottom: 8,

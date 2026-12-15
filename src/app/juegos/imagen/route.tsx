@@ -21,7 +21,7 @@ import { caraOnce } from "@/lib/juegos/caras-onces";
 export const dynamic = "force-dynamic";
 
 const COLOR_NIVEL: Record<Nivel, string> = { facil: "#22c55e", medio: "#f59e0b", dificil: "#ef4444" };
-const TENUE = "#8e9adc";
+const TENUE = "#ACB6C6";
 const bandera = (p: string) => `https://media.api-sports.io/flags/${p}.svg`;
 const escudo = (id: number) => `https://media.api-sports.io/football/teams/${id}.png`;
 
@@ -114,7 +114,7 @@ function Avance({ juego, dia, q }: { juego: JuegoRanking; dia: number | null; q:
                     borderRadius: 18,
                     fontSize: 72,
                     background: ok ? "rgba(34,197,94,0.35)" : "rgba(255,255,255,0.06)",
-                    border: `3px solid ${ok ? "#22c55e" : "rgba(140,160,255,0.3)"}`,
+                    border: `3px solid ${ok ? "#22c55e" : "#677385"}`,
                     color: ok ? "#bbf7d0" : TENUE,
                   }}
                 >
@@ -160,7 +160,7 @@ function Avance({ juego, dia, q }: { juego: JuegoRanking; dia: number | null; q:
   if (juego === "masomenos") {
     return (
       <div style={{ display: "flex", alignItems: "center", gap: 50 }}>
-        {["#2c8fff", "#ff5b8a"].map((c, i) => (
+        {["#85BAFF", "#ff5b8a"].map((c, i) => (
           <div key={c} style={{ display: "flex", alignItems: "center", gap: 50 }}>
             {i === 1 && <div style={{ display: "flex", fontSize: 70, fontWeight: 900, color: "#ff9d00" }}>VS</div>}
             <div
@@ -208,8 +208,8 @@ export function GET(req: Request) {
           display: "flex",
           flexDirection: "column",
           alignItems: "center",
-          background: "radial-gradient(circle at 50% 35%, #16225c 0%, #0a1030 70%)",
-          color: "#eef1ff",
+          background: "radial-gradient(circle at 50% 35%, #202630 0%, #0B0D12 70%)",
+          color: "#F5F7FA",
           fontFamily: "sans-serif",
           padding: relleno(formato, 56, 60),
         }}

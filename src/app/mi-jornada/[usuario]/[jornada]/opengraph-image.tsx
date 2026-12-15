@@ -26,12 +26,12 @@ export default async function Image({
           flexDirection: "column",
           justifyContent: "space-between",
           padding: "64px 72px",
-          background: "linear-gradient(135deg, #0a1030 0%, #1b2a6b 100%)",
-          color: "#e8ecff",
+          background: "linear-gradient(135deg, #0B0D12 0%, #202630 100%)",
+          color: "#F5F7FA",
           fontFamily: "sans-serif",
         }}
       >
-        <div style={{ display: "flex", fontSize: 30, color: "#9aa4d6", letterSpacing: 2 }}>
+        <div style={{ display: "flex", fontSize: 30, color: "#ACB6C6", letterSpacing: 2 }}>
           {t ? `${t.liga.toUpperCase()} · JORNADA ${t.jornada}` : "ADIVINA EL MARCADOR DE SOYREINALDO.COM"}
         </div>
         {t ? (
@@ -39,9 +39,9 @@ export default async function Image({
             <div style={{ display: "flex", fontSize: 54, fontWeight: 700 }}>{t.nombre}</div>
             <div style={{ display: "flex", alignItems: "baseline", marginTop: 8 }}>
               <span style={{ fontSize: 150, fontWeight: 800, lineHeight: 1 }}>{t.puntos}</span>
-              <span style={{ fontSize: 48, marginLeft: 18, color: "#c5cbef" }}>puntos</span>
+              <span style={{ fontSize: 48, marginLeft: 18, color: "#ACB6C6" }}>puntos</span>
             </div>
-            <div style={{ display: "flex", fontSize: 32, color: "#c5cbef", marginTop: 12 }}>
+            <div style={{ display: "flex", fontSize: 32, color: "#ACB6C6", marginTop: 12 }}>
               {`${t.exactos} exactos · ${t.aciertos} aciertos · ${t.jugados} marcadores`}
             </div>
           </div>
@@ -54,7 +54,7 @@ export default async function Image({
               ? `${t.puestoAhora}º de ${t.totalJugadores}${mov > 0 ? `  ·  sube ${mov}` : mov < 0 ? `  ·  baja ${-mov}` : ""}`
               : ""}
           </span>
-          <span style={{ display: "flex", color: "#3b82f6", fontWeight: 700 }}>soyreinaldo.com</span>
+          <span style={{ display: "flex", color: "#85BAFF", fontWeight: 700 }}>soyreinaldo.com</span>
         </div>
       </div>
     ),
