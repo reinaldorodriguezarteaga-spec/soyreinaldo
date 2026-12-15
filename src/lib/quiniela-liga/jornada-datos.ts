@@ -70,14 +70,18 @@ export async function datosJornada(
   const jugados = (partidos ?? []).filter((p) => p.score_home != null && p.score_away != null);
   if (jugados.length === 0) return null;
 
-  const [{ count: posteriores }, { data: pronosticos }, { data: tabla }] = await Promise.all([
+  const [{ data: ultima }, { data: pronosticos }, { data: tabla }] = await Promise.all([
     db
       .from("lq_matches")
-      .select("id", { count: "exact", head: true })
+      .select("matchday")
       .eq("competition", competition)
       .eq("season", season)
-      .gt("matchday", matchday)
-      .eq("finished", true),
+      .eq("counts_for_scoring", true)
+      .eq("finished", true)
+      .order("kickoff_at", { ascending: false })
+      .order("matchday", { ascending: false })
+      .limit(1)
+      .maybeSingle<{ matchday: number }>(),
     db
       .from("lq_predictions")
       .select("user_id, match_id, score_home, score_away")
@@ -109,7 +113,7 @@ export async function datosJornada(
     matchday,
     liga,
     terminados: jugados.length,
-    esUltima: (posteriores ?? 0) === 0,
+    esUltima: ultima?.matchday === matchday,
     porJugador,
   };
 }

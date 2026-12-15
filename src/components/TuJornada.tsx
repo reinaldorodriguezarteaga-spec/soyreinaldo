@@ -1,3 +1,6 @@
+import { Completar, InvitarLiga } from "./AccionesJornada";
+import { enlaceInvitacion } from "@/lib/quiniela-liga/league-utils";
+import { LALIGA } from "@/lib/sports/competitions";
 import Link from "next/link";
 import { cache, Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
@@ -52,7 +55,7 @@ export const cargarJornada = cache(async (id: string) => {
   const [ligas, historial, siguiente] = await Promise.all([
     getMyClubLeagues(id),
     db.from("lq_predictions").select("match_id").eq("user_id", id).limit(1),
-    db.from("lq_matches").select("matchday").eq("competition", "laliga").eq("season", 2026)
+    db.from("lq_matches").select("matchday").eq("competition", "laliga").eq("season", LALIGA.season)
       .or("status.is.null,status.not.in.(PST,CANC,ABD)")
       .eq("counts_for_scoring", true).eq("finished", false).not("matchday", "is", null)
       .gt("kickoff_at", new Date(limiteInicio(ahora)).toISOString())
@@ -65,7 +68,7 @@ export const cargarJornada = cache(async (id: string) => {
   if (!historial.data.length) return { j, liga, href, juega: false, p: null };
 
   const { data } = await db.from("lq_matches").select("kickoff_at, lq_predictions(match_id)")
-    .eq("competition", "laliga").eq("season", 2026)
+    .eq("competition", "laliga").eq("season", LALIGA.season)
     .or("status.is.null,status.not.in.(PST,CANC,ABD)").eq("matchday", j)
     .eq("counts_for_scoring", true).eq("finished", false).eq("lq_predictions.user_id", id);
   if (!data?.length) return null;
@@ -76,16 +79,23 @@ export default async function TuJornada({ id, compacta }: { id: string; compacta
   const datos = await cargarJornada(id);
   if (!datos) return null;
   const { j, liga, href, p } = datos;
+  const invitar = <InvitarLiga ruta={enlaceInvitacion(liga)} />;
   if (!datos.juega) {
-    return <Link className="panel jornada-home" href={href}>Adivina el marcador de la J{j} →</Link>;
+    return (
+      <div className="panel jornada-home gap-2">
+        <Link href={href}>Adivina el marcador de la J{j} →</Link>
+        {invitar}
+      </div>
+    );
   }
   if (compacta) {
     return (
-      <Link className="panel jornada-home jornada-home--breve" href={p ? href : leagueHref("/adivina/ranking", liga)}>
-        J{j} · {p ? (
-          <>{p.faltan === 1 ? "Falta 1" : `Faltan ${p.faltan}`} · <span>cierra en </span>{p.plazo} · Completar →</>
-        ) : "Completa ✓ · Ver clasificación →"}
-      </Link>
+      <div className="panel jornada-home jornada-home--breve gap-2">
+        {p ? <Completar href={href}>
+          J{j} · {p.faltan === 1 ? "Falta 1" : `Faltan ${p.faltan}`} · <span>cierra en </span>{p.plazo} · Completar →
+        </Completar> : <Link href={leagueHref("/adivina/ranking", liga)}>J{j} · Completa ✓ · Ver clasificación →</Link>}
+        {invitar}
+      </div>
     );
   }
   return (
@@ -96,9 +106,10 @@ export default async function TuJornada({ id, compacta }: { id: string; compacta
           {p ? <><strong>{p.faltan === 1 ? "Te falta 1" : `Te faltan ${p.faltan}`} de la J{j}</strong> · cierra en {p.plazo}</>
             : <strong>J{j} completa ✓</strong>}
         </div>
-        {p && <Link className="btn btn--accent" href={href}>Completar</Link>}
+        {p && <Completar className="btn btn--accent" href={href}>Completar</Completar>}
       </div>
       {liga && <Suspense fallback={null}><Clasificacion id={id} liga={liga} /></Suspense>}
+      {invitar}
     </section>
   );
 }

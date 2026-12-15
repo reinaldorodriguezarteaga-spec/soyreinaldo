@@ -4,7 +4,7 @@ import { getMyClubLeagues, leagueHref, pickLeague } from "@/lib/quiniela-liga/le
 import { puntosPronostico } from "@/lib/quiniela-liga/scoring";
 import { cache } from "react";
 import { getBaremoDeLiga } from "@/lib/quiniela-liga/baremo";
-import { tendencia, porcentaje } from "@/lib/quiniela-liga/resumen";
+import { tendencia, repartoAficion } from "@/lib/quiniela-liga/resumen";
 import { limiteInicio } from "@/lib/quiniela-liga/pronosticos";
 import { notasReinaldo } from "./match-notas-aficion";
 import { T } from "@/components/EnApp";
@@ -63,10 +63,10 @@ export async function FilaQuiniela({ fixtureId, played, final, goles, conNotas }
   return (
     <div className="pron-fila">
       <div className="pron-fila__datos">
-        <span><small>Tú</small>{mio ? `${mio.score_home}–${mio.score_away}` : "—"}{pts != null && ` · ${pts} pts`}</span>
+        <span><small>Tú</small>{mio ? `${mio.score_home}–${mio.score_away}` : "—"}{pts != null && ` · ${pts} pts`}{final && mio && !baremo && " · Puntos pendientes"}</span>
         <span><small>Reinaldo</small>{anf?.score_home != null && anf.score_away != null
           ? `${anf.score_home}–${anf.score_away}` : anf?.hecho ? "Oculto" : "—"}</span>
-        <span><small>Afición{comunidad && !comunidad.marcador && " · 1 X 2"}</small>
+        <span><small>Afición{comunidad && ` · ${comunidad.total} votos`}{comunidad && (comunidad.marcador_n ?? 0) < 2 && " · 1 X 2"}</small>
           {tendencia(comunidad)}
         </span>
       </div>
@@ -181,6 +181,7 @@ function BloqueComunidad({
   c: Comunidad;
   equipos: { local: string; visitante: string };
 }) {
+  const { partes, igualdad } = repartoAficion(c);
   const filas = [
     { etiqueta: `Gana ${equipos.local}`, n: c.local },
     { etiqueta: "Empate", n: c.empate },
@@ -200,7 +201,8 @@ function BloqueComunidad({
       >
         <T>El marcador de la comunidad · </T>{c.total} <T>marcadores</T>
       </p>
-      {filas.map((f) => (
+      {igualdad && <p>Empate en cabeza</p>}
+      {filas.map((f, i) => (
         <div key={f.etiqueta} style={{ display: "flex", alignItems: "center", gap: 10, margin: "4px 0" }}>
           <span className="truncate" style={{ width: 150, flexShrink: 0, fontSize: "0.9rem" }}>
             {f.etiqueta}
@@ -213,20 +215,20 @@ function BloqueComunidad({
               style={{
                 display: "block",
                 height: "100%",
-                width: porcentaje(f.n, c.total),
+                width: partes[i] + "%",
                 background: "var(--accent)",
               }}
             />
           </span>
           <span className="tabular-nums" style={{ width: 42, textAlign: "right", fontSize: "0.9rem" }}>
-            {porcentaje(f.n, c.total)}
+            {partes[i] + "%"}
           </span>
         </div>
       ))}
-      {c.marcador && c.marcador_n && (
+      {c.marcador && (c.marcador_n ?? 0) >= 2 && (
         <p style={{ margin: "8px 0 0", fontSize: "0.88rem", color: "var(--text-dim)" }}>
           Marcador más repetido: <strong style={{ color: "var(--text)" }}>{c.marcador.replace("-", "–")}</strong>{" "}
-          ({c.marcador_n} {c.marcador_n === 1 ? "vez" : "veces"})
+          ({c.marcador_n} de {c.total})
         </p>
       )}
     </div>

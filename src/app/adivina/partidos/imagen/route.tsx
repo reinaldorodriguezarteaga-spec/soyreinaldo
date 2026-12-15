@@ -52,6 +52,7 @@ export async function GET(request: Request) {
       <div style={{ display: "flex", fontSize: 36, color: g.acento, letterSpacing: 3 }}>Adivina el marcador</div>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 32 }}>
         <span style={{ fontSize: 80, ...tituloOG }}>Mi jornada {j}</span>
+        {!baremo && <span style={{ fontSize: 32 }}>Puntos pendientes</span>}
         {total != null && <span style={{ fontSize: 44, color: g.acento, ...tituloOG }}>{total} pts</span>}
       </div>
       <div style={{ display: "flex", fontSize: 24, color: g.tenue, marginBottom: 10 }}>

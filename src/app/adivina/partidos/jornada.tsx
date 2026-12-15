@@ -1,4 +1,5 @@
 "use client";
+import { medir } from "@/lib/metricas";
 
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
@@ -52,6 +53,7 @@ export function PartidosJornada({
   const { exactos } = balanceJornada(cards);
 
   function continuar() {
+    medir("continuar_clic");
     const tarjeta = document.getElementById(`lqmatch-${pendiente}`);
     tarjeta?.querySelector<HTMLInputElement>("input:enabled")?.focus({ preventScroll: true });
     tarjeta?.scrollIntoView({

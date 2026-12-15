@@ -1,7 +1,9 @@
+import { EDICION_LALIGA } from "@/lib/quiniela-liga/temporada";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getMyClubLeagues, type ClubLeague } from "@/lib/quiniela-liga/leagues";
+import Reintentar from "./reintentar";
 import JoinCodeForm from "./join-code-form";
 import { getBaremoPublico } from "@/lib/quiniela-liga/baremo";
 import { textoBaremo } from "@/lib/quiniela-liga/league-utils";
@@ -82,12 +84,12 @@ export default async function QuinielaLigaIndex({
       ? { data: null }
       : supabase.from("leagues").select("code, name, description").eq("id", PUBLIC_LEAGUE_ID).maybeSingle(),
     supabase.rpc("ligas_anunciadas"),
-    supabase.rpc("lq_ranking_competicion", {
+    baremo ? supabase.rpc("lq_ranking_competicion", {
       p_comp: COMPETICION_CHAMPIONS,
       p_season: TEMPORADA_CHAMPIONS,
       p_exacto: baremo.exacto,
       p_acierto: baremo.acierto,
-    }),
+    }) : { data: null, error: true },
     Promise.all(leagues.map(async (l) => {
       const { data, error } = await supabase.rpc("lq_leaderboard", { p_league_id: l.id });
       if (error || data == null) return undefined;
@@ -110,14 +112,14 @@ export default async function QuinielaLigaIndex({
     <main className="page">
       <section className="phero" style={{ paddingBottom: 12 }}>
         <div className="wrap">
-          <p className="eyebrow"><T>Adivina el marcador · LaLiga 2026-27</T></p>
+          <p className="eyebrow"><T>Adivina el marcador · LaLiga {EDICION_LALIGA}</T></p>
           <h1 className="phero__title" style={{ fontSize: "clamp(2.2rem,6vw,4rem)", marginTop: 12 }}>
             <T>Elige tu liga</T>
           </h1>
           <p className="phero__lede" style={{ marginTop: 8 }}>
             <T>
-              Adivinas una sola vez: tus marcadores puntúan en todas las
-              ligas en las que estés, cada una con sus normas.
+              Tus marcadores de LaLiga puntúan en todas tus ligas de esa competición,
+              cada una con sus normas.
             </T>
           </p>
         </div>
@@ -129,35 +131,13 @@ export default async function QuinielaLigaIndex({
             <LeagueCard key={l.id} league={l} stats={stats[i]} />
           ))}
 
-          <div className="panel qcard-champions" style={{ padding: 24 }}>
-            <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}>
-              <h2 style={{ margin: 0, fontSize: "1.3rem" }}>🏆 <T>Adivina el marcador de la Champions</T></h2>
-              <span className="mono" style={{ fontSize: "0.7rem", letterSpacing: "0.1em", color: "var(--text-dim)" }}>
-                2026-27 · OTRA COMPETICIÓN
-              </span>
+          {!inPublic && !publicLeague && (
+            <div className="panel" style={{ padding: 24 }}>
+              <h2 style={{ margin: 0, fontSize: "1.3rem" }}>Liga general de LaLiga</h2>
+              <p role="status">No hemos podido cargar la liga general. Inténtalo de nuevo.</p>
+              <Reintentar />
             </div>
-            <p style={{ color: "var(--text-dim)", margin: "8px 0 16px" }}>
-              <T>
-                Adivina la Champions jornada a jornada, de la fase liga a la final, con su propia clasificación:
-                aquí no suman los puntos de LaLiga.
-              </T>
-              {champions.error || champions.data == null
-                ? " Clasificación no disponible."
-                : idxChampions >= 0
-                  ? ` Vas ${idxChampions + 1}.º de ${filasChampions.length} con ${filasChampions[idxChampions].puntos} puntos.`
-                  : filasChampions.length > 0
-                    ? ` Ya juegan ${filasChampions.length}.`
-                    : ""}
-            </p>
-            <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-              <Link href="/adivina-champions" className="btn btn--accent">
-                <T>Jugar</T> <span className="arr">→</span>
-              </Link>
-              <Link href="/adivina-champions?vista=clasificacion" className="btn">
-                Clasificación
-              </Link>
-            </div>
-          </div>
+          )}
 
           {!inPublic && publicLeague && (
             <div className="panel" style={{ padding: 24 }}>
@@ -235,6 +215,37 @@ export default async function QuinielaLigaIndex({
             </p>
             <JoinCodeForm />
           </div>
+
+          <div className="panel qcard-champions" style={{ padding: 24 }}>
+            <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}>
+              <h2 style={{ margin: 0, fontSize: "1.3rem" }}>🏆 <T>Adivina el marcador de la Champions</T></h2>
+              <span className="mono" style={{ fontSize: "0.7rem", letterSpacing: "0.1em", color: "var(--text-dim)" }}>
+                2026-27 · OTRA COMPETICIÓN
+              </span>
+            </div>
+            <p style={{ color: "var(--text-dim)", margin: "8px 0 16px" }}>
+              <T>
+                Adivina la Champions jornada a jornada, de la fase liga a la final, con su propia clasificación:
+                aquí no suman los puntos de LaLiga.
+              </T>
+              {champions.error || champions.data == null
+                ? " Clasificación no disponible."
+                : idxChampions >= 0
+                  ? ` Vas ${idxChampions + 1}.º de ${filasChampions.length} con ${filasChampions[idxChampions].puntos} puntos.`
+                  : filasChampions.length > 0
+                    ? ` Ya juegan ${filasChampions.length}.`
+                    : ""}
+            </p>
+            <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+              {(champions.error || champions.data == null) && <Reintentar />}
+              <Link href="/adivina-champions" className="btn">
+                <T>Jugar</T> <span className="arr">→</span>
+              </Link>
+              <Link href="/adivina-champions?vista=clasificacion" className="btn">
+                Clasificación
+              </Link>
+            </div>
+          </div>
         </div>
       </section>
     </main>
@@ -294,7 +305,7 @@ function LeagueCard({
           {stats.members === 1 ? "jugador" : "jugadores"}
         </p>
       ) : (
-        <p style={{ margin: "0 0 16px", fontSize: "0.9rem" }}>Clasificación no disponible.</p>
+        <p style={{ margin: "0 0 16px", fontSize: "0.9rem" }}>Clasificación no disponible. <Reintentar /></p>
       )}
 
       <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>

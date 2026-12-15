@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Fixture } from "../api-football";
 
 const { filas } = vi.hoisted(() => ({ filas: new Map<number, Fixture>() }));
-vi.mock("../directo", () => ({ filasDirecto: async () => filas }));
+vi.mock("../directo", () => ({ filasDirectoVigentes: async () => filas }));
 
 import { gruposDirectoExtras } from "../directo-extras";
 import { hrefPartido } from "../enlaces";

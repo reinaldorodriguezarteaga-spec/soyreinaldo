@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { enviarSinBorrar } from "@/lib/enviar-sin-borrar";
 import OAuthButton from "@/components/OAuthButton";
 import AppleLogin from "@/components/AppleLogin";
@@ -36,6 +36,13 @@ export default function LoginForm({
     signInWithMagicLink,
     initialState,
   );
+
+  useEffect(() => {
+    if (pwState.status === "error") document.getElementById("login-identifier")?.focus();
+  }, [pwState]);
+  useEffect(() => {
+    if (mlState.status === "error") document.getElementById("login-email")?.focus();
+  }, [mlState]);
 
   const signupHref =
     redirect === "/quiniela"
@@ -92,27 +99,34 @@ export default function LoginForm({
       {tab === "password" ? (
         <form onSubmit={enviarSinBorrar(pwAction)}>
           <input type="hidden" name="redirect" value={redirect} />
-          <label className="label">Email o usuario</label>
+          <label className="label" htmlFor="login-identifier">Email o usuario</label>
           <input
             className="field"
             type="text"
+            id="login-identifier"
             name="identifier"
+            aria-invalid={pwState.status === "error" || undefined}
+            aria-describedby={pwState.status === "error" ? "login-error" : undefined}
             required
             autoComplete="username"
             placeholder="tu@email.com  o  reinaldor"
             disabled={pwPending}
           />
-          <label className="label">Contraseña</label>
+          <label className="label" htmlFor="login-password">Contraseña</label>
           <input
             className="field"
             type="password"
+            id="login-password"
             name="password"
+            aria-invalid={pwState.status === "error" || undefined}
+            aria-describedby={pwState.status === "error" ? "login-help login-error" : "login-help"}
             required
             autoComplete="current-password"
-            placeholder="Mínimo 6 caracteres"
+            minLength={6}
             disabled={pwPending}
           />
-          <p className="auth__olvido">
+          <p id="login-help" className="auth__olvido">
+            Mínimo 6 caracteres.{" "}
             <Link href={`/recuperar${redirect === "/quiniela" ? "" : `?redirect=${encodeURIComponent(redirect)}`}`}>
               ¿Olvidaste tu contraseña?
             </Link>
@@ -133,11 +147,14 @@ export default function LoginForm({
       ) : (
         <form onSubmit={enviarSinBorrar(mlAction)}>
           <input type="hidden" name="redirect" value={redirect} />
-          <label className="label">Email</label>
+          <label className="label" htmlFor="login-email">Email</label>
           <input
             className="field"
             type="email"
+            id="login-email"
             name="email"
+            aria-invalid={mlState.status === "error" || undefined}
+            aria-describedby={mlState.status === "error" ? "login-error" : undefined}
             required
             autoComplete="email"
             placeholder="tu@email.com"
@@ -174,6 +191,8 @@ export default function LoginForm({
 function ErrorBox({ message }: { message: string }) {
   return (
     <p
+      id="login-error"
+      role="alert"
       className="mono"
       style={{
         marginTop: 12,

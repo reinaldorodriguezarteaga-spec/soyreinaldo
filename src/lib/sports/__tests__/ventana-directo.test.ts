@@ -81,3 +81,12 @@ it("no consulta próximos partidos de una edición ya terminada", async () => {
   expect(await getCompetitionUpcomingFixtures(c, 6)).toEqual([]);
   expect(fetchMock).not.toHaveBeenCalled();
 });
+
+it("propaga el fallo del proveedor aunque la caché devuelva una lista vacía", async () => {
+  const fallo = vi.fn();
+  expect(await getCompetitionFixturesWindow(c, fallo)).toEqual([]);
+  expect(fallo).not.toHaveBeenCalled();
+  fetchMock.mockRejectedValue(new Error("sin red"));
+  expect(await getCompetitionFixturesWindow(c, fallo)).toEqual([]);
+  expect(fallo).toHaveBeenCalledOnce();
+});

@@ -6,12 +6,13 @@ import { sendPasswordReset, type AuthState } from "../login/actions";
 
 const inicial: AuthState = { status: "idle" };
 
-export default function RecuperarForm() {
+export default function RecuperarForm({ redirect }: { redirect: string }) {
   const [estado, accion, enviando] = useActionState(sendPasswordReset, inicial);
   const enviado = estado.status === "success";
 
   return (
     <form onSubmit={enviarSinBorrar(accion)}>
+      <input type="hidden" name="redirect" value={redirect} />
       <label className="label">Email</label>
       <input
         className="field"

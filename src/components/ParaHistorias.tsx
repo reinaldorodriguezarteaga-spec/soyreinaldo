@@ -1,4 +1,5 @@
 "use client";
+import { medir } from "@/lib/metricas";
 
 import { useState } from "react";
 
@@ -17,6 +18,7 @@ export default function ParaHistorias({ url }: { url: string }) {
         const files = [new File([await respuesta.blob()], "soyreinaldo.png", { type: "image/png" })];
         if (navigator.canShare({ files })) {
           await navigator.share({ files });
+          medir("compartir_historia");
           return;
         }
       }
@@ -25,6 +27,7 @@ export default function ParaHistorias({ url }: { url: string }) {
     } finally {
       setOcupado(false);
     }
+    medir("compartir_historia");
     window.location.assign(imagen);
   }
 

@@ -1,3 +1,4 @@
+import { EDICION_LALIGA } from "@/lib/quiniela-liga/temporada";
 import { historia } from "@/lib/quiniela-liga/historia";
 import { temporadaDe } from "@/lib/quiniela-liga/logros";
 
@@ -8,7 +9,7 @@ export async function GET(_: Request, { params }: { params: Promise<{ usuario: s
   const t = await temporadaDe(decodeURIComponent(usuario));
   if (!t) return new Response(null, { status: 404 });
   return historia({
-    titulo: "MI TEMPORADA · 2026-27",
+    titulo: `MI TEMPORADA · ${EDICION_LALIGA}`,
     nombre: t.nombre,
     puntos: t.puntos,
     filas: [

@@ -1,3 +1,5 @@
+import Evolucion from "@/components/Evolucion";
+import { EDICION_LALIGA } from "@/lib/quiniela-liga/temporada";
 import ParaHistorias from "@/components/ParaHistorias";
 import IconoMedalla from "@/components/IconoMedalla";
 import { Flame, Target, CircleCheck, CalendarDays, Mic, Swords } from "lucide-react";
@@ -43,7 +45,7 @@ export default async function TemporadaPage({ params }: P) {
       <section className="section">
         <div className="wrap temporada">
           <div className="panel temporada__hero">
-            <p className="mono logro__titulo"><T>Tu temporada · Adivina el marcador 2026-27</T></p>
+            <p className="mono logro__titulo"><T>Tu temporada · Adivina el marcador {EDICION_LALIGA}</T></p>
             <h1 className="logro__nombre">{t.nombre}</h1>
             <div className="temporada__cifra">
               <strong>{t.puntos}</strong> puntos
@@ -55,6 +57,7 @@ export default async function TemporadaPage({ params }: P) {
             )}
           </div>
 
+          <div className="panel min-w-0 px-4"><Evolucion filas={t.detalle} mejor={t.mejor?.jornada} /></div>
           <div className="temporada__grid">
             {datos.map(([I, k, v]) => (
               <div key={k} className="panel temporada__dato">

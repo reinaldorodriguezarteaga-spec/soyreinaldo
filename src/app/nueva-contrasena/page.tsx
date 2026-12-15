@@ -1,3 +1,4 @@
+import { destinoAcceso } from "@/lib/destino-acceso";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -12,12 +13,13 @@ export const metadata = {
  * Aquí llega el enlace del correo de recuperación (19-nov): la sesión ya está
  * abierta y solo falta escribir la contraseña nueva.
  */
-export default async function NuevaContrasenaPage() {
+export default async function NuevaContrasenaPage({ searchParams }: { searchParams: Promise<{ redirect?: string }> }) {
+  const destino = destinoAcceso((await searchParams).redirect);
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) redirect("/recuperar");
+  if (!user) redirect("/recuperar?redirect=" + encodeURIComponent(destino));
 
   return (
     <main className="wrap auth-wrap">
@@ -31,7 +33,7 @@ export default async function NuevaContrasenaPage() {
           <p className="sub">Escríbela dos veces. Después ya puedes entrar con ella.</p>
           <PasswordForm hasPassword sinTitulo />
           <p className="auth__foot">
-            <Link href="/quiniela">Seguir a la web</Link>
+            <Link href={destino}>Seguir a la web</Link>
           </p>
         </div>
       </div>

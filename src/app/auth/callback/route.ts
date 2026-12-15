@@ -1,3 +1,4 @@
+import { destinoAcceso } from "@/lib/destino-acceso";
 import { createClient } from "@/lib/supabase/server";
 import { NextResponse } from "next/server";
 
@@ -6,7 +7,7 @@ export async function GET(request: Request) {
   const code = searchParams.get("code");
   const errorParam = searchParams.get("error");
   const errorDescription = searchParams.get("error_description");
-  const redirectTarget = searchParams.get("redirect") ?? "/quiniela";
+  const redirectTarget = destinoAcceso(searchParams.get("redirect"));
 
   // Supabase forwards errors as query params (expired/invalid link, etc.)
   if (errorParam) {

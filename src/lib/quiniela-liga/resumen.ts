@@ -45,26 +45,36 @@ export function datoCarnet(n: number, total: number, etiqueta: "exactos" | "acie
   return `${n} ${texto} de ${total}` + (total >= 10 ? ` · ${Math.round(n * 100 / total)} %` : "");
 }
 
-export const porcentaje = (n: number, total: number) => Math.round(n * 100 / total) + "%";
-
-type Comunidad = {
-  total: number; local: number; empate: number; visitante: number; marcador: string | null;
+export type ComunidadPartido = {
+  total: number; local: number; empate: number; visitante: number;
+  marcador: string | null; marcador_n: number | null;
 };
 
-export function tendencia(c: Comunidad | null) {
-  if (!c?.total) return "—";
-  if (c.marcador) return c.marcador.replace("-", "–");
-  return [c.local, c.empate, c.visitante].map(n => porcentaje(n, c.total)).join(" ");
+const MIN_PARA_COMUNIDAD = 3;
+
+// Restos mayores. Los empates se determinan por votos, antes del redondeo.
+export function repartoAficion(c: ComunidadPartido) {
+  const votos = [c.local, c.empate, c.visitante];
+  const partes = votos.map(n => Math.floor(n * 100 / c.total));
+  const orden = votos.map((n, i) => ({ i, resto: n * 100 % c.total })).sort((a, b) => b.resto - a.resto);
+  const faltan = 100 - partes.reduce((a, b) => a + b, 0);
+  for (const { i } of orden.slice(0, faltan)) partes[i]++;
+  const igualdad = votos.filter(n => n === Math.max(...votos)).length > 1;
+  return { partes, igualdad };
 }
 
-export type ComunidadPartido = Comunidad & { marcador_n: number | null };
-const MIN_PARA_COMUNIDAD = 3;
+export function tendencia(c: ComunidadPartido | null) {
+  if (!c || c.total < MIN_PARA_COMUNIDAD) return "—";
+  if (c.marcador && (c.marcador_n ?? 0) >= 2) return c.marcador.replace("-", "–");
+  const { partes, igualdad } = repartoAficion(c);
+  return partes.map(n => n + "%").join(" ") + (igualdad ? " · igualados" : "");
+}
 
 export function lineaAficion(c: ComunidadPartido | undefined, local: string, visitante: string) {
   if (!c || c.total < MIN_PARA_COMUNIDAD) return null;
-  const cuota = (n: number) => porcentaje(n, c.total).replace("%", " %");
-  const reparto = `${cuota(c.local)} ${local} · ${cuota(c.empate)} empate · ${cuota(c.visitante)} ${visitante}`;
-  // El lote solo revela el marcador desde el saque, incluso si ya cerró la porra.
-  const repetido = c.marcador && c.marcador_n ? ` · lo más repetido: ${c.marcador} (${c.marcador_n})` : "";
-  return `La afición: ${reparto}${repetido}`;
+  const { partes: [uno, x, dos], igualdad } = repartoAficion(c);
+  const reparto = `${uno} % ${local} · ${x} % empate · ${dos} % ${visitante}`;
+  const repetido = c.marcador && (c.marcador_n ?? 0) >= 2
+    ? ` · lo más repetido: ${c.marcador} (${c.marcador_n} de ${c.total})` : "";
+  return `La afición (${c.total} votos)${igualdad ? " · empate en cabeza" : ""}: ${reparto}${repetido}`;
 }

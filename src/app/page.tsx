@@ -100,7 +100,7 @@ export default async function Home() {
             // navegador asumía 1509 px y en pantallas retina bajaba la versión
             // de 3840 px. Era el elemento principal de la portada y tardaba
             // 4,8 s en móviles reales (Speed Insights, 13-oct).
-            sizes="(max-width: 960px) 100vw, min(680px, 52vw)"
+            sizes="(max-width: 640px) 40vw, min(680px, 46vw)"
           />
         </div>
         <div className="hero__scrim" />
@@ -122,19 +122,11 @@ export default async function Home() {
               de <strong style={{ color: "var(--text)" }}>@SoyReinaldoR</strong>.
             </p>
             <div className="hero__actions">
-              <Link href="/liga/laliga" className="btn btn--accent">
-                Ver LaLiga <span className="arr">→</span>
+              <Link href="/adivina" className="btn btn--accent">
+                <Trophy className="ico-txt" aria-hidden /> <T>Jugar a Adivina el marcador</T>
               </Link>
-              <Link href="/liga/champions" className="btn btn--ghost">
-                Ver Champions <span className="arr">→</span>
-              </Link>
+              <a href="#partidos" className="btn btn--ghost">Ver partidos ↓</a>
             </div>
-            {/* La quiniela, a mano desde arriba (16-oct, pedido del dueño): su
-                bloque grande queda muy abajo en la portada. */}
-            <Link href="/adivina" className="hero__quiniela">
-              <span aria-hidden><Trophy className="ico-txt" aria-hidden /></span> <T>Juega a Adivina el marcador gratis</T>{" "}
-              <span className="arr">→</span>
-            </Link>
 
             <div className="stats">
               <div className="stat">
@@ -145,7 +137,7 @@ export default async function Home() {
                 <div className="stat__num">
                   {stats?.ig_views_monthly.replace(/^\+/, "")}
                 </div>
-                <div className="stat__lbl">Visualizaciones/mes</div>
+                <div className="stat__lbl">Vistas/mes</div>
               </div>
               <div className="stat">
                 <div className="stat__num">
@@ -159,7 +151,7 @@ export default async function Home() {
       </section>
       )}
 
-      <section className="section" style={{ paddingTop: user ? 20 : 44, paddingBottom: 10 }}>
+      <section className="section" style={{ paddingTop: 20, paddingBottom: 10 }}>
         <div className="wrap">
           {/* Tu equipo, a todo el ancho (15-dic, pedido del dueño): así la
               columna de la derecha (tablas, noticias) arranca a la altura de
@@ -179,7 +171,7 @@ export default async function Home() {
             </div>
           )}
           <div className="home-feed">
-            <div className="home-feed__main">
+            <div id="partidos" className="home-feed__main">
               <Suspense fallback={<SkeletonLista filas={6} etiqueta="Cargando partidos…" />}>
                 <HomeScoreboard />
               </Suspense>
@@ -385,8 +377,8 @@ async function HomePromoQuiniela({ compacta = false }: { compacta?: boolean }) {
           lineHeight: 1.5,
         }}
       >
-        <T>Adivina cada jornada, marcador exacto</T>{" "}
-        <b style={{ color: "var(--text)" }}>{baremo.exacto} pts</b>, y
+        {baremo ? <><T>Adivina cada jornada, marcador exacto</T>{" "}
+        <b style={{ color: "var(--text)" }}>{baremo.exacto} pts</b></> : "Adivina cada jornada (puntos pendientes)"}, y
         compite en la clasificación pública. Sin código: entras de un
         toque y a jugar.
       </p>

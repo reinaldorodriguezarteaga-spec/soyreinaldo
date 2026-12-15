@@ -1,3 +1,7 @@
+import { InvitarLiga } from "@/components/AccionesJornada";
+import { getMyClubLeagues, pickLeague } from "@/lib/quiniela-liga/leagues";
+import { enlaceInvitacion } from "@/lib/quiniela-liga/league-utils";
+import Evolucion from "@/components/Evolucion";
 import Link from "next/link";
 import BotonCompartir from "@/components/BotonCompartir";
 import IconoMedalla from "@/components/IconoMedalla";
@@ -11,21 +15,26 @@ export default async function Carnet({ id, usuario, equipoId }: {
   const db = await createClient();
   const clave = usuarioUrl({ id, username: usuario });
   const favoritos = db.from("user_favorites").select("label").eq("user_id", id).eq("kind", "team");
-  const [t, { data: equipo }] = await Promise.all([
+  const [t, ligas, { data: equipo }] = await Promise.all([
     temporadaDe(clave),
+    getMyClubLeagues(id),
     (equipoId ? favoritos.eq("ref_id", String(equipoId)) : favoritos.order("created_at")).limit(1).maybeSingle(),
   ]);
+  const invitar = <InvitarLiga ruta={enlaceInvitacion(pickLeague(ligas))} />;
   if (!t) {
     const { data } = await db.from("lq_predictions").select("match_id").eq("user_id", id).limit(1);
     return (
-      <Link className="panel jornada-home" href="/adivina/partidos">
-        {data?.length ? "Tu carnet aparecerá cuando puntúes en LaLiga. Ver partidos →" : "Juega a Adivina el marcador y estrena tu carnet →"}
-      </Link>
+      <div className="panel jornada-home gap-2">
+        <Link href="/adivina/partidos">
+          {data?.length ? "Tu carnet aparecerá cuando puntúes en LaLiga. Ver partidos →" : "Juega a Adivina el marcador y estrena tu carnet →"}
+        </Link>
+        {invitar}
+      </div>
     );
   }
   const ruta = `/mi-temporada/${encodeURIComponent(clave)}`;
   return (
-    <section className="panel carnet">
+    <section className="panel carnet min-w-0">
       <header>
         <span aria-hidden>{(usuario || t.nombre).slice(0, 1).toUpperCase()}</span>
         <div>
@@ -52,9 +61,11 @@ export default async function Carnet({ id, usuario, equipoId }: {
           ))}
         </div>
       )}
+      <Evolucion filas={t.detalle} mejor={t.mejor?.jornada} />
       <footer>
         <Link className="btn btn--accent" href={ruta}>Ver mi temporada</Link>
         <BotonCompartir url={`https://www.soyreinaldo.com${ruta}`} texto={`Llevo ${t.puntos} puntos en Adivina el marcador. ¿Me superas?`} />
+        {invitar}
       </footer>
     </section>
   );

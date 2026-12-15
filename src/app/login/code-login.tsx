@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { enviarSinBorrar } from "@/lib/enviar-sin-borrar";
 import { sendEmailCode, verifyEmailCode, type AuthState } from "./actions";
 
@@ -25,6 +25,14 @@ export default function CodeLogin({ redirect }: { redirect: string }) {
 
   const codeStep = sendState.status === "success";
 
+  useEffect(() => {
+    if (sendState.status === "error") document.getElementById("code-email")?.focus();
+    if (sendState.status === "success") document.getElementById("code-token")?.focus();
+  }, [sendState]);
+  useEffect(() => {
+    if (verifyState.status === "error") document.getElementById("code-token")?.focus();
+  }, [verifyState]);
+
   if (!codeStep) {
     return (
       <form onSubmit={enviarSinBorrar(sendAction)}>
@@ -34,6 +42,8 @@ export default function CodeLogin({ redirect }: { redirect: string }) {
         </label>
         <input
           id="code-email"
+          aria-invalid={sendState.status === "error" || undefined}
+          aria-describedby={sendState.status === "error" ? "code-error" : undefined}
           className="field"
           type="email"
           name="email"
@@ -53,7 +63,7 @@ export default function CodeLogin({ redirect }: { redirect: string }) {
           {sending ? "Enviando…" : "Enviarme un código"}
         </button>
         {sendState.status === "error" && (
-          <p style={{ color: "#ff8088", fontSize: "0.9rem", marginTop: 10 }}>
+          <p role="alert" id="code-error" style={{ color: "var(--mal)", fontSize: "0.9rem", marginTop: 10 }}>
             {sendState.message}
           </p>
         )}
@@ -65,7 +75,7 @@ export default function CodeLogin({ redirect }: { redirect: string }) {
     <form onSubmit={enviarSinBorrar(verifyAction)}>
       <input type="hidden" name="redirect" value={redirect} />
       <input type="hidden" name="email" value={email} />
-      <p className="sub" style={{ marginTop: 0 }}>
+      <p id="code-help" className="sub" style={{ marginTop: 0 }}>
         Te envié un código a <strong>{email}</strong>. Escríbelo aquí (revisa
         también spam).
       </p>
@@ -74,6 +84,8 @@ export default function CodeLogin({ redirect }: { redirect: string }) {
       </label>
       <input
         id="code-token"
+        aria-invalid={verifyState.status === "error" || undefined}
+        aria-describedby={verifyState.status === "error" ? "code-help code-error" : "code-help"}
         className="field"
         type="text"
         name="token"
@@ -94,7 +106,7 @@ export default function CodeLogin({ redirect }: { redirect: string }) {
         {verifying ? "Entrando…" : "Entrar"}
       </button>
       {verifyState.status === "error" && (
-        <p style={{ color: "#ff8088", fontSize: "0.9rem", marginTop: 10 }}>
+        <p role="alert" id="code-error" style={{ color: "var(--mal)", fontSize: "0.9rem", marginTop: 10 }}>
           {verifyState.message}
         </p>
       )}

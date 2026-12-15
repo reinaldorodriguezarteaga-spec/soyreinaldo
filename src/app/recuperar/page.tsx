@@ -1,3 +1,4 @@
+import { destinoAcceso } from "@/lib/destino-acceso";
 import Link from "next/link";
 import RecuperarForm from "./recuperar-form";
 
@@ -12,8 +13,8 @@ export default async function RecuperarPage({
 }: {
   searchParams: Promise<{ redirect?: string }>;
 }) {
-  const { redirect } = await searchParams;
-  const volver = redirect ? `/login?redirect=${encodeURIComponent(redirect)}` : "/login";
+  const redirect = destinoAcceso((await searchParams).redirect);
+  const volver = redirect !== "/quiniela" ? `/login?redirect=${encodeURIComponent(redirect)}` : "/login";
   return (
     <main className="wrap auth-wrap">
       <div className="auth">
@@ -26,7 +27,7 @@ export default async function RecuperarPage({
           <p className="sub">
             Escribe el email de tu cuenta y te mandamos un enlace para poner una nueva.
           </p>
-          <RecuperarForm />
+          <RecuperarForm redirect={redirect} />
           <p className="auth__foot">
             ¿Te acordaste? <Link href={volver}>Volver a entrar</Link>
           </p>

@@ -1,5 +1,6 @@
 "use server";
 
+import { destinoAcceso } from "@/lib/destino-acceso";
 import { createClient } from "@/lib/supabase/server";
 import { createClient as createAdminClient } from "@supabase/supabase-js";
 import { Resend } from "resend";
@@ -26,8 +27,7 @@ export async function signInWithMagicLink(
   formData: FormData,
 ): Promise<AuthState> {
   const email = (formData.get("email") as string | null)?.trim().toLowerCase();
-  const redirectTarget =
-    (formData.get("redirect") as string | null) ?? "/quiniela";
+  const redirectTarget = destinoAcceso(formData.get("redirect"));
 
   if (!email || !email.includes("@")) {
     return { status: "error", message: "Introduce un email válido." };
@@ -127,8 +127,7 @@ export async function verifyEmailCode(
 ): Promise<AuthState> {
   const email = (formData.get("email") as string | null)?.trim().toLowerCase();
   const token = (formData.get("token") as string | null)?.replace(/\D/g, "") ?? "";
-  const redirectTarget =
-    (formData.get("redirect") as string | null) ?? "/quiniela";
+  const redirectTarget = destinoAcceso(formData.get("redirect"));
 
   if (!email || !email.includes("@")) {
     return { status: "error", message: "Falta el email. Vuelve a empezar." };
@@ -196,7 +195,9 @@ export async function sendPasswordReset(
   if (error || !hash) return ok; // cuenta inexistente → no lo revelamos
 
   const origin = await siteOrigin();
-  const enlace = `${origin}/auth/confirm?token_hash=${encodeURIComponent(hash)}&type=recovery&next=${encodeURIComponent("/nueva-contrasena")}`;
+  const destino = destinoAcceso(formData.get("redirect"));
+  const next = "/nueva-contrasena?redirect=" + encodeURIComponent(destino);
+  const enlace = `${origin}/auth/confirm?token_hash=${encodeURIComponent(hash)}&type=recovery&next=${encodeURIComponent(next)}`;
 
   try {
     await new Resend(resendKey).emails.send({
@@ -224,8 +225,7 @@ export async function signInWithPassword(
   const identifier =
     (formData.get("identifier") as string | null)?.trim() ?? "";
   const password = (formData.get("password") as string | null) ?? "";
-  const redirectTarget =
-    (formData.get("redirect") as string | null) ?? "/quiniela";
+  const redirectTarget = destinoAcceso(formData.get("redirect"));
 
   if (!identifier || password.length < 6) {
     return {
@@ -292,8 +292,7 @@ export async function signInWithOAuthProvider(formData: FormData) {
   const pedido = formData.get("provider");
   const provider: OAuthProvider =
     pedido === "facebook" || pedido === "apple" ? pedido : "google";
-  const redirectTarget =
-    (formData.get("redirect") as string | null) ?? "/quiniela";
+  const redirectTarget = destinoAcceso(formData.get("redirect"));
 
   const supabase = await createClient();
   const origin = await siteOrigin();

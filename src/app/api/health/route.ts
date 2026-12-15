@@ -27,18 +27,7 @@ export async function GET() {
       .select("id", { count: "exact", head: true })
       .limit(1);
 
-    if (error) {
-      return NextResponse.json(
-        {
-          ok: false,
-          db: "error",
-          error: error.message,
-          ms: Date.now() - start,
-          time: new Date().toISOString(),
-        },
-        { status: 503 },
-      );
-    }
+    if (error) throw error;
 
     return NextResponse.json(
       {
@@ -52,12 +41,15 @@ export async function GET() {
         headers: { "Cache-Control": "no-store, max-age=0" },
       },
     );
-  } catch (e) {
+  } catch {
+    const referencia = crypto.randomUUID();
+    console.error("[health] Servicio no disponible", referencia);
     return NextResponse.json(
       {
         ok: false,
         db: "error",
-        error: e instanceof Error ? e.message : "unknown",
+        error: "Servicio no disponible",
+        referencia,
         ms: Date.now() - start,
         time: new Date().toISOString(),
       },

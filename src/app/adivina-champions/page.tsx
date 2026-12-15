@@ -1,5 +1,6 @@
-import { comunidadJornada } from "../adivina/partidos/datos";
-import { lineaAficion } from "@/lib/quiniela-liga/resumen";
+import { comunidadJornada, partidosPropios } from "../adivina/partidos/datos";
+import Aficion from "../adivina/partidos/aficion";
+import type { Baremo } from "@/lib/quiniela-liga/scoring";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
@@ -27,19 +28,6 @@ export const metadata: Metadata = {
 const LOCK_LEAD_MS = 30 * 60 * 1000;
 const LIVE_STATES = ["1H", "HT", "2H", "ET", "BT", "P", "LIVE"];
 
-type TeamRow = { id: number; name: string; logo: string | null };
-type MatchRow = {
-  id: number;
-  matchday: number;
-  kickoff_at: string;
-  score_home: number | null;
-  score_away: number | null;
-  finished: boolean;
-  status: string | null;
-  live_minute: number | null;
-  home: TeamRow | null;
-  away: TeamRow | null;
-};
 type FilaRanking = { user_id: string; nombre: string; puntos: number; exactos: number; aciertos: number; jugados: number };
 
 export default async function QuinielaChampionsPage({
@@ -55,7 +43,7 @@ export default async function QuinielaChampionsPage({
   } = await supabase.auth.getUser();
 
   // Jornadas con partidos y la actual (la del próximo partido, o la última).
-  const { data: todas } = await supabase
+  const { data: todas, error: errorCalendario } = await supabase
     .from("lq_matches")
     .select("matchday, kickoff_at")
     .eq("competition", COMPETICION_CHAMPIONS)
@@ -67,10 +55,10 @@ export default async function QuinielaChampionsPage({
   // eslint-disable-next-line react-hooks/purity
   const now = Date.now();
   const proxima = (todas ?? []).find((m) => new Date(m.kickoff_at).getTime() > now)?.matchday;
-  const actual = proxima ?? (todas ?? []).at(-1)?.matchday ?? 1;
+  const actual = proxima ?? (todas ?? []).at(-1)?.matchday;
   const pedida = Number(j);
   const jornada = conPartidos.has(pedida) ? pedida : actual;
-  const etiqueta = JORNADAS_CHAMPIONS.find((x) => x.n === jornada)?.largo ?? `Jornada ${jornada}`;
+  const etiqueta = !jornada ? "Partidos" : JORNADAS_CHAMPIONS.find((x) => x.n === jornada)?.largo ?? `Jornada ${jornada}`;
   const enRanking = vista === "clasificacion";
 
   return (
@@ -103,7 +91,11 @@ export default async function QuinielaChampionsPage({
       <section className="section" style={{ paddingTop: 20 }}>
         <div className="wrap">
           {enRanking ? (
-            <Ranking yo={user?.id ?? null} exacto={baremo.exacto} acierto={baremo.acierto} />
+            baremo ? <Ranking yo={user?.id ?? null} exacto={baremo.exacto} acierto={baremo.acierto} /> : <Aviso texto="Puntos pendientes." />
+          ) : errorCalendario || !todas ? (
+            <Aviso texto="No se pudo cargar el calendario." />
+          ) : !jornada ? (
+            <p>Aún no hay partidos programados.</p>
           ) : (
             <>
               <nav aria-label="Jornadas" className="-mx-6 overflow-x-auto px-6 sm:mx-0 sm:px-0">
@@ -119,16 +111,16 @@ export default async function QuinielaChampionsPage({
               </nav>
               <p className="hint" style={{ marginTop: 16 }}>
                 Se guarda solo al completar el marcador y cada partido se cierra 30 minutos antes.{" "}
-                <b>Marcador exacto {baremo.exacto} pts</b>, acertar el ganador {baremo.acierto} pts. En las
+                {baremo ? <><b>Marcador exacto {baremo.exacto} pts</b>, acertar el ganador {baremo.acierto} pts.</> : "Puntos pendientes."} En las
                 eliminatorias cuenta el resultado del partido con prórroga, sin penaltis.
                 {!user && (
                   <>
                     {" "}
-                    <Link href="/login?redirect=/adivina-champions">Entra</Link> <T>para jugar.</T>
+                    <Link href={`/login?redirect=${encodeURIComponent("/adivina-champions?j=" + jornada)}`}>Entra</Link> <T>para jugar.</T>
                   </>
                 )}
               </p>
-              <Partidos jornada={jornada} userId={user?.id ?? null} now={now} exacto={baremo.exacto} acierto={baremo.acierto} />
+              <Partidos jornada={jornada} userId={user?.id ?? null} now={now} baremo={baremo} />
             </>
           )}
         </div>
@@ -137,46 +129,32 @@ export default async function QuinielaChampionsPage({
   );
 }
 
-async function Partidos({
-  jornada,
-  userId,
-  now,
-  exacto,
-  acierto,
-}: {
+function Aviso({ texto }: { texto: string }) {
+  return <div role="alert" className="panel mt-6">{texto} <a href="">Reintentar</a></div>;
+}
+
+async function Partidos({ jornada, userId, now, baremo }: {
   jornada: number;
   userId: string | null;
   now: number;
-  exacto: number;
-  acierto: number;
+  baremo: Baremo | null;
 }) {
   const supabase = await createClient();
-  const { data } = await supabase
-    .from("lq_matches")
-    .select(
-      `id, matchday, kickoff_at, score_home, score_away, finished, status, live_minute,
-       home:team_home(id, name, logo), away:team_away(id, name, logo)`,
-    )
-    .eq("competition", COMPETICION_CHAMPIONS)
-    .eq("season", TEMPORADA_CHAMPIONS)
-    .eq("matchday", jornada)
-    .order("kickoff_at", { ascending: true })
-    .returns<MatchRow[]>();
-  const matches = (data ?? []).filter((m) => m.home && m.away);
-  const ids = matches.map((m) => m.id);
-
-  const [{ data: propias }, { data: anf }, comunidad] = await Promise.all([
-    userId && ids.length
-      ? supabase.from("lq_predictions").select("match_id, score_home, score_away")
-          .eq("user_id", userId).in("match_id", ids)
-      : { data: null },
-    userId !== ANFITRION_ID && ids.length
-      ? supabase.rpc("lq_pronosticos_anfitrion", { p_match_ids: ids })
-      : { data: null },
-    comunidadJornada(supabase, ids),
-  ]);
-  const pred = new Map<number, { home: number; away: number }>();
-  for (const x of propias ?? []) pred.set(x.match_id, { home: x.score_home, away: x.score_away });
+  const { partidos: matches, errorPartidos, errorPronosticos } = await partidosPropios(
+    supabase, userId, jornada, COMPETICION_CHAMPIONS, TEMPORADA_CHAMPIONS,
+  );
+  if (errorPartidos) return <Aviso texto="No se pudieron cargar los partidos." />;
+  if (errorPronosticos) return (
+    <>
+      <Aviso texto="No se pudieron cargar tus pronósticos." />
+      <ul>{matches.map(m => <li key={m.id}>{m.home.name} {m.score_home != null && m.score_away != null ? `${m.score_home}–${m.score_away}` : "–"} {m.away.name}</li>)}</ul>
+    </>
+  );
+  const ids = matches.map(m => m.id);
+  const comunidad = comunidadJornada(supabase, ids);
+  const { data: anf } = userId !== ANFITRION_ID && ids.length
+    ? await supabase.rpc("lq_pronosticos_anfitrion", { p_match_ids: ids })
+    : { data: null };
   const anfitrion = new Map<number, PronosticoAnfitrion>();
   for (const a of (anf ?? []) as { match_id: number; hecho: boolean; score_home: number | null; score_away: number | null }[]) {
     anfitrion.set(a.match_id, { hecho: a.hecho, home: a.score_home, away: a.score_away });
@@ -184,20 +162,20 @@ async function Partidos({
 
   const etiqueta = JORNADAS_CHAMPIONS.find((x) => x.n === jornada)?.corto ?? `J${jornada}`;
   const cards: LqMatchCardData[] = matches.map((m) => {
-    const p = pred.get(m.id) ?? null;
+    const p = m.prediction;
     const conMarcador = m.score_home != null && m.score_away != null;
     return {
       id: m.id,
       kickoffAt: m.kickoff_at,
       compLabel: `Champions · ${etiqueta}`,
-      home: m.home!,
-      away: m.away!,
-      aficion: lineaAficion(comunidad.get(m.id), m.home!.name, m.away!.name),
+      home: m.home,
+      away: m.away,
+      aficion: <Aficion lote={comunidad} partido={m} />,
       prediction: p,
       locked: !userId || new Date(m.kickoff_at).getTime() - LOCK_LEAD_MS <= now,
       sinSesion: userId ? undefined : `/adivina-champions?j=${jornada}`,
       live: { scoreHome: m.score_home, scoreAway: m.score_away, finished: m.finished, status: m.status, minute: m.live_minute },
-      points: m.finished && conMarcador && p ? puntosPronostico(p, { home: m.score_home!, away: m.score_away! }, { exacto, acierto }) : null,
+      points: baremo && m.finished && conMarcador && p ? puntosPronostico(p, { home: m.score_home!, away: m.score_away! }, baremo) : null,
       anfitrion: anfitrion.get(m.id) ?? null,
     };
   });
@@ -228,12 +206,13 @@ async function Partidos({
 
 async function Ranking({ yo, exacto, acierto }: { yo: string | null; exacto: number; acierto: number }) {
   const supabase = await createClient();
-  const { data } = await supabase.rpc("lq_ranking_competicion", {
+  const { data, error } = await supabase.rpc("lq_ranking_competicion", {
     p_comp: COMPETICION_CHAMPIONS,
     p_season: TEMPORADA_CHAMPIONS,
     p_exacto: exacto,
     p_acierto: acierto,
   });
+  if (error || !data) return <Aviso texto="No se pudo cargar la clasificación." />;
   const filas = (data ?? []) as FilaRanking[];
   if (filas.length === 0) {
     return (

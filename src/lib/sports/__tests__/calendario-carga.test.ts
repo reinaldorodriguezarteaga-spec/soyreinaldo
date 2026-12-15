@@ -1,5 +1,7 @@
+import { medianocheMadrid, siguienteSaque, vistaHoy } from "../hoy";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("../directo-extras", () => ({ gruposDirectoExtras: async () => [] }));
 vi.mock("next/cache", () => ({ unstable_cache: (fn: () => unknown) => fn }));
 vi.mock("../api-football", async (original) => ({
   ...await original<typeof import("../api-football")>(),
@@ -84,3 +86,46 @@ it("muestra el final recién recibido del directo antes del refresco del calenda
   expect(result.groups[0].finishedToday[0].goals).toEqual({ home: 2, away: 1 });
   expect(getFixturesEvents).not.toHaveBeenCalled();
 });
+
+it.each([[true, false], [false, true], [true, true], [false, false]])(
+  "Hoy solo anuncia vacío con éxito de ambas fuentes (error de directo %s, calendario %s)", async (directo, calendario) => {
+    if (directo) vi.mocked(getCompetitionFixturesWindow).mockRejectedValue(new Error());
+    if (calendario) vi.mocked(getCompetitionUpcomingFixtures).mockRejectedValue(new Error());
+    const fallo = vi.fn();
+    const competiciones = [COMPETITIONS_BY_SLUG.laliga];
+    const datos = await getHomeWidgetData(competiciones);
+    const dias = await getUpcomingCalendar(competiciones, [], [], fallo);
+    expect(vistaHoy(datos, dias, !!fallo.mock.calls.length).vacio).toBe(!directo && !calendario);
+  },
+);
+
+it("arranca al saque sin grupo visible, reemplaza el calendario y se apaga al terminar", async () => {
+  vi.useFakeTimers();
+  try {
+    vi.setSystemTime(new Date("2026-12-15T17:45:00Z"));
+    const partido = fixture(42);
+    const saque = Date.now() + 900_000;
+    partido.fixture.date = new Date(saque).toISOString();
+    vi.mocked(getCompetitionFixturesWindow).mockResolvedValue([partido]);
+    vi.mocked(getCompetitionUpcomingFixtures).mockResolvedValue([partido]);
+    const ligas = [COMPETITIONS_BY_SLUG.laliga];
+    const dias = await getUpcomingCalendar(ligas, []);
+    expect(siguienteSaque(null, dias, "2026-12-15")).toBe(saque);
+    expect(await getHomeWidgetData(ligas)).toMatchObject({ groups: [], needsPolling: false, proximoSaque: saque });
+    vi.setSystemTime(saque);
+    for (const estado of ["NS", "1H", "HT", "2H", "FT"] as const) {
+      partido.fixture.status.short = estado;
+      const datos = await getHomeWidgetData(ligas);
+      expect(datos.needsPolling).toBe(estado !== "FT");
+      expect(vistaHoy(datos, dias, false).calendario.length).toBe(estado === "NS" ? 1 : 0);
+    }
+    expect(getFixturesEvents).not.toHaveBeenCalled();
+  } finally { vi.useRealTimers(); }
+});
+
+it.each([["2026-03-28T23:00Z", 23], ["2026-10-24T22:00Z", 25]])(
+  "ajusta medianoche de Madrid en el cambio horario %s", (fecha, horas) => {
+    const inicio = Date.parse(fecha);
+    expect(medianocheMadrid(inicio) - inicio).toBe(horas * 3600000);
+  },
+);

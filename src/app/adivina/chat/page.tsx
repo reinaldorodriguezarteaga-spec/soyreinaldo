@@ -28,7 +28,7 @@ export default async function ChatQuinielaPage({ searchParams }: { searchParams:
         <section className="section">
           <div className="wrap" style={{ maxWidth: 720 }}>
             <p className="panel" style={{ padding: 18 }}>
-              <Link href="/login?redirect=/adivina/chat">Entra</Link> para hablar con la gente de tu liga.
+              <Link href={"/login?redirect=" + encodeURIComponent("/adivina/chat" + (liga ? "?liga=" + encodeURIComponent(liga) : ""))}>Entra</Link> para hablar con la gente de tu liga.
             </p>
           </div>
         </section>

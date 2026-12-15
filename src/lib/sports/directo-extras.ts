@@ -1,6 +1,6 @@
 import { isFinal, isLive, type Fixture } from "./api-football";
 import { EXTRA_POR_LIGA, extraAdmite, slugExtra } from "./competitions";
-import { filasDirecto } from "./directo";
+import { filasDirectoVigentes } from "./directo";
 
 /**
  * Partidos de las ligas extra del calendario (Bundesliga y DFB Pokal de los
@@ -23,7 +23,8 @@ function diaMadrid(d: Date): string {
 }
 
 export async function gruposDirectoExtras(): Promise<GrupoExtra[]> {
-  const filas = await filasDirecto();
+  const filas = await filasDirectoVigentes();
+  if (!filas) throw new Error("Directo no disponible");
   const hoy = diaMadrid(new Date());
   const porLiga = new Map<number, GrupoExtra>();
   for (const f of filas.values()) {

@@ -1,5 +1,6 @@
 "use server";
 
+import { LALIGA } from "@/lib/sports/competitions";
 import { createClient } from "@/lib/supabase/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -112,7 +113,7 @@ export async function saveSeasonPicks(
   const { error } = await supabase.from("lq_season_picks").upsert({
     user_id: user.id,
     competition: "laliga",
-    season: 2026,
+    season: LALIGA.season,
     champion_team: championTeam,
     pichichi_name: pichichiName.trim() || null,
     relegated_teams: rel,
@@ -156,7 +157,7 @@ export async function saveMidseasonPicks(
   const { error } = await supabase.from("lq_midseason_picks").upsert({
     user_id: user.id,
     competition: "laliga",
-    season: 2026,
+    season: LALIGA.season,
     best_gk_name: bestGk.trim() || null,
     best_assist_name: bestAssist.trim() || null,
     best_defense_team: bestDefenseTeam,

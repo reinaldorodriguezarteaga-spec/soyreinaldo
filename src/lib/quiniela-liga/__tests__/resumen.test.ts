@@ -42,18 +42,36 @@ it("el carnet reserva porcentajes para diez partidos o más", () => {
 });
 
 it("la afición muestra 1-X-2 hasta que se publica el marcador", () => {
-  const c = { total: 10, local: 5, empate: 3, visitante: 2, marcador: null };
+  const c = { total: 10, local: 5, empate: 3, visitante: 2, marcador: null, marcador_n: null };
   expect(tendencia(null)).toBe("—");
   expect(tendencia(c)).toBe("50% 30% 20%");
-  expect(tendencia({ ...c, marcador: "2-1" })).toBe("2–1");
+  expect(tendencia({ ...c, marcador: "2-1", marcador_n: 2 })).toBe("2–1");
 });
 
 it("muestra la afición desde tres pronósticos y conserva el reparto tras el saque", () => {
   const c = { total: 3, local: 2, empate: 1, visitante: 0, marcador: null, marcador_n: null };
   expect(lineaAficion(undefined, "Barça", "Sevilla")).toBeNull();
   expect(lineaAficion({ ...c, total: 2, empate: 0 }, "Barça", "Sevilla")).toBeNull();
-  const reparto = "La afición: 67 % Barça · 33 % empate · 0 % Sevilla";
+  const reparto = "La afición (3 votos): 67 % Barça · 33 % empate · 0 % Sevilla";
   expect(lineaAficion(c, "Barça", "Sevilla")).toBe(reparto);
   expect(lineaAficion({ ...c, marcador: "2-1", marcador_n: 2 }, "Barça", "Sevilla"))
-    .toBe(reparto + " · lo más repetido: 2-1 (2)");
+    .toBe(reparto + " · lo más repetido: 2-1 (2 de 3)");
+});
+
+it("oculta muestras pequeñas y no inventa una moda ni un ganador en el triple empate", () => {
+  const c = { total: 3, local: 1, empate: 1, visitante: 1, marcador: "1-0", marcador_n: 1 };
+  for (const total of [0, 1, 2]) expect(lineaAficion({ ...c, total }, "A", "B")).toBeNull();
+  const linea = lineaAficion(c, "A", "B")!;
+  expect(linea).toContain("empate en cabeza");
+  expect(linea).not.toContain("repetido");
+  expect(tendencia(c)).not.toContain("1–0");
+  expect([...linea.matchAll(/(\d+) %/g)].reduce((s, m) => s + Number(m[1]), 0)).toBe(100);
+  expect(lineaAficion({ ...c, total: 16, local: 8, empate: 4, visitante: 4, marcador_n: 4 }, "A", "B")).toContain("4 de 16");
+});
+
+it("no desempata dos marcadores igualmente repetidos", () => {
+  const c = { total: 4, local: 2, empate: 0, visitante: 2, marcador: null, marcador_n: null };
+  const linea = lineaAficion(c, "A", "B");
+  expect(linea).toContain("empate en cabeza");
+  expect(linea).not.toContain("repetido");
 });

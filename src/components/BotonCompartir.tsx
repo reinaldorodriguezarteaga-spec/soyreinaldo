@@ -1,4 +1,5 @@
 "use client";
+import { medir } from "@/lib/metricas";
 import { ArrowUpRight } from "lucide-react";
 
 import { useState, useSyncExternalStore } from "react";
@@ -14,21 +15,25 @@ const sinSuscripcion = () => () => {};
 export default function BotonCompartir({
   url,
   texto,
+  evento,
   etiqueta = "Compartir",
 }: {
   /** URL absoluta. */
   url: string;
   texto: string;
+  evento?: "compartir_partido";
   etiqueta?: string;
 }) {
   const nativo = useSyncExternalStore(sinSuscripcion, () => "share" in navigator, () => false);
   const [abierto, setAbierto] = useState(false);
   const [copiado, setCopiado] = useState(false);
 
+  const registrar = () => { if (evento) medir(evento); };
   const compartir = async () => {
     if (nativo) {
       try {
         await navigator.share({ title: texto, text: texto, url });
+        registrar();
       } catch {
         // Hoja cerrada: no es un error.
       }
@@ -41,6 +46,7 @@ export default function BotonCompartir({
     navigator.clipboard
       .writeText(url)
       .then(() => {
+        registrar();
         setCopiado(true);
         setTimeout(() => setCopiado(false), 2000);
       })
@@ -55,6 +61,7 @@ export default function BotonCompartir({
         <span className="compartir__menu" role="menu">
           <a
             role="menuitem"
+            onClick={registrar}
             href={`https://wa.me/?text=${encodeURIComponent(`${texto} ${url}`)}`}
             target="_blank"
             rel="noopener noreferrer"
@@ -63,6 +70,7 @@ export default function BotonCompartir({
           </a>
           <a
             role="menuitem"
+            onClick={registrar}
             href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(texto)}&url=${encodeURIComponent(url)}`}
             target="_blank"
             rel="noopener noreferrer"

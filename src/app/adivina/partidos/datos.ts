@@ -1,10 +1,11 @@
+import { LALIGA } from "@/lib/sports/competitions";
 import type { ComunidadPartido } from "@/lib/quiniela-liga/resumen";
 import type { createClient } from "@/lib/supabase/server";
 import { getMyClubLeagues, pickLeague } from "@/lib/quiniela-liga/leagues";
 import { getBaremoDeLiga } from "@/lib/quiniela-liga/baremo";
 
 export const COMPETITION = "laliga";
-export const SEASON = 2026;
+export const SEASON = LALIGA.season;
 export const TOTAL_JORNADAS = 38;
 
 export async function ligaActiva(userId: string, liga?: string) {
@@ -29,8 +30,10 @@ type MatchRow = {
 
 export async function partidosPropios(
   supabase: Awaited<ReturnType<typeof createClient>>,
-  userId: string,
+  userId: string | null,
   jornada: number,
+  competition = COMPETITION,
+  season = SEASON,
 ) {
   const { data: matchesData, error } = await supabase
     .from("lq_matches")
@@ -38,15 +41,15 @@ export async function partidosPropios(
       `id, matchday, kickoff_at, score_home, score_away, finished, counts_for_scoring, status, live_minute,
        home:team_home(id, name, logo), away:team_away(id, name, logo)`,
     )
-    .eq("competition", COMPETITION)
-    .eq("season", SEASON)
+    .eq("competition", competition)
+    .eq("season", season)
     .eq("matchday", jornada)
     .order("kickoff_at", { ascending: true })
     .returns<MatchRow[]>();
   const matches = matchesData ?? [];
 
   const matchIds = matches.map((m) => m.id);
-  const pronosticos = matchIds.length
+  const pronosticos = userId && matchIds.length
     ? await supabase.from("lq_predictions")
         .select("match_id, score_home, score_away")
         .eq("user_id", userId)
@@ -78,9 +81,9 @@ export async function comunidadJornada(
       .returns<(ComunidadPartido & { match_id: number })[]>();
     if (!error && Array.isArray(data)) {
       for (const fila of data) comunidad.set(fila.match_id, fila);
-    }
+    } else console.warn("[afición] Lote no disponible");
   } catch {
-    // La tendencia es opcional: un fallo de red no impide jugar.
+    console.warn("[afición] Lote no disponible");
   }
   return comunidad;
 }

@@ -1,3 +1,4 @@
+import { AvanceClave } from "./ClavePartido";
 import { cache } from "react";
 import { modoPortada } from "@/lib/quiniela-liga/resumen";
 import { Star, CalendarDays } from "lucide-react";
@@ -80,6 +81,7 @@ export function MiEquipoVista({
 }) {
   const { equipo, liga, proximo, enJuego, ultimo, fila, equipos, calendario } = datos;
   // Suscripción al calendario de sus equipos (se actualiza sola).
+  const destacado = partidoDestacado(datos);
   const ics = calendario ?? null;
 
   return (
@@ -141,6 +143,7 @@ export function MiEquipoVista({
         )}
       </div>
 
+      {destacado && <AvanceClave fixtureId={destacado.fixture.id} slug={slugDe(destacado, liga) ?? liga} />}
       <OfertaAvisos
         clave="mi-equipo"
         texto={`¿Te avisamos cuando juegue y cuando marque el ${equipo.name}?`}
@@ -181,11 +184,15 @@ const cargarMiEquipo = cache(() => cargar().catch(() => null));
 export async function modoMiEquipo() {
   const datos = await cargarMiEquipo();
   if (datos?.tipo !== "equipo") return "B";
+  return partidoDestacado(datos) ? "A" : "B";
+}
+
+function partidoDestacado(datos: DatosEquipo) {
   const ahora = Date.now();
-  return [datos.proximo, datos.ultimo].some(f => f && modoPortada({
+  return [datos.proximo, datos.ultimo].find(f => f && modoPortada({
     ahora,
     partido: { inicio: Date.parse(f.fixture.date), estado: f.fixture.status.short, directo: isLive(f) },
-  }) === "A") ? "A" : "B";
+  }) === "A");
 }
 
 async function cargar() {

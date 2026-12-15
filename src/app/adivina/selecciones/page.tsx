@@ -1,3 +1,5 @@
+import { EDICION_LALIGA } from "@/lib/quiniela-liga/temporada";
+import { LALIGA } from "@/lib/sports/competitions";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import SeleccionesView, {
@@ -13,7 +15,7 @@ import { getBaremoDeLiga } from "@/lib/quiniela-liga/baremo";
 import { T } from "@/components/EnApp";
 
 export const metadata = {
-  title: "Selecciones · Adivina el marcador LaLiga 2026-27 | Soy Reinaldo",
+  title: `Selecciones · Adivina el marcador LaLiga ${EDICION_LALIGA} | Soy Reinaldo`,
 };
 
 /** Liga pública "Quiniela LaLiga 2026-27": el destino por defecto. */
@@ -44,7 +46,7 @@ export default async function QuinielaLigaSeleccionesPage({
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) redirect("/login?redirect=/adivina/selecciones");
+  if (!user) redirect("/login?redirect=" + encodeURIComponent("/adivina/selecciones" + (liga ? "?liga=" + encodeURIComponent(liga) : "")));
 
   // Solo se ven los pronósticos de la gente de TU liga (además, la RLS de
   // lq_predictions no deja leerlos hasta que el partido ha empezado).
@@ -62,7 +64,7 @@ export default async function QuinielaLigaSeleccionesPage({
          home:team_home(name, logo), away:team_away(name, logo)`,
       )
       .eq("competition", "laliga")
-      .eq("season", 2026)
+      .eq("season", LALIGA.season)
       .lte("kickoff_at", nowIso)
       .order("kickoff_at", { ascending: false })
       .limit(30)
@@ -119,8 +121,8 @@ export default async function QuinielaLigaSeleccionesPage({
           <p className="eyebrow">
             <T>
               {active && !active.isPublic
-                ? `${active.name} · LaLiga 2026-27`
-                : "Adivina el marcador · LaLiga 2026-27"}
+                ? `${active.name} · LaLiga ${EDICION_LALIGA}`
+                : `Adivina el marcador · LaLiga ${EDICION_LALIGA}`}
             </T>
           </p>
           <h1 className="phero__title" style={{ fontSize: "clamp(2rem,5vw,3.2rem)" }}>
@@ -136,6 +138,7 @@ export default async function QuinielaLigaSeleccionesPage({
             active={active}
             basePath="/adivina/selecciones"
           />
+          {!baremo && <p>Puntos pendientes.</p>}
           <SeleccionesView
             matches={seleccionMatches}
             members={members}

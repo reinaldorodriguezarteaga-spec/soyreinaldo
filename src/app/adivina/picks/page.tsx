@@ -1,3 +1,5 @@
+import { EDICION_LALIGA } from "@/lib/quiniela-liga/temporada";
+import { LALIGA } from "@/lib/sports/competitions";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import PicksForm, { type PickTeam } from "./picks-form";
@@ -5,7 +7,7 @@ import MidseasonPicksForm from "./midseason-picks-form";
 import { T } from "@/components/EnApp";
 
 export const metadata = {
-  title: "Selecciones especiales · Adivina el marcador LaLiga 2026-27 | Soy Reinaldo",
+  title: `Selecciones especiales · Adivina el marcador LaLiga ${EDICION_LALIGA} | Soy Reinaldo`,
 };
 
 type TeamMini = { id: number; name: string } | null;
@@ -23,7 +25,7 @@ export default async function QuinielaLigaPicksPage() {
     .from("lq_matches")
     .select("home:team_home(id, name), away:team_away(id, name)")
     .eq("competition", "laliga")
-    .eq("season", 2026)
+    .eq("season", LALIGA.season)
     .eq("matchday", 1)
     .returns<MdRow[]>();
 
@@ -43,15 +45,19 @@ export default async function QuinielaLigaPicksPage() {
         .from("lq_season_picks")
         .select("champion_team, pichichi_name, relegated_teams")
         .eq("user_id", user.id)
+        .eq("competition", LALIGA.slug)
+        .eq("season", LALIGA.season)
         .maybeSingle(),
       supabase
         .from("lq_midseason_picks")
         .select("best_gk_name, best_assist_name, best_defense_team, best_attack_team, mvp_name")
         .eq("user_id", user.id)
+        .eq("competition", LALIGA.slug)
+        .eq("season", LALIGA.season)
         .maybeSingle(),
       supabase.rpc("lq_matchday_started", {
         p_comp: "laliga",
-        p_season: 2026,
+        p_season: LALIGA.season,
         p_matchday: 6,
       }),
     ]);
@@ -76,7 +82,7 @@ export default async function QuinielaLigaPicksPage() {
     <main className="page">
       <section className="phero" style={{ paddingTop: 8, paddingBottom: 20 }}>
         <div className="wrap">
-          <p className="eyebrow"><T>Adivina el marcador · LaLiga 2026-27</T></p>
+          <p className="eyebrow"><T>Adivina el marcador · LaLiga {EDICION_LALIGA}</T></p>
           <h1 className="phero__title" style={{ fontSize: "clamp(2rem,5vw,3.4rem)" }}>
             Selecciones especiales
           </h1>

@@ -341,6 +341,10 @@ export type HomeWidgetData = {
   groups: CompetitionGroup[];
   /** True si alguna competición tiene algo en juego o a punto de empezar. */
   needsPolling: boolean;
+  proximoSaque: number | null;
+  finVentana: number | null;
+  parcial: boolean;
+  actualizado: number;
 };
 
 function tagCompetition<T extends Fixture>(
@@ -393,16 +397,32 @@ function soloEquiposDePortada<T extends Fixture>(
   );
 }
 
+export function tiemposDirecto(ventana: Fixture[], ahora: number) {
+  let proximoSaque: number | null = null;
+  let finVentana: number | null = null;
+  for (const f of ventana) {
+    if (!isLive(f) && f.fixture.status.short !== "NS") continue;
+    const inicio = Date.parse(f.fixture.date);
+    const fin = inicio + 3 * 3600_000;
+    if (inicio > ahora) proximoSaque = Math.min(proximoSaque ?? inicio, inicio);
+    else if (fin > ahora) finVentana = Math.max(finVentana ?? fin, fin);
+  }
+  return { needsPolling: finVentana !== null, proximoSaque, finVentana };
+}
+
 export async function getHomeWidgetData(
   competitions: Competition[],
 ): Promise<HomeWidgetData> {
   const todayKey = madridDateKey(new Date());
 
+  let parcial = false;
+  const avisar = () => { parcial = true; };
+  const fallo = () => { avisar(); return []; };
   const results = await Promise.all(
     competitions.map(async (c) => {
       const [windowAll, finishedAll] = await Promise.all([
-        getCompetitionFixturesWindow(c),
-        getCompetitionFinishedFixtures(c),
+        getCompetitionFixturesWindow(c, avisar).catch(fallo),
+        getCompetitionFinishedFixtures(c, undefined, avisar).catch(fallo),
       ]);
       const windowRaw = soloEquiposDePortada(windowAll, c);
       const finishedRaw = soloEquiposDePortada(finishedAll, c);
@@ -422,18 +442,14 @@ export async function getHomeWidgetData(
       const finishedToday = finishedTodayRaw.map((f) => ({ ...f, ev: null }));
 
       const group: CompetitionGroup = { competition: { slug: c.slug, name: c.name }, live, finishedToday };
-      // Reutiliza `shouldPoll` sobre la ventana COMPLETA (incluye próximos a
-      // punto de empezar, aunque ya no se muestren aquí) — así el widget
-      // arranca a pollear antes de que un partido se ponga en vivo, no
-      // después de perdérselo.
-      return { group, poll: shouldPoll(windowFull) };
+      return { group, ventana: windowFull };
     }),
   );
 
   // Solo las competiciones con algo real que enseñar.
   const nonEmpty = results.filter((r) => r.group.live.length + r.group.finishedToday.length > 0);
   // Ligas extra (Bundesliga de los 4 grandes…), de la tabla del directo.
-  const extras = (await gruposDirectoExtras().catch(() => [])).map((g): CompetitionGroup => {
+  const extras = (await gruposDirectoExtras().catch(fallo)).map((g): CompetitionGroup => {
     const competition = { slug: g.slug, name: g.name };
     return {
       competition,
@@ -441,9 +457,10 @@ export async function getHomeWidgetData(
       finishedToday: g.finishedToday.map((f) => ({ ...f, ev: null, competition })),
     };
   });
-  const needsPolling = nonEmpty.some((r) => r.poll) || extras.some((g) => g.live.length > 0);
-
-  return { groups: [...nonEmpty.map((r) => r.group), ...extras], needsPolling };
+  const actualizado = Date.now();
+  const ventana = [...results.flatMap(r => r.ventana), ...extras.flatMap(g => g.live)];
+  const tiempos = tiemposDirecto(ventana, actualizado);
+  return { groups: [...nonEmpty.map(r => r.group), ...extras], ...tiempos, parcial, actualizado };
 }
 
 /* ---------------------------------------------------------------------- *
@@ -538,6 +555,7 @@ export async function getUpcomingCalendar(
   competitions: Competition[],
   featuredTeams: FeaturedTeam[],
   favoriteTeams: FavoriteTeamRef[] = [],
+  avisar?: (estado?: "respaldo") => void,
 ): Promise<CalendarDay[]> {
   // Un Map por fixture id: se llena primero con los de competición (más
   // fiables/nombre correcto) y luego, solo si falta, con los de equipos
@@ -553,7 +571,7 @@ export async function getUpcomingCalendar(
         // solo cambia el `next`) — mismo truco que en las ligas extra.
         const fixtures = await getCompetitionUpcomingFixtures(
           c,
-          c.calendarOnlyTeamIds ? 12 : 6,
+          c.calendarOnlyTeamIds ? 12 : 6, { avisar },
         );
         return soloEquiposDePortada(fixtures, c)
           // Rondas previas de las competiciones UEFA fuera del CALENDARIO
@@ -576,6 +594,7 @@ export async function getUpcomingCalendar(
             linkSlug: c.slug,
           }));
       } catch {
+        avisar?.();
         return [];
       }
     }),
@@ -589,7 +608,7 @@ export async function getUpcomingCalendar(
         // Con filtro de equipos (Bundesliga → top-4) pedimos más fixturas
         // para que el corte no deje fuera partidos de los equipos que SÍ
         // queremos — misma única llamada a la API, solo cambia el `next`.
-        const fixtures = await getExtraLeagueUpcoming(entry, entry.onlyTeamIds ? 12 : 6);
+        const fixtures = await getExtraLeagueUpcoming(entry, entry.onlyTeamIds ? 12 : 6, { avisar });
         return fixtures
           // `onlyTeamIds`: solo partidos donde juegue uno de esos equipos
           // (Bundesliga → los 4 grandes). `seniorOnly`: fuera juveniles y
@@ -602,6 +621,7 @@ export async function getUpcomingCalendar(
             linkSlug: null,
           }));
       } catch {
+        avisar?.();
         return [];
       }
     }),
@@ -610,7 +630,7 @@ export async function getUpcomingCalendar(
   const teamPromise = Promise.all(
     featuredTeams.map(async (team): Promise<CalendarFixture[]> => {
       try {
-        const { upcoming } = await getTeamFixtures(team.id, { last: 0, next: 4 });
+        const { upcoming } = await getTeamFixtures(team.id, { last: 0, next: 4, avisar });
         return upcoming.map((f) => ({
           ...f,
           ev: null,
@@ -619,6 +639,7 @@ export async function getUpcomingCalendar(
           linkSlug: team.homeCompetitionSlug,
         }));
       } catch {
+        avisar?.();
         return [];
       }
     }),
@@ -630,7 +651,7 @@ export async function getUpcomingCalendar(
   const favoritePromise = Promise.all(
     favoriteTeams.slice(0, FAV_CON_LLAMADA).map(async (fav): Promise<CalendarFixture[]> => {
       try {
-        const { upcoming } = await getTeamFixtures(fav.id, { last: 0, next: 4 });
+        const { upcoming } = await getTeamFixtures(fav.id, { last: 0, next: 4, avisar });
         return upcoming.slice(0, 3).map((f) => ({
           ...f,
           ev: null,
@@ -638,6 +659,7 @@ export async function getUpcomingCalendar(
           linkSlug: fav.linkSlug,
         }));
       } catch {
+        avisar?.();
         return [];
       }
     }),

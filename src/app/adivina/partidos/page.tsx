@@ -1,3 +1,6 @@
+import { EDICION_LALIGA } from "@/lib/quiniela-liga/temporada";
+import Aficion from "./aficion";
+import { destinoAcceso } from "@/lib/destino-acceso";
 import { limiteInicio } from "@/lib/quiniela-liga/pronosticos";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -10,7 +13,7 @@ import { PartidosJornada, TiraJornadas } from "./jornada";
 import type { LqMatchCardData } from "../match-card";
 import { leagueHref, type ClubLeague } from "@/lib/quiniela-liga/leagues";
 import { COMPETITION, SEASON, TOTAL_JORNADAS, comunidadJornada, ligaActiva, partidosPropios } from "./datos";
-import { lineaAficion, posicion } from "@/lib/quiniela-liga/resumen";
+import { posicion } from "@/lib/quiniela-liga/resumen";
 import { resultadoJornada } from "@/lib/quiniela-liga/marcadores";
 import { cargarFormaConHistorial } from "@/lib/quiniela-liga/forma-datos";
 import { ultimoDuelo } from "@/lib/quiniela-liga/forma";
@@ -20,9 +23,9 @@ import { T } from "@/components/EnApp";
 // La descripción no cita puntos a propósito: el baremo lo fija cada liga en
 // la BD y aquí se quedaría desfasado (pasó con el 3/1 tras subir a 5/2).
 export const metadata = {
-  title: "Marcadores · Adivina el marcador LaLiga 2026-27 | Soy Reinaldo",
+  title: `Marcadores · Adivina el marcador LaLiga ${EDICION_LALIGA} | Soy Reinaldo`,
   description:
-    "Adivina los resultados de LaLiga 2026-27 jornada a jornada y compite en la clasificación pública. Gratis.",
+    `Adivina los resultados de LaLiga ${EDICION_LALIGA} jornada a jornada y compite en la clasificación pública. Gratis.`,
 };
 
 const LIVE_STATES = ["1H", "HT", "2H", "ET", "BT", "P", "LIVE"];
@@ -65,12 +68,12 @@ async function cargarJornada(
 
   const datos = await partidosPropios(supabase, userId, jornada);
   const ids = datos.partidos.map(m => m.id);
-  const [{ data: anf }, comunidad] = await Promise.all([
+  const comunidad = comunidadJornada(supabase, ids);
+  const { data: anf } = await (
     userId !== ANFITRION_ID && ids.length
       ? supabase.rpc("lq_pronosticos_anfitrion", { p_match_ids: ids })
-      : { data: null },
-    comunidadJornada(supabase, ids),
-  ]);
+      : { data: null }
+  );
   return { jornada, ...datos, anf, comunidad };
 }
 
@@ -85,7 +88,10 @@ export default async function QuinielaLigaPartidosPage({
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) redirect("/login?redirect=/adivina/partidos");
+  if (!user) {
+    const vista = new URLSearchParams({ liga: liga ?? "", j: j ?? "" });
+    redirect("/login?redirect=" + encodeURIComponent(destinoAcceso("/adivina/partidos?" + vista)));
+  }
 
   const [
     { active, baremo, puesto },
@@ -131,7 +137,7 @@ export default async function QuinielaLigaPartidosPage({
       // La forma solo antes de empezar: es para decidir el pronóstico.
       home: { ...m.home, forma: kickoff > now ? (forma.get(m.home.id) ?? null) : null },
       away: { ...m.away, forma: kickoff > now ? (forma.get(m.away.id) ?? null) : null },
-      aficion: lineaAficion(comunidad.get(m.id), m.home.name, m.away.name),
+      aficion: <Aficion lote={comunidad} partido={m} />,
       prediction: m.prediction,
       locked: kickoff <= limiteInicio(now),
       live: {
@@ -159,7 +165,7 @@ export default async function QuinielaLigaPartidosPage({
         <div className="wrap">
           <p className="eyebrow">
             {anyLive && <span className="livepulse" style={{ marginRight: 8 }} />}
-            <T>Adivina el marcador</T> · {compName} 2026-27
+            <T>Adivina el marcador</T> · {compName} {EDICION_LALIGA}
           </p>
           <h1 className="phero__title" style={{ fontSize: "clamp(2.2rem,6vw,4rem)" }}>
             Jornada {jornada}
@@ -194,8 +200,8 @@ export default async function QuinielaLigaPartidosPage({
 
             <p className="hint" style={{ marginTop: 16 }}>
               Se guarda solo al completar el marcador. Cada partido se cierra 30
-              minutos antes del inicio. <b>Marcador exacto {baremo.exacto} pts</b>,
-              acertar el ganador {baremo.acierto} {baremo.acierto === 1 ? "pt" : "pts"}.
+              minutos antes del inicio. {baremo ? <><b>Marcador exacto {baremo.exacto} pts</b>,
+              acertar el ganador {baremo.acierto} {baremo.acierto === 1 ? "pt" : "pts"}.</> : "Puntos pendientes."}
               {(!active || active.isPublic) && " Entras automáticamente en la clasificación pública."}
             </p>
 

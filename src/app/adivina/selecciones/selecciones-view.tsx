@@ -54,7 +54,7 @@ export default function SeleccionesView({
   members: SeleccionMember[];
   currentUserId: string;
   /** Normas de la liga ACTIVA — cada quiniela puntúa con las suyas. */
-  baremo: Baremo;
+  baremo: Baremo | null;
 }) {
   if (members.length === 0) return <EmptyPanel><T>Aún no hay nadie en Adivina el marcador.</T></EmptyPanel>;
   if (matches.length === 0) {
@@ -99,7 +99,7 @@ function MatchBlock({
   match: SeleccionMatch;
   members: SeleccionMember[];
   currentUserId: string;
-  baremo: Baremo;
+  baremo: Baremo | null;
   defaultOpen: boolean;
 }) {
   const hasScore = match.scoreHome != null && match.scoreAway != null;
@@ -108,7 +108,7 @@ function MatchBlock({
     .map((mem, idx) => {
       const pick = match.picks.get(mem.userId) ?? null;
       const pts =
-        hasScore && pick
+        baremo && hasScore && pick
           ? puntosPronostico(pick, { home: match.scoreHome!, away: match.scoreAway! }, baremo)
           : null;
       return { mem, idx, pick, pts };
@@ -192,7 +192,7 @@ function MatchBlock({
                       <span style={{ color: "var(--text-dim)" }}>—</span>
                     )}
                     {pts != null && (
-                      <span className={`badge ${pts === baremo.exacto ? "badge--ok" : pts > 0 ? "badge--accent" : ""}`}>
+                      <span className={`badge ${pts === baremo?.exacto ? "badge--ok" : pts > 0 ? "badge--accent" : ""}`}>
                         {match.finished ? "" : "va "}
                         {pts > 0 ? `+${pts}` : pts}
                       </span>
@@ -208,9 +208,9 @@ function MatchBlock({
   );
 }
 
-function pickColor(pts: number | null, baremo: Baremo): string {
+function pickColor(pts: number | null, baremo: Baremo | null): string {
   if (pts === null) return "var(--text)";
-  if (pts === baremo.exacto) return "#4ade80";
+  if (pts === baremo?.exacto) return "#4ade80";
   if (pts > 0) return "var(--accent)";
   return "var(--text-dim)";
 }

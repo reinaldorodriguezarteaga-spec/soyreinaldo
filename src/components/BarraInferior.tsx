@@ -2,15 +2,15 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { ocultarCapasFijas } from "@/lib/chat/burbuja";
 
-/**
- * Barra de pestañas de abajo en el móvil y la app (31-oct, pedido del dueño,
- * «como FotMob»): cuatro secciones en una cápsula de cristal y la lupa
- * aparte (Análisis sustituyó a Pizarra el 31-oct; la Pizarra sigue en el ☰
- * y en la página de Análisis). En el ordenador no se ve
- * (globals.css, .tabbar).
- */
 const PESTANAS = [
+  {
+    href: "/",
+    label: "Inicio",
+    activa: (p: string) => p === "/",
+    icono: <path strokeLinejoin="round" d="M3 10 12 2l9 8v11h-7v-7h-4v7H3z" />,
+  },
   {
     href: "/analisis",
     label: "Análisis",
@@ -39,7 +39,7 @@ const PESTANAS = [
     href: "/adivina",
     // El juego es «Adivina el marcador» (termino.ts); no cabe entero.
     label: "Adivina",
-    activa: (p: string) => p.startsWith("/quiniela") || p.startsWith("/mi-jornada") || p.startsWith("/mi-temporada"),
+    activa: (p: string) => p.startsWith("/adivina") || p.startsWith("/quiniela") || p.startsWith("/mi-jornada") || p.startsWith("/mi-temporada"),
     icono: (
       <>
         <rect x="4" y="3" width="16" height="18" rx="2" />
@@ -53,45 +53,32 @@ const PESTANAS = [
     activa: (p: string) => p.startsWith("/favoritos"),
     icono: <path strokeLinejoin="round" d="M12 2.5l2.9 6.6 7.1.7-5.4 4.8 1.6 7-6.2-3.8-6.2 3.8 1.6-7-5.4-4.8 7.1-.7z" />,
   },
-  {
-    href: "/buscar",
-    label: "Buscar",
-    activa: (p: string) => p.startsWith("/buscar"),
-    icono: (
-      <>
-        <circle cx="11" cy="11" r="7" />
-        <path strokeLinecap="round" d="M20 20l-3.5-3.5" />
-      </>
-    ),
-  },
 ];
 
 export default function BarraInferior() {
   const pathname = usePathname() ?? "/";
-  const enlace = (t: (typeof PESTANAS)[number], clase?: string) => {
+  if (ocultarCapasFijas(pathname)) return null;
+
+  const enlace = (t: (typeof PESTANAS)[number]) => {
     const activa = t.activa(pathname);
     const label = t.label;
     return (
       <Link
         key={t.href}
         href={t.href}
-        className={[clase, activa ? "is-on" : ""].filter(Boolean).join(" ")}
+        className={activa ? "is-on" : undefined}
         aria-current={activa ? "page" : undefined}
-        aria-label={clase ? label : undefined}
       >
         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
           {t.icono}
         </svg>
-        {!clase && <span>{label}</span>}
+        <span>{label}</span>
       </Link>
     );
   };
-  // La lupa va aparte, en su círculo (como FotMob).
-  const buscar = PESTANAS[PESTANAS.length - 1];
   return (
     <nav className="tabbar" aria-label="Secciones">
-      <div className="tabbar__grupo">{PESTANAS.slice(0, -1).map((t) => enlace(t))}</div>
-      {enlace(buscar, "tabbar__buscar")}
+      {PESTANAS.map(enlace)}
     </nav>
   );
 }
