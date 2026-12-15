@@ -400,8 +400,27 @@ async function HomePromoQuiniela({ compacta = false }: { compacta?: boolean }) {
 async function CabeceraPersonal({ id }: { id: string }) {
   // La consulta de la jornada corre en paralelo al calendario del equipo.
   void cargarJornada(id);
-  const compacta = await modoMiEquipo() === "A";
-  const equipo = <Suspense fallback={null}><MiEquipoCard /></Suspense>;
-  const jornada = <Suspense fallback={null}><TuJornada id={id} compacta={compacta} /></Suspense>;
-  return compacta ? <>{equipo}{jornada}</> : <>{jornada}{equipo}</>;
+  const modoA = await modoMiEquipo() === "A";
+  // En el ordenador (15-dic, pedido del dueño): tu equipo a la izquierda, al
+  // ancho de los partidos, y «Tu jornada» a la derecha, sobre las tablas,
+  // siempre completa. En el móvil, apilados: si juega tu equipo, primero él
+  // y la jornada en una línea; si no, al revés.
+  const equipo = (
+    <div className="top-equipo">
+      <Suspense fallback={null}><MiEquipoCard /></Suspense>
+    </div>
+  );
+  const jornada = (
+    <div className="top-jornada">
+      {modoA && (
+        <div className="solo-movil">
+          <Suspense fallback={null}><TuJornada id={id} compacta /></Suspense>
+        </div>
+      )}
+      <div className={modoA ? "solo-escritorio" : undefined}>
+        <Suspense fallback={null}><TuJornada id={id} compacta={false} /></Suspense>
+      </div>
+    </div>
+  );
+  return modoA ? <>{equipo}{jornada}</> : <>{jornada}{equipo}</>;
 }

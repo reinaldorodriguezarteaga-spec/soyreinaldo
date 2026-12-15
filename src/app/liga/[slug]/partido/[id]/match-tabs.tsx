@@ -14,6 +14,7 @@ import { Goal, RefreshCw, TriangleAlert, Ban } from "lucide-react";
 
 import { IconoBalon, IconoBota, IconoPenaltiFallado } from "@/components/IconosPartido";
 import Image from "next/image";
+import FotoJugador from "@/components/FotoJugador";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { H2HData } from "@/app/api/sports/h2h/route";
@@ -365,7 +366,16 @@ function TimelineRow({ ev, homeId }: { ev: TimelineEvent; homeId: number }) {
         minWidth: 0,
       }}
     >
-      <EventIcon kind={ev.kind} />
+      {ev.playerId && ev.kind !== "var_disallowed" && ev.kind !== "missed_penalty" ? (
+        <span className="relative flex shrink-0">
+          <FotoJugador id={ev.playerId} nombre={title} size={28} />
+          <span className={`absolute -bottom-1 flex scale-75 ${isHome ? "-right-1" : "-left-1"}`}>
+            <EventIcon kind={ev.kind} />
+          </span>
+        </span>
+      ) : (
+        <EventIcon kind={ev.kind} />
+      )}
       <span style={{ minWidth: 0 }}>
         <b style={{ fontSize: "0.9rem", display: "block" }} className="truncate">
           {title}
@@ -378,6 +388,8 @@ function TimelineRow({ ev, homeId }: { ev: TimelineEvent; homeId: number }) {
               display: "inline-flex",
               alignItems: "center",
               gap: 4,
+              overflowWrap: "anywhere",
+              maxWidth: "100%",
             }}
           >
             {/* La asistencia, con su bota. */}

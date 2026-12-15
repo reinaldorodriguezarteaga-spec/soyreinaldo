@@ -8,6 +8,7 @@ import SeguirBloqueo from "./seguir-bloqueo";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import Image from "next/image";
+import FotoJugador from "@/components/FotoJugador";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
@@ -43,7 +44,8 @@ import OtrosPartidos from "./otros-partidos";
 import MatchQuiniela, { FilaQuiniela } from "./match-quiniela";
 import MatchVideos from "./match-videos";
 import MatchEncuestas from "./match-encuestas";
-import MatchNotasAficion from "./match-notas-aficion";
+import { figuraDelPartido } from "@/lib/sports/figura-del-partido";
+import MatchNotasAficion, { notasReinaldo } from "./match-notas-aficion";
 import MatchSiguienteGol from "./match-siguiente-gol";
 import { golesDe } from "@/lib/partido/siguiente-gol";
 import BotonCompartir from "@/components/BotonCompartir";
@@ -444,9 +446,7 @@ export default async function LigaPartidoPage({
     const a = val(awayStats, type);
     return h == null || a == null ? null : [toNum(h), toNum(a)];
   };
-  const mejor = [...homePlayers.map((p) => ({ p, equipoId: home.id })), ...awayPlayers.map((p) => ({ p, equipoId: away.id }))]
-    .filter((x) => x.p.rating != null && (x.p.minutes ?? 0) > 0)
-    .sort((a, b) => (b.p.rating ?? 0) - (a.p.rating ?? 0))[0];
+  const mejor = final ? figuraDelPartido(players) : null;
   const cronica: DatosCronica | null = final
     ? {
         competicion: competition.name,
@@ -475,9 +475,9 @@ export default async function LigaPartidoPage({
         xg: par("expected_goals"),
         mejor: mejor
           ? {
-              nombre: nombreConocido(mejor.p.name, mejor.p.id, nombrePlantilla),
-              equipoId: mejor.equipoId,
-              nota: mejor.p.rating!,
+              nombre: nombreConocido(mejor.name, mejor.id, nombrePlantilla),
+              equipoId: mejor.team.id,
+              nota: mejor.rating,
             }
           : null,
       }
@@ -512,6 +512,7 @@ export default async function LigaPartidoPage({
       }))
     : null;
 
+  const conNotas = !!equiposNotas?.some(e => e.jugadores.length);
   const homeLineup = lineups.find((l) => l.teamId === home.id) ?? null;
   const awayLineup = lineups.find((l) => l.teamId === away.id) ?? null;
   const hasRatings = homePlayers.length > 0 || awayPlayers.length > 0;
@@ -586,8 +587,16 @@ export default async function LigaPartidoPage({
                 played={played}
                 final={final}
                 goles={fx.goals}
-                conNotas={!!equiposNotas?.some(e => e.jugadores.length)}
+                conNotas={conNotas}
               />
+              {mejor && cronica?.mejor && (
+                <TarjetaFigura
+                  figura={mejor}
+                  nombre={cronica.mejor.nombre}
+                  fixtureId={fixtureId}
+                  conNotas={conNotas}
+                />
+              )}
             </Suspense>
 
             {!played && (
@@ -782,7 +791,7 @@ export default async function LigaPartidoPage({
           <Suspense fallback={null}>
             <MatchEncuestas fixtureId={fixtureId} candidatosMvp={candidatosMvp} />
           </Suspense>
-          {equiposNotas && equiposNotas.some((e) => e.jugadores.length > 0) && (
+          {equiposNotas && conNotas && (
             <Suspense fallback={null}>
               <MatchNotasAficion fixtureId={fixtureId} equipos={equiposNotas} abierto={empezoHaceMenosDe(fx.fixture.date, 7)} />
             </Suspense>
@@ -1018,4 +1027,39 @@ function StatRow({
 /** ¿Empezó hace menos de `dias` días? (fuera del componente: la hora no es pura). */
 function empezoHaceMenosDe(iso: string, dias: number): boolean {
   return Date.now() - new Date(iso).getTime() < dias * 86_400_000;
+}
+
+async function TarjetaFigura({ figura, nombre, fixtureId, conNotas }: {
+  figura: NonNullable<ReturnType<typeof figuraDelPartido>>;
+  nombre: string;
+  fixtureId: number;
+  conNotas: boolean;
+}) {
+  const notas = conNotas ? await notasReinaldo(fixtureId) : [];
+  const propia = notas.find(n => n.player_id === figura.id)?.nota;
+  return (
+    <section className="mx-auto mt-3 flex max-w-md flex-wrap items-center gap-3 rounded-xl border border-line bg-surface p-3 text-left">
+      <FotoJugador id={figura.id} nombre={nombre} size={56} loading="eager" />
+      <div className="min-w-0 flex-[1_1_8rem]">
+        <h2 className="text-xs font-semibold text-accent">Figura del partido</h2>
+        <strong className="block leading-tight wrap-anywhere">{nombre}</strong>
+        <span className="mt-1 flex items-center gap-1.5 text-xs text-text-dim">
+          <Image src={figura.team.logo} alt="" width={16} height={16} unoptimized />
+          {conTildes(figura.team.name)}
+        </span>
+      </div>
+      <dl className="ml-auto flex gap-3 text-center text-xs text-text-dim">
+        <div>
+          <dt>Nota</dt>
+          <dd className="text-lg font-bold text-accent tabular-nums">{figura.rating.toFixed(1)}</dd>
+        </div>
+        {propia != null && (
+          <div>
+            <dt>Reinaldo</dt>
+            <dd className="text-lg font-bold text-text tabular-nums">{propia.toFixed(1)}</dd>
+          </div>
+        )}
+      </dl>
+    </section>
+  );
 }

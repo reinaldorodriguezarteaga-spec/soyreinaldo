@@ -1,6 +1,7 @@
 "use client";
 import { Timer, Hand, RectangleVertical } from "lucide-react";
 
+import FotoJugador from "@/components/FotoJugador";
 import { roundChip, roundMeta } from "@/lib/sports/rounds";
 
 /**
@@ -1235,6 +1236,7 @@ function PlayerRow({
         color: "inherit",
       }}
     >
+      <FotoJugador id={p.id} nombre={p.name} size={28} />
       <span style={{ fontWeight: 600, minWidth: 0, flex: 1 }} className="truncate">
         {p.name}
       </span>
@@ -1850,16 +1852,7 @@ export function PlayerTable({
                 <td className="pos">{i + 1}</td>
                 <td className="who">
                   <span className="flex items-center gap-2">
-                    {p.player.photo && (
-                      <Image
-                        src={p.player.photo}
-                        alt=""
-                        width={26}
-                        height={26}
-                        unoptimized
-                        style={{ borderRadius: "50%", objectFit: "cover" }}
-                      />
-                    )}
+                    <FotoJugador id={p.player.id} nombre={p.player.name} size={26} />
                     {p.player.name}
                   </span>
                 </td>

@@ -1,5 +1,6 @@
 import { nombreCorto } from "@/lib/sports/nombres";
 import Image from "next/image";
+import FotoJugador from "@/components/FotoJugador";
 import { MarcasJugador } from "@/components/IconosPartido";
 import Cronologia, { type Ev } from "./cronologia";
 import {
@@ -58,7 +59,7 @@ type Entrada = {
   minute: number | null;
   name: string;
   number: number | null;
-  photo: string | null;
+  id: number | null;
   porQuien: string | null;
   rating: number | null;
   goals: number;
@@ -280,7 +281,7 @@ function entradas(
         minute: s.minute,
         name: pr?.name ?? bench?.name ?? s.inName ?? "—",
         number: pr?.number ?? bench?.number ?? null,
-        photo: pr?.photo ?? null,
+        id: s.inId ?? pr?.id ?? bench?.id ?? null,
         // Nombre corto de la alineación por id: el del evento es el completo
         // ("Pablo Martín Páez Gavira" en vez de "Gavi", 13-oct).
         porQuien:
@@ -343,13 +344,7 @@ function ListaEntradas({ lista, lado }: { lista: Entrada[]; lado: "home" | "away
       {lista.map((e) => (
         <li key={e.key}>
           <span className="ficha__entmin">▲{e.minute ?? "?"}&apos;</span>
-          <span className="ficha__entavatar">
-            {e.photo ? (
-              <Image src={e.photo} alt="" width={28} height={28} unoptimized />
-            ) : (
-              <span>{e.number ?? ""}</span>
-            )}
-          </span>
+          <FotoJugador id={e.id} nombre={e.name} size={28} />
           <span className="ficha__enttxt">
             <b>
               {e.number != null && <span className="ficha__entnum">{e.number}</span>} {apellido(e.name)}

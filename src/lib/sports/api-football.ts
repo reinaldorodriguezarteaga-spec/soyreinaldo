@@ -1285,6 +1285,7 @@ export type TimelineEvent = {
     | "red"
     | "sub"
     | "var_disallowed";
+  playerId: number | null;
   /** Protagonista: goleador, amonestado, o el que ENTRA en un cambio. */
   player: string | null;
   /** Detalle: asistente (gol), el que SALE (cambio), o motivo (VAR). */
@@ -1319,6 +1320,7 @@ export async function getFixtureTimeline(
       minute: e.time.elapsed,
       extra: e.time.extra ?? null,
       teamId: e.team.id,
+      playerId: e.type === "subst" ? e.assist.id : e.player.id,
     };
     if (e.type === "Goal") {
       if (detail === "missed penalty") {
