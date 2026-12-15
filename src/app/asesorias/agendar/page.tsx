@@ -1,3 +1,5 @@
+import { estadoAgenda } from "@/lib/cal/reserva";
+import { clienteServicio } from "@/lib/quiniela-liga/jornada-datos";
 import Link from "next/link";
 import { stripe } from "@/lib/stripe/server";
 import { esAsesoriaPagada } from "@/lib/stripe/compra";
@@ -8,14 +10,6 @@ export const metadata = {
 
 const CAL_USERNAME = "reinaldo-rodriguez-gv2402";
 
-/**
- * Página post-pago. Verifica que el `session_id` corresponde a un pago real
- * y no expirado, y embebe Cal.com para que el usuario reserve día/hora.
- *
- * Validamos que sea una asesoría pagada con su precio (`esAsesoriaPagada`). No marcamos como
- * "redeemed" en BD porque Cal.com hace el booking del lado de Cal y aún si
- * recargan la página podrán seguir viendo el calendario hasta que reserven.
- */
 export default async function AgendarPage({
   searchParams,
 }: {
@@ -47,8 +41,35 @@ export default async function AgendarPage({
     );
   }
 
-  // Cal.com embed con prefill del email
+  // Esperamos al registro de Stripe para que el webhook de Cal tenga una fila que actualizar.
+  const configurada = Boolean(process.env.CAL_WEBHOOK_SECRET);
+  const db = configurada ? clienteServicio() : null;
+  const consulta = db ? (await db.from("consultations")
+    .select("booked_at, scheduled_at")
+    .eq("stripe_checkout_session_id", session_id)
+    .maybeSingle()).data : null;
+  const estado = estadoAgenda(configurada, consulta);
+  if (estado === "pendiente") {
+    return <Invalid reason="Pago confirmado. Aún no hemos podido comprobar tu reserva. Recarga en unos segundos." />;
+  }
+  if (estado === "reservada") {
+    const fecha = consulta?.scheduled_at && new Intl.DateTimeFormat("es-ES", {
+      dateStyle: "long", timeStyle: "short", timeZone: "Europe/Madrid",
+    }).format(new Date(consulta.scheduled_at));
+    return (
+      <main className="page">
+        <section className="phero">
+          <div className="wrap">
+            <h1 className="phero__title">Ya tienes tu cita{fecha && ` (${fecha}, hora de Madrid)`}.</h1>
+            <p className="phero__lede">Para cambiarla usa el enlace del correo de confirmación.</p>
+          </div>
+        </section>
+      </main>
+    );
+  }
+
   const embedUrl = new URL(`https://cal.com/${CAL_USERNAME}`);
+  if (configurada) embedUrl.searchParams.set("metadata[session_id]", session_id);
   if (customerEmail) embedUrl.searchParams.set("email", customerEmail);
   embedUrl.searchParams.set("embed", "true");
 
