@@ -175,6 +175,13 @@ export default async function Home() {
               <Suspense fallback={<SkeletonLista filas={6} etiqueta="Cargando partidos…" />}>
                 <HomeScoreboard />
               </Suspense>
+              {/* En el móvil, «Tu jornada» va debajo de los partidos (15-dic,
+                  pedido del dueño): primero tu equipo y el calendario. */}
+              {user && (
+                <div className="solo-movil jornada-movil">
+                  <Suspense fallback={null}><JornadaMovil id={user.id} /></Suspense>
+                </div>
+              )}
               {/* Su opinión, la de la afición y los análisis: lo propio de la
                   web, que no tiene cualquier marcador (auditoría de AdSense
                   del 21-nov: «la portada parece automática»). */}
@@ -392,27 +399,24 @@ async function HomePromoQuiniela({ compacta = false }: { compacta?: boolean }) {
 async function CabeceraPersonal({ id }: { id: string }) {
   // La consulta de la jornada corre en paralelo al calendario del equipo.
   void cargarJornada(id);
-  const modoA = await modoMiEquipo() === "A";
   // En el ordenador (15-dic, pedido del dueño): tu equipo a la izquierda, al
   // ancho de los partidos, y «Tu jornada» a la derecha, sobre las tablas,
-  // siempre completa. En el móvil, apilados: si juega tu equipo, primero él
-  // y la jornada en una línea; si no, al revés.
-  const equipo = (
-    <div className="top-equipo">
-      <Suspense fallback={null}><MiEquipoCard /></Suspense>
-    </div>
-  );
-  const jornada = (
-    <div className="top-jornada">
-      {modoA && (
-        <div className="solo-movil">
-          <Suspense fallback={null}><TuJornada id={id} compacta /></Suspense>
-        </div>
-      )}
-      <div className={modoA ? "solo-escritorio" : undefined}>
+  // siempre completa. En el móvil, aquí solo va tu equipo: la jornada baja
+  // debajo de los partidos (JornadaMovil).
+  return (
+    <>
+      <div className="top-equipo">
+        <Suspense fallback={null}><MiEquipoCard /></Suspense>
+      </div>
+      <div className="top-jornada solo-escritorio">
         <Suspense fallback={null}><TuJornada id={id} compacta={false} /></Suspense>
       </div>
-    </div>
+    </>
   );
-  return modoA ? <>{equipo}{jornada}</> : <>{jornada}{equipo}</>;
+}
+
+async function JornadaMovil({ id }: { id: string }) {
+  // Si juega tu equipo (modo A), la jornada en una línea; si no, completa.
+  const modoA = await modoMiEquipo() === "A";
+  return <TuJornada id={id} compacta={modoA} />;
 }
