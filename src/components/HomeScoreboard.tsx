@@ -48,9 +48,17 @@ async function calendarioPortada(favorites: FavoriteTeamRef[]) {
   let errorCalendario = false;
   let respaldo = false;
   const calendarRaw = await getUpcomingCalendar(COMPETITIONS, FEATURED_TEAMS, favorites, estado => {
+    // «respaldo» solo dice que la API respondió vacío y se usó la última
+    // copia buena. Una competición terminada (Libertadores, Liga Argentina…)
+    // responde vacío sin fallar: eso no es un error. Los fallos de verdad
+    // (red, cuota, caída) llegan sin estado y son los que encienden el aviso
+    // (15-dic: el aviso salía siempre en la portada por esto).
     if (estado === "respaldo") respaldo = true;
+    else errorCalendario = true;
+  }).catch(() => {
     errorCalendario = true;
-  }).catch(() => null);
+    return null;
+  });
   return { calendarRaw, errorCalendario, respaldo };
 }
 
