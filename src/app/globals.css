@@ -3508,7 +3508,7 @@ a.lista__fila:hover { background: color-mix(in oklch, var(--accent) 8%, transpar
 .retodia__btn { flex: none; }
 .retodia__pie { margin: 0; color: var(--text-dim); font-size: 0.82rem; line-height: 1.45; }
 .retodia__pie strong { color: var(--text); }
-.retodia__pie a { color: var(--accent); white-space: nowrap; }
+.retodia__pie a { color: var(--accent); white-space: nowrap; text-decoration: underline; text-underline-offset: 2px; }
 .destacada--cargando { min-height: 92px; opacity: 0.6; }
 .jc__compartir { display: flex; flex-wrap: wrap; gap: 8px; }
 

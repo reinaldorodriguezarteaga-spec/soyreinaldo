@@ -95,7 +95,8 @@ export default async function Home() {
             alt="Reinaldo con la camiseta del FC Barcelona"
             width={1509}
             height={2000}
-            priority
+            // Next 16: «priority» está obsoleto; «preload» es lo vigente.
+            preload
             // El tamaño al que se PINTA (ver .hero__bgphoto): sin esto el
             // navegador asumía 1509 px y en pantallas retina bajaba la versión
             // de 3840 px. Era el elemento principal de la portada y tardaba
