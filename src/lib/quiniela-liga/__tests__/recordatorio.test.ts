@@ -34,6 +34,7 @@ describe("recordatorio de la quiniela", () => {
     expect(subject).toContain("Te falta 1 marcador");
     expect(html).not.toContain("<script>");
     expect(html).toContain("A &amp; B");
+    expect(html).toContain("30 minutos antes de cada partido");
     expect(html).toContain("baja-recordatorios?token=t");
   });
 

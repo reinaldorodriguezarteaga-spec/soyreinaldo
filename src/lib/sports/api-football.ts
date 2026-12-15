@@ -73,6 +73,7 @@ export type Fixture = {
     away: { id: number; name: string; logo: string; winner: boolean | null };
   };
   goals: { home: number | null; away: number | null };
+  score?: { penalty?: { home: number | null; away: number | null } | null };
 };
 
 const LIVE_STATES: FixtureStatusShort[] = [

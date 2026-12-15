@@ -19,7 +19,7 @@ const LATIDO_MAX_MS = 60_000;
 /** Memoria por instancia: varias lecturas de una misma carga, una consulta. */
 const MEMO_MS = 1_500;
 
-type FilaDirecto = Fixture & { events?: FixtureEvent[]; score?: unknown };
+type FilaDirecto = Fixture & { events?: FixtureEvent[] };
 
 type Lectura = { ok: boolean; filas: Map<number, FilaDirecto> };
 let memo: { t: number; lectura: Lectura } | null = null;
@@ -108,6 +108,7 @@ export function superponer<T extends Fixture>(f: T, d: FilaDirecto | undefined):
     ...f,
     fixture: { ...f.fixture, status: d.fixture.status },
     goals: d.goals,
+    score: d.score ?? f.score,
   };
 }
 

@@ -1,3 +1,4 @@
+import { limiteInicio } from "@/lib/quiniela-liga/pronosticos";
 import Link from "next/link";
 import { Suspense } from "react";
 import RetosPendientes from "@/components/RetosPendientes";
@@ -5,7 +6,8 @@ import OfertaAvisos from "@/components/OfertaAvisos";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { COMPETITIONS_BY_SLUG } from "@/lib/sports/competitions";
-import LqMatchCard, { type LqMatchCardData } from "../match-card";
+import { PartidosJornada, TiraJornadas } from "./jornada";
+import type { LqMatchCardData } from "../match-card";
 import { getMyClubLeagues, leagueHref, pickLeague, type ClubLeague } from "@/lib/quiniela-liga/leagues";
 import { getBaremoDeLiga } from "@/lib/quiniela-liga/baremo";
 import { puntosPronostico } from "@/lib/quiniela-liga/scoring";
@@ -25,7 +27,6 @@ export const metadata = {
 const COMPETITION = "laliga";
 const SEASON = 2026;
 const TOTAL_JORNADAS = 38;
-const LOCK_LEAD_MS = 30 * 60 * 1000;
 const LIVE_STATES = ["1H", "HT", "2H", "ET", "BT", "P", "LIVE"];
 
 type TeamRow = { id: number; name: string; logo: string | null };
@@ -201,7 +202,7 @@ export default async function QuinielaLigaPartidosPage({
         home: { ...m.home!, forma: kickoff > now ? (forma.get(m.home!.id) ?? null) : null },
         away: { ...m.away!, forma: kickoff > now ? (forma.get(m.away!.id) ?? null) : null },
         prediction: pred,
-        locked: kickoff - LOCK_LEAD_MS <= now,
+        locked: kickoff <= limiteInicio(now),
         live: {
           scoreHome: m.score_home,
           scoreAway: m.score_away,
@@ -285,11 +286,7 @@ export default async function QuinielaLigaPartidosPage({
               No hay partidos en esta jornada todavía.
             </div>
           ) : (
-            <div className="mt-6 grid gap-3 sm:grid-cols-2">
-              {cards.map((c) => (
-                <LqMatchCard key={c.id} match={c} maxPuntos={baremo.exacto} />
-              ))}
-            </div>
+            <PartidosJornada key={jornada} cards={cards} maxPuntos={baremo.exacto} />
           )}
         </div>
       </section>
@@ -299,13 +296,10 @@ export default async function QuinielaLigaPartidosPage({
 
 function JornadaTabs({ active, league }: { active: number; league: ClubLeague | null }) {
   return (
-    <nav
-      aria-label="Jornadas"
-      className="-mx-6 overflow-x-auto px-6 sm:mx-0 sm:px-0"
-    >
+    <TiraJornadas active={active}>
       <ul
         className="flex min-w-max gap-2"
-        style={{ listStyle: "none", padding: 0, margin: 0 }}
+        style={{ listStyle: "none", paddingInline: "50%", margin: 0 }}
       >
         {Array.from({ length: TOTAL_JORNADAS }, (_, i) => i + 1).map((n) => (
           <li key={n}>
@@ -319,6 +313,6 @@ function JornadaTabs({ active, league }: { active: number; league: ClubLeague | 
           </li>
         ))}
       </ul>
-    </nav>
+    </TiraJornadas>
   );
 }

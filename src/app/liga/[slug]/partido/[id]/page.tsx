@@ -1,3 +1,5 @@
+import MarcadorCompacto from "./marcador-compacto";
+import { estadoCabecera } from "@/lib/partido/cabecera";
 import { porPartido } from "@/lib/analisis/queries";
 import { Presentation } from "lucide-react";
 import ReportarFallo from "@/components/ReportarFallo";
@@ -356,6 +358,7 @@ export default async function LigaPartidoPage({
   const live = isLive(fx);
   const final = isFinal(fx);
   const played = live || final;
+  const estado = estadoCabecera(fx.fixture.status, fx.score, live, final);
 
   // Goles y expulsiones bajo cada equipo. El autogol va bajo el equipo al
   // que sube al marcador: el API ya lo trae así en `teamId` (24-oct: se
@@ -522,7 +525,14 @@ export default async function LigaPartidoPage({
   const datosEstructurados = matchJsonLd(fx, competition, played, sedeDeRespaldo);
 
   return (
-    <main className="page">
+    <main className="page centro-partido">
+      <MarcadorCompacto
+        home={home}
+        away={away}
+        resultado={played ? `${fx.goals.home ?? 0}–${fx.goals.away ?? 0}` : "VS"}
+        live={live}
+        {...estado}
+      />
       {datosEstructurados && <JsonLd data={datosEstructurados} />}
       {liveNow && <LiveRefresh intervalMs={20_000} fixtureId={fixtureId} />}
       <section className="phero" style={{ paddingBottom: 20 }}>
@@ -535,7 +545,7 @@ export default async function LigaPartidoPage({
             ← {played ? "Resultados" : "Próximos partidos"}
           </Link>
 
-          <div className="panel" style={{ marginTop: 16, padding: "24px 20px" }}>
+          <div id="cabecera-partido" className="panel" style={{ marginTop: 16, padding: "24px 20px" }}>
             <div className="match__meta" style={{ marginBottom: 14, justifyContent: "center" }}>
               <span className="match__grp">{roundLabelEs(fx.league.round, competition.name)}</span>
             </div>
@@ -561,17 +571,9 @@ export default async function LigaPartidoPage({
                     <span style={{ color: "var(--text-dim)", fontSize: "1.4rem" }}>VS</span>
                   )}
                 </div>
-                <p style={{ marginTop: 12, fontSize: "0.85rem", color: live ? "var(--danger, #ff5a6a)" : "var(--text-dim)" }}>
-                  {live ? (
-                    <>
-                      <span className="livepulse" />{" "}
-                      {fx.fixture.status.elapsed != null ? `${fx.fixture.status.elapsed}'` : "En vivo"}
-                    </>
-                  ) : final ? (
-                    "Finalizado"
-                  ) : (
-                    "Por jugarse"
-                  )}
+                {estado.tanda && <p className="mt-1 font-semibold tabular-nums">{estado.tanda}</p>}
+                <p style={{ marginTop: 12, fontSize: "0.85rem", color: live ? "var(--mal)" : "var(--text-dim)" }}>
+                  {live && <span className="livepulse" />} {estado.texto}
                 </p>
               </div>
               <TeamHead competition={competition} team={away} winner={away.winner} puesto={puestoAway} />
@@ -665,13 +667,7 @@ export default async function LigaPartidoPage({
                   awayLines={awayLines}
                   nombres={nombrePlantilla}
                   subs={subEvents}
-                  statusLabel={
-                    live
-                      ? fx.fixture.status.elapsed != null
-                        ? `${fx.fixture.status.elapsed}'`
-                        : "En vivo"
-                      : "Final"
-                  }
+                  statusLabel={live ? estado.texto : "Final"}
                 />
               ) : undefined
             }

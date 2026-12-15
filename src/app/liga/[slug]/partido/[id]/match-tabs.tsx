@@ -74,7 +74,7 @@ export default function MatchTabs({
 
   return (
     <>
-      <div className="tabs tabs--scroll" style={{ marginBottom: 24, maxWidth: 640 }}>
+      <div className="tabs tabs--scroll pestanas-partido" style={{ marginBottom: 24, maxWidth: 640 }}>
         <button
           type="button"
           className={tab === "stats" ? "on" : ""}
