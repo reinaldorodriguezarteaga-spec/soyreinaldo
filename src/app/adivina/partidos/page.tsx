@@ -6,7 +6,8 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { COMPETITIONS_BY_SLUG } from "@/lib/sports/competitions";
 import LqMatchCard, { type LqMatchCardData } from "../match-card";
-import { getBaremoPublico } from "@/lib/quiniela-liga/baremo";
+import { getMyClubLeagues, leagueHref, pickLeague, type ClubLeague } from "@/lib/quiniela-liga/leagues";
+import { getBaremoDeLiga } from "@/lib/quiniela-liga/baremo";
 import { puntosPronostico } from "@/lib/quiniela-liga/scoring";
 import { cargarForma } from "@/lib/quiniela-liga/forma-datos";
 import { ultimoCaraACara } from "@/lib/quiniela-liga/cara-a-cara";
@@ -41,10 +42,6 @@ type MatchRow = {
   away: TeamRow | null;
 };
 
-// Los puntos de las tarjetas salen de la librería compartida con el baremo
-// real de la liga pública (la copia local que había aquí llevaba 3/1 a fuego
-// y desmentía a la clasificación cuando el baremo pasó a 5/2).
-
 async function currentJornada(
   supabase: Awaited<ReturnType<typeof createClient>>,
 ): Promise<number> {
@@ -70,27 +67,18 @@ async function currentJornada(
   return last?.matchday ?? 1;
 }
 
-export default async function QuinielaLigaPartidosPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ j?: string }>;
-}) {
-  const baremo = await getBaremoPublico();
-  const { j } = await searchParams;
-
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect("/login?redirect=/adivina/partidos");
-
+async function cargarJornada(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  userId: string,
+  j?: string,
+) {
   const parsed = Number(j);
   const jornada =
     Number.isInteger(parsed) && parsed >= 1 && parsed <= TOTAL_JORNADAS
       ? parsed
       : await currentJornada(supabase);
 
-  const { data: matchesData } = await supabase
+  const { data: matchesData, error } = await supabase
     .from("lq_matches")
     .select(
       `id, matchday, kickoff_at, score_home, score_away, finished, status, live_minute,
@@ -104,35 +92,77 @@ export default async function QuinielaLigaPartidosPage({
   const matches = matchesData ?? [];
 
   const matchIds = matches.map((m) => m.id);
-  const { data: predsData } = await supabase
-    .from("lq_predictions")
-    .select("match_id, score_home, score_away")
-    .eq("user_id", user.id)
-    .in("match_id", matchIds);
+  const ahora = Date.now();
+  const [pronosticos, { data: anf }, duelos] = await Promise.all([
+    matchIds.length
+      ? supabase
+          .from("lq_predictions")
+          .select("match_id, score_home, score_away")
+          .eq("user_id", userId)
+          .in("match_id", matchIds)
+      : { data: [], error: null },
+    userId !== ANFITRION_ID && matchIds.length
+      ? supabase.rpc("lq_pronosticos_anfitrion", { p_match_ids: matchIds })
+      : { data: null },
+    // Solo partidos futuros con ambos equipos, con la misma caché de un día.
+    Promise.all(
+      matches
+        .filter((m) => m.home && m.away && new Date(m.kickoff_at).getTime() > ahora)
+        .map(async (m) => [m.id, await ultimoCaraACara(m.home!.id, m.away!.id)] as const),
+    ),
+  ]);
+  return {
+    jornada,
+    matches,
+    errorPartidos: !!error || matchesData == null,
+    pronosticos,
+    anf,
+    caraACara: new Map(duelos),
+  };
+}
+
+export default async function QuinielaLigaPartidosPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ j?: string; liga?: string }>;
+}) {
+  const { j, liga } = await searchParams;
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/login?redirect=/adivina/partidos");
+
+  const [
+    { active, baremo },
+    { jornada, matches, errorPartidos, pronosticos, anf, caraACara },
+    { count: totalPredictions },
+    forma,
+  ] = await Promise.all([
+    getMyClubLeagues(user.id).then(async (leagues) => {
+      const active = pickLeague(leagues, liga);
+      return { active, baremo: await getBaremoDeLiga(active?.id) };
+    }),
+    cargarJornada(supabase, user.id, j),
+    // Solo LaLiga, sin contar los pronósticos de Champions.
+    supabase
+      .from("lq_predictions")
+      .select("match_id, lq_matches!inner(counts_for_scoring)", { count: "exact", head: true })
+      .eq("user_id", user.id)
+      .eq("lq_matches.counts_for_scoring", true),
+    cargarForma(supabase, COMPETITION, SEASON),
+  ]);
+
+  const errorPronosticos = pronosticos.error || pronosticos.data == null;
   const predByMatch = new Map<number, { home: number; away: number }>();
-  for (const p of predsData ?? []) {
+  for (const p of pronosticos.data ?? []) {
     predByMatch.set(p.match_id, { home: p.score_home, away: p.score_away });
   }
 
-  // Solo los de LaLiga: los de la Champions son otra quiniela (21-oct).
-  const { count: totalPredictions } = await supabase
-    .from("lq_predictions")
-    .select("match_id, lq_matches!inner(counts_for_scoring)", { count: "exact", head: true })
-    .eq("user_id", user.id)
-    .eq("lq_matches.counts_for_scoring", true);
-
-  // Forma de cada equipo (puesto, DG, último resultado) para ayudar a
-  // decidir. Tabla oficial de la caché del cron (sin gastar cuota); si no la
-  // hay, se calcula con nuestros resultados. Ver lib/quiniela-liga/forma.ts.
-  const forma = await cargarForma(supabase, COMPETITION, SEASON);
-
-  // "¿Le ganas a Reinaldo?" (función de la migración 057). No a él mismo.
   const anfitrionPorPartido = new Map<number, PronosticoAnfitrion>();
-  if (user.id !== ANFITRION_ID && matchIds.length > 0) {
-    const { data: anf } = await supabase.rpc("lq_pronosticos_anfitrion", {
-      p_match_ids: matchIds,
-    });
-    for (const a of (anf ?? []) as {
+  if (anf) {
+    for (const a of anf as {
       match_id: number;
       hecho: boolean;
       score_home: number | null;
@@ -148,16 +178,6 @@ export default async function QuinielaLigaPartidosPage({
   // La regla apunta a componentes de cliente, donde sí rompería el render.
   // eslint-disable-next-line react-hooks/purity
   const now = Date.now();
-
-  // Último cara a cara de los partidos por jugar (caché de un día y archivado
-  // en la BD: no gasta cuota en cada visita).
-  const caraACara = new Map(
-    await Promise.all(
-      matches
-        .filter((m) => m.home && m.away && new Date(m.kickoff_at).getTime() > now)
-        .map(async (m) => [m.id, await ultimoCaraACara(m.home!.id, m.away!.id)] as const),
-    ),
-  );
 
   const cards: LqMatchCardData[] = matches
     .filter((m) => m.home && m.away)
@@ -225,7 +245,7 @@ export default async function QuinielaLigaPartidosPage({
 
       <section className="section" style={{ paddingTop: 20 }}>
         <div className="wrap">
-          <JornadaTabs active={jornada} />
+          <JornadaTabs active={jornada} league={active} />
 
           <div style={{ marginTop: 16 }}>
             <Suspense fallback={null}>
@@ -242,11 +262,16 @@ export default async function QuinielaLigaPartidosPage({
           <p className="hint" style={{ marginTop: 16 }}>
             Se guarda solo al completar el marcador. Cada partido se cierra 30
             minutos antes del inicio. <b>Marcador exacto {baremo.exacto} pts</b>,
-            acertar el ganador {baremo.acierto} pts. Entras automáticamente en
-            la clasificación pública.
+            acertar el ganador {baremo.acierto} {baremo.acierto === 1 ? "pt" : "pts"}.
+            {(!active || active.isPublic) && " Entras automáticamente en la clasificación pública."}
           </p>
 
-          {cards.length === 0 ? (
+          {errorPartidos || errorPronosticos ? (
+            <div className="panel mt-6" role="alert">
+              {errorPartidos ? "No se pudieron cargar los partidos." : "No se pudieron cargar tus pronósticos."}{" "}
+              <a href={leagueHref(`/adivina/partidos?j=${jornada}`, active)}>Volver a intentarlo</a>
+            </div>
+          ) : cards.length === 0 ? (
             <div
               className="panel"
               style={{
@@ -272,7 +297,7 @@ export default async function QuinielaLigaPartidosPage({
   );
 }
 
-function JornadaTabs({ active }: { active: number }) {
+function JornadaTabs({ active, league }: { active: number; league: ClubLeague | null }) {
   return (
     <nav
       aria-label="Jornadas"
@@ -285,7 +310,8 @@ function JornadaTabs({ active }: { active: number }) {
         {Array.from({ length: TOTAL_JORNADAS }, (_, i) => i + 1).map((n) => (
           <li key={n}>
             <Link
-              href={`/adivina/partidos?j=${n}`}
+              href={leagueHref(`/adivina/partidos?j=${n}`, league)}
+              aria-current={n === active ? "page" : undefined}
               className={`chip-pill${n === active ? " on" : ""}`}
             >
               J{n}

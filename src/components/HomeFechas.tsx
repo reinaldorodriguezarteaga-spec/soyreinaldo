@@ -6,6 +6,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { partidosDelDia } from "@/app/acciones-portada";
 import CompactMatchRow from "@/components/CompactMatchRow";
 import { esDeFavoritos, useSoloFavoritos, type Seguidos } from "@/lib/solo-favoritos";
+import { estadoDia } from "@/lib/sports/estado-dia";
 import type { DiaPortada } from "@/lib/sports/widget-data";
 
 /** Días a cada lado de hoy en la tira. */
@@ -46,7 +47,8 @@ export default function HomeFechas({
   children: React.ReactNode;
 }) {
   const [elegido, setElegido] = useState(hoy);
-  const [datos, setDatos] = useState<Record<string, DiaPortada | null>>({});
+  const [datos, setDatos] = useState<Partial<Record<string, DiaPortada>>>({});
+  const [diaError, setDiaError] = useState<string | null>(null);
   const [soloFav] = useSoloFavoritos();
   const tira = useRef<HTMLDivElement>(null);
   const raiz = useRef<HTMLDivElement>(null);
@@ -64,15 +66,19 @@ export default function HomeFechas({
   const dias = Array.from({ length: DIAS * 2 + 1 }, (_, i) => sumarDias(hoy, i - DIAS));
 
   useEffect(() => {
-    if (elegido === hoy || elegido in datos) return;
+    if (elegido === hoy || elegido === diaError || elegido in datos) return;
     let vigente = true;
     partidosDelDia(elegido)
       .catch(() => null)
-      .then((d) => vigente && setDatos((prev) => ({ ...prev, [elegido]: d })));
+      .then((d) => {
+        if (!vigente) return;
+        if (d) setDatos((prev) => ({ ...prev, [elegido]: d }));
+        else setDiaError(elegido);
+      });
     return () => {
       vigente = false;
     };
-  }, [elegido, hoy, datos]);
+  }, [elegido, hoy, datos, diaError]);
 
   // El día elegido, siempre centrado en la tira. Moviendo solo la tira
   // (scrollLeft): scrollIntoView también arrastraba la página al cargar.
@@ -92,8 +98,17 @@ export default function HomeFechas({
   };
 
   const dia = elegido === hoy ? null : datos[elegido];
-  const cargando = elegido !== hoy && !(elegido in datos);
   const tieneSeguidos = !!seguidos && seguidos.equipos.length > 0;
+
+  const grupos = (dia?.grupos ?? [])
+    .map((g) =>
+      soloFav && tieneSeguidos
+        ? { ...g, fixtures: g.fixtures.filter((fx) => esDeFavoritos(seguidos!, fx.teams.home.id, fx.teams.away.id)) }
+        : g,
+    )
+    .filter((g) => g.fixtures.length > 0);
+  const estado = estadoDia(!!dia, diaError === elegido, grupos.length);
+  const cargando = elegido !== hoy && estado === "cargando";
 
   // Al cambiar de día, la lista del día elegido empieza arriba (24-oct,
   // pedido del dueño: «empieza abajo y hay que subir»). Se coloca DESPUÉS de
@@ -109,15 +124,9 @@ export default function HomeFechas({
   }, [elegido, cargando, altoNav]);
   const elegir = (d: string) => {
     colocar.current = true;
+    setDiaError(null);
     setElegido(d);
   };
-  const grupos = (dia?.grupos ?? [])
-    .map((g) =>
-      soloFav && tieneSeguidos
-        ? { ...g, fixtures: g.fixtures.filter((fx) => esDeFavoritos(seguidos!, fx.teams.home.id, fx.teams.away.id)) }
-        : g,
-    )
-    .filter((g) => g.fixtures.length > 0);
   // Los partidos de tus equipos ⭐, los primeros (como en el feed de hoy).
   const deFavoritos =
     tieneSeguidos && !soloFav
@@ -162,7 +171,17 @@ export default function HomeFechas({
         children
       ) : cargando ? (
         <p className="panel hfechas__aviso">Cargando partidos…</p>
-      ) : grupos.length === 0 ? (
+      ) : estado === "error" ? (
+        <p className="panel hfechas__aviso" role="alert">
+          No pudimos cargar los partidos{" "}
+          <button type="button" className="hfechas__volver" onClick={() => elegir(elegido)}>
+            Reintentar
+          </button>{" "}
+          <button type="button" className="hfechas__volver" onClick={() => elegir(hoy)}>
+            Volver a hoy
+          </button>
+        </p>
+      ) : estado === "vacio" ? (
         <p className="panel hfechas__aviso">
           {soloFav && tieneSeguidos ? "Ese día no jugó ninguno de tus favoritos." : "Ese día no hay partidos de nuestras competiciones."}{" "}
           <button type="button" className="hfechas__volver" onClick={() => elegir(hoy)}>

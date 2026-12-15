@@ -57,6 +57,14 @@ describe("enlaces de liga", () => {
     expect(href).not.toContain("PACHA");
   });
 
+  it("conserva la jornada y solo añade el id de una liga privada", () => {
+    const ruta = "/adivina/partidos?j=17";
+    const activa = pickLeague([publica, privada], privada.code);
+    expect(leagueHref(ruta, activa)).toBe(`${ruta}&liga=${privada.id}`);
+    expect(leagueHref(ruta, publica)).toBe(ruta);
+    expect(leagueHref(ruta, null)).toBe(ruta);
+  });
+
   it("sin liga devuelve la ruta tal cual", () => {
     expect(leagueHref("/adivina/ranking", null)).toBe("/adivina/ranking");
   });

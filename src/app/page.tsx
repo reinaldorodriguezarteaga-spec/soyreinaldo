@@ -62,12 +62,16 @@ async function HomeStandings({ slug }: { slug: string }) {
 }
 
 export default async function Home() {
-  const [stats, inApp, supabase] = await Promise.all([getSocialStats(), isAppRequest(), createClient()]);
   // Con sesión, la portada va directa a lo suyo (31-oct, estilo FotMob): la
   // presentación grande es para quien llega por primera vez.
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // Las cifras sociales (con caché) arrancan a la vez que la sesión: solo se
+  // esperan si no hay usuario, y entonces ya están casi listas.
+  const statsP = getSocialStats();
+  const [inApp, { data: { user } }] = await Promise.all([
+    isAppRequest(),
+    createClient().then((supabase) => supabase.auth.getUser()),
+  ]);
+  const stats = user ? null : await statsP;
   const fecha = new Intl.DateTimeFormat("es-ES", {
     timeZone: "Europe/Madrid",
     weekday: "long",
@@ -136,12 +140,12 @@ export default async function Home() {
 
             <div className="stats">
               <div className="stat">
-                <div className="stat__num">{stats.total_followers}</div>
+                <div className="stat__num">{stats?.total_followers}</div>
                 <div className="stat__lbl">Seguidores</div>
               </div>
               <div className="stat">
                 <div className="stat__num">
-                  {stats.ig_views_monthly.replace(/^\+/, "")}
+                  {stats?.ig_views_monthly.replace(/^\+/, "")}
                 </div>
                 <div className="stat__lbl">Visualizaciones/mes</div>
               </div>
