@@ -3678,6 +3678,26 @@ body:has(.ytpill) .chatr-burbuja { bottom: calc(80px + var(--tabbar-alto, env(sa
 .jornada-home__fila a:not(.btn), a.jornada-home, .pron-fila a, .carnet__datos a {
   color: var(--accent); font-weight: 650;
 }
+/* «Tu jornada» como columna: la tabla ocupa el hueco y se funde abajo. */
+.jornada-home { display: flex; flex-direction: column; }
+.jornada-home__liga { flex: 1; display: flex; flex-direction: column; min-height: 0; border-top: 1px solid var(--line); margin-top: 14px; padding-top: 12px; }
+.jornada-home__resumen { font-size: .9rem; color: var(--text-dim); margin: 0 0 8px; }
+.jornada-home__resumen strong { color: var(--text); }
+.jornada-home__tabla {
+  list-style: none; margin: 0; padding: 0; flex: 1 1 0; min-height: 150px; max-height: 230px; overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent);
+  mask-image: linear-gradient(to bottom, #000 55%, transparent);
+}
+.jornada-home__tabla li { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 6px 4px; border-bottom: 1px solid var(--line); font-size: .875rem; }
+.jornada-home__tabla .pos { color: var(--text-dim); font-variant-numeric: tabular-nums; text-align: right; }
+.jornada-home__tabla .nom { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jornada-home__tabla .pts { font-weight: 700; font-variant-numeric: tabular-nums; }
+.jornada-home__tabla li:first-child .pts { color: var(--premio); }
+.jornada-home__tabla li.yo { background: var(--selection); border-radius: var(--radius); }
+.jornada-home__ver { margin-top: 10px; color: var(--accent); font-weight: 650; align-self: flex-start; }
+@media (min-width: 1100px) {
+  .jornada-home__tabla { max-height: none; }
+}
 .jornada-home--breve { padding: 12px; font-size: clamp(.78rem, 3.6vw, .95rem); }
 @media (max-width: 380px) {
   .jornada-home--breve span { display: none; }

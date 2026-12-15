@@ -12,7 +12,6 @@ import MiEquipoCard, { modoMiEquipo } from "@/components/MiEquipoCard";
 import RetosPendientes from "@/components/RetosPendientes";
 import HomeAnalysisCard from "@/components/HomeAnalysisCard";
 import HomeReinaldo from "@/components/HomeReinaldo";
-import HomeEncuestas from "@/components/HomeEncuestas";
 import RetoDelDia from "@/components/juegos/RetoDelDia";
 import NewsCard from "@/components/NewsCard";
 import RailStandings from "@/components/RailStandings";
@@ -190,12 +189,6 @@ export default async function Home() {
               <Suspense fallback={<SkeletonCard />}>
                 <HomeReinaldo />
               </Suspense>
-              <Suspense fallback={null}>
-                <HomeEncuestas />
-              </Suspense>
-              {/* El reto del día y tu racha (25-nov): la razón para volver
-                  cada día. Se pinta en el navegador (día de Madrid). */}
-              <RetoDelDia enPortada />
               <HomeAnalysisCard saltar={1} />
             </div>
 
@@ -218,6 +211,10 @@ export default async function Home() {
               <Suspense fallback={null}>
                 <NewsCard />
               </Suspense>
+              {/* El reto del día y tu racha (25-nov): la razón para volver
+                  cada día. En el lateral desde el 15-dic (pedido del dueño,
+                  por simetría); la encuesta «Opina» salió de la portada. */}
+              <RetoDelDia enPortada />
             </aside>
           </div>
         </div>
