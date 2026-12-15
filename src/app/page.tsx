@@ -15,7 +15,6 @@ import HomeReinaldo from "@/components/HomeReinaldo";
 import HomeEncuestas from "@/components/HomeEncuestas";
 import RetoDelDia from "@/components/juegos/RetoDelDia";
 import NewsCard from "@/components/NewsCard";
-import TransfersCard from "@/components/TransfersCard";
 import RailStandings from "@/components/RailStandings";
 import { InstagramLogo, WhatsAppLogo } from "@/components/social-logos";
 import { getSocialStats } from "@/lib/social-stats";
@@ -163,17 +162,25 @@ export default async function Home() {
 
       <section className="section" style={{ paddingTop: user ? 20 : 44, paddingBottom: 10 }}>
         <div className="wrap">
-          <div className="home-feed">
-            <div className="home-feed__main">
+          {/* Tu equipo, a todo el ancho (15-dic, pedido del dueño): así la
+              columna de la derecha (tablas, noticias) arranca a la altura de
+              los partidos de hoy. Los tres bloques son solo para quien tiene
+              sesión. */}
+          {user && (
+            <div className="home-feed__top">
               <Suspense fallback={null}>
                 <BienvenidaPasos />
               </Suspense>
-              <Suspense fallback={user ? <SkeletonCard /> : null}>
+              <Suspense fallback={<SkeletonCard />}>
                 <MiEquipoCard />
               </Suspense>
               <Suspense fallback={null}>
                 <RetosPendientes />
               </Suspense>
+            </div>
+          )}
+          <div className="home-feed">
+            <div className="home-feed__main">
               <Suspense fallback={<SkeletonLista filas={6} etiqueta="Cargando partidos…" />}>
                 <HomeScoreboard />
               </Suspense>
@@ -199,11 +206,14 @@ export default async function Home() {
               <Suspense fallback={<SkeletonLista filas={5} etiqueta="Cargando la clasificación…" />}>
                 <HomeStandings slug="laliga" />
               </Suspense>
-              <Suspense fallback={null}>
-                <TransfersCard />
-              </Suspense>
               <Suspense fallback={<SkeletonLista filas={5} etiqueta="Cargando la clasificación…" />}>
                 <HomeStandings slug="premier" />
+              </Suspense>
+              {/* Adivina el marcador, encima de las noticias (15-dic, pedido del
+                  dueño; antes iba abajo, junto al café). Los fichajes salieron
+                  de aquí: fuera del mercado no llaman la atención. */}
+              <Suspense fallback={null}>
+                <HomePromoQuiniela compacta />
               </Suspense>
               <Suspense fallback={null}>
                 <NewsCard />
@@ -216,16 +226,13 @@ export default async function Home() {
       {/* MESSI VS RONALDO a la izquierda; quiniela y café apilados a la
           derecha, a la misma altura (3-nov). En el móvil, una debajo de otra. */}
       <section className="section" style={{ paddingTop: 24, paddingBottom: 8 }}>
-        <div className="wrap home-duo">
+        <div className={`wrap home-duo${inApp ? " home-duo--solo" : ""}`}>
           <Suspense fallback={null}>
             <GoatsCard enlace />
           </Suspense>
-          <div className="home-duo__col">
-            <Suspense fallback={null}>
-              <HomePromoQuiniela />
-            </Suspense>
-            {/* En la app no se dona (las tiendas no lo dejan): fuera la tarjeta. */}
-            {!inApp && (
+          {/* En la app no se dona (las tiendas no lo dejan): fuera la tarjeta. */}
+          {!inApp && (
+            <div className="home-duo__col">
               <div className="panel home-cafe" id="cafe">
                 <p className="eyebrow">Apoya el proyecto</p>
                 <h2 className="feat__title" style={{ fontSize: "clamp(1.7rem, 3.4vw, 2.6rem)", marginTop: 4 }}>
@@ -237,8 +244,8 @@ export default async function Home() {
                 </p>
                 <DonationBlock />
               </div>
-            )}
-          </div>
+            </div>
+          )}
         </div>
       </section>
 
@@ -362,14 +369,14 @@ export default async function Home() {
   );
 }
 
-async function HomePromoQuiniela() {
+async function HomePromoQuiniela({ compacta = false }: { compacta?: boolean }) {
   const baremo = await getBaremoPublico();
   return (
-    <Link href="/adivina" className="panel promopanel">
+    <Link href="/adivina" className={`panel promopanel${compacta ? " promopanel--compacta" : ""}`}>
       <p className="eyebrow"><Trophy className="ico-txt" aria-hidden /> Nuevo · Gratis</p>
       <h2
         className="feat__title"
-        style={{ fontSize: "clamp(1.7rem, 3.4vw, 2.6rem)", marginTop: 4 }}
+        style={{ fontSize: compacta ? "1.6rem" : "clamp(1.7rem, 3.4vw, 2.6rem)", marginTop: 4 }}
       >
         <T>Adivina el marcador de LaLiga.</T>
       </h2>
