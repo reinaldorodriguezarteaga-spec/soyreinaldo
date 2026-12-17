@@ -5,6 +5,7 @@ import {
   type PlayerGlobalSearchResult,
   type TeamSearchResult,
 } from "@/lib/sports/api-football";
+import { busquedaDeEquipo } from "@/lib/sports/alias-equipos";
 import { seguimosSuPais, slugParaEquipo } from "@/lib/sports/search-links";
 import { clientePublico } from "@/lib/supabase/publico";
 
@@ -99,7 +100,8 @@ export async function GET(req: Request) {
   }
   try {
     const [equipos, jugadores] = await Promise.all([
-      searchTeamsGlobal(q),
+      // «psg» → «Paris Saint Germain»: la API solo encuentra el nombre oficial.
+      searchTeamsGlobal(busquedaDeEquipo(q)),
       jugadoresOrdenados(q),
     ]);
     return NextResponse.json({
