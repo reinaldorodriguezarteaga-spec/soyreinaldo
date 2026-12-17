@@ -125,6 +125,18 @@ const NOMBRE_VISIBLE: Record<string, string> = {
  * del filial con el dorsal de Joan García). Por id del API. */
 export const FUERA_DE_PLANTILLA = new Set<number>([543468]);
 
+/** Jugadores a los que el API pone un nombre que no es por el que se les
+ * conoce. Por id, porque el nombre solo no basta: Carreras viene como
+ * «Álvaro Fernández» (su primer apellido) y hay más «Álvaro Fernández» (el
+ * dueño, 17-dic: en la pizarra salía «Fernández»). */
+const NOMBRE_POR_ID: Record<number, string> = {
+  284300: "Álvaro Carreras",
+};
+
+export function nombreDeJugador(id: number | null | undefined, nombre: string): string {
+  return (id != null && NOMBRE_POR_ID[id]) || nombre;
+}
+
 /** El nombre con el que se enseña a un jugador en las plantillas: el que se
  * le ha fijado a mano, su alias («Raphinha») o, si el API trae los dos
  * apellidos, nombre y primer apellido («Giuliano Simeone Baldini» →

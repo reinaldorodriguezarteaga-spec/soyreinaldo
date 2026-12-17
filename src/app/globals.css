@@ -3820,7 +3820,16 @@ a.mp-partido:focus-visible::after { outline: 2px solid var(--accent); outline-of
 }
 /* El primer goleador y los siguientes ocupan el mismo renglón reservado. */
 .mp-eventos { height: 25px; }
-.mp-eventos .mp-autores { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mp-eventos .mp-autores { flex-direction: row; gap: 12px; white-space: nowrap; overflow: hidden; }
+.mp-eventos .mp-autores__lado { flex: 0 1 auto; }
+.mp-eventos .mp-autores__lado > span { overflow: hidden; text-overflow: ellipsis; }
+/* Goleadores por equipo (17-dic): una línea por lado, con su escudo. */
+.mp-autores { display: flex; flex-direction: column; gap: 2px; }
+.mp-autores__lado { display: flex; align-items: flex-start; gap: 5px; min-width: 0; }
+.mp-autores__lado img { width: 13px; height: 13px; object-fit: contain; flex: none; margin-top: 1.5px; }
+.mp-destacado .mp-autores { display: grid; grid-template-columns: 1fr 1fr; column-gap: 20px; text-align: left; }
+.mp-destacado .mp-autores__lado[data-lado="home"] { grid-column: 1; justify-content: flex-end; text-align: right; }
+.mp-destacado .mp-autores__lado[data-lado="away"] { grid-column: 2; }
 .mp-duelo .mp-equipo { position: relative; }
 .mp-duelo .mp-roja { position: absolute; top: 0; right: 0; }
 

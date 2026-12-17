@@ -8,6 +8,8 @@ import { esDeFavoritos, type Seguidos } from "@/lib/favoritos-puros";
 import { hrefPartido } from "@/lib/sports/enlaces";
 import { agruparCompeticion, estadoPartido, falta, lados, type Lado } from "@/lib/sports/marcadores";
 import type { Pronosticos } from "@/lib/sports/marcadores-servidor";
+import type { FixtureGoal } from "@/lib/sports/api-football";
+import { nombreCorto } from "@/lib/sports/nombres";
 import type { CalendarFixture } from "@/lib/sports/widget-data";
 
 type Datos = {
@@ -55,13 +57,34 @@ function Equipo({ fx, lado, grande = false }: { fx: CalendarFixture; lado: Lado;
   </span>;
 }
 
+/** Goles de un lado, con el nombre corto y los del mismo jugador juntos
+ * («Ronaldo 66′ 82′»). El autogol cuenta para el equipo al que sube. */
+function golesDe(goles: FixtureGoal[]) {
+  const porJugador = new Map<string, string[]>();
+  for (const g of goles) {
+    const marca = (g.minute == null ? "" : g.minute + "′")
+      + (g.detail === "Penalty" ? " (p)" : g.detail === "Own Goal" ? " (p. p.)" : "");
+    const quien = nombreCorto(g.player);
+    porJugador.set(quien, [...(porJugador.get(quien) ?? []), marca]);
+  }
+  return [...porJugador].map(([quien, marcas]) => [quien, ...marcas.filter(Boolean)].join(" ")).join(" · ");
+}
+
+/** Goleadores separados por equipo, con su escudo (el dueño, 17-dic: «los
+ * goleadores no se distinguen» cuando iban todos en una sola línea). */
 function Goleadores({ fx }: { fx: CalendarFixture }) {
   const goles = fx.ev?.goals;
   if (!goles?.length) return null;
-  const autores = goles.map(g =>
-    g.player + (g.minute == null ? "" : " " + g.minute + "′") + (g.detail === "Own Goal" ? " (p. p.)" : "")
-  ).join(" · ");
-  return <div className="mp-autores" title={autores}>⚽ {autores}</div>;
+  const grupos = lados
+    .map(l => ({ l, equipo: fx.teams[l], texto: golesDe(goles.filter(g => g.teamId === fx.teams[l].id)) }))
+    .filter(g => g.texto);
+  if (!grupos.length) return null;
+  return <div className="mp-autores">
+    {grupos.map(({ l, equipo, texto }) => <span key={l} className="mp-autores__lado" data-lado={l} title={equipo.name + ": " + texto}>
+      {equipo.logo && <Image src={equipo.logo} width={13} height={13} alt="" unoptimized />}
+      <span><span className="sr-only">Goles de {equipo.name}: </span>{texto}</span>
+    </span>)}
+  </div>;
 }
 
 function enlace(fx: CalendarFixture) {

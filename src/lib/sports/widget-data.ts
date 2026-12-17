@@ -24,7 +24,7 @@ import {
 } from "./api-football";
 import { readCache } from "./sports-cache";
 import { gruposDirectoExtras } from "./directo-extras";
-import { equiposEnEspanol } from "./nombres";
+import { equiposEnEspanol, nombreDeJugador } from "./nombres";
 import {
   CALENDAR_EXTRA_LEAGUES,
   COMPETITIONS,
@@ -117,7 +117,7 @@ export async function attachEvents(fixtures: Fixture[]): Promise<WcFixture[]> {
   const plantillas = await Promise.all(
     equipos.map((id) => readCache<SquadPlayer[]>(teamSquadCacheKey(id), 7 * 86_400).catch(() => null)),
   );
-  const conocido = new Map<number, string>(plantillas.flatMap((ps) => (ps ?? []).map((p) => [p.id, p.name] as const)));
+  const conocido = new Map<number, string>(plantillas.flatMap((ps) => (ps ?? []).map((p) => [p.id, nombreDeJugador(p.id, p.name)] as const)));
   const renombrar = <T extends { player: string; playerId?: number | null }>(e: T): T => {
     const n = e.playerId != null ? conocido.get(e.playerId) : undefined;
     return n ? { ...e, player: n } : e;
