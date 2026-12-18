@@ -31,6 +31,11 @@ const ALIAS: Record<string, string> = {
   spurs: "Tottenham",
   bvb: "Borussia Dortmund",
   dortmund: "Borussia Dortmund",
+  // El dueño, 18-dic: «el BVB puede ser también el Borussia o el Dortmund».
+  borussia: "Borussia Dortmund",
+  borusia: "Borussia Dortmund",
+  "borussia dortmund": "Borussia Dortmund",
+  "borusia dortmund": "Borussia Dortmund",
   juve: "Juventus",
   bilbao: "Athletic Club",
   "athletic bilbao": "Athletic Club",

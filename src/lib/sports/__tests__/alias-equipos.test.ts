@@ -11,6 +11,9 @@ describe("busquedaDeEquipo", () => {
     expect(busquedaDeEquipo("Man Utd")).toBe("Manchester United");
     expect(busquedaDeEquipo("spurs")).toBe("Tottenham");
     expect(busquedaDeEquipo("City")).toBe("Manchester City");
+    expect(busquedaDeEquipo("Borusia")).toBe("Borussia Dortmund");
+    expect(busquedaDeEquipo("borussia")).toBe("Borussia Dortmund");
+    expect(busquedaDeEquipo("Dortmund")).toBe("Borussia Dortmund");
     expect(busquedaDeEquipo("united")).toBe("Manchester United");
   });
   it("deja lo demás tal cual", () => {
