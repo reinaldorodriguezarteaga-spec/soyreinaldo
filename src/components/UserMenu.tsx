@@ -7,13 +7,13 @@ import { createClient } from "@/lib/supabase/client";
 import { signOut } from "@/app/login/actions";
 import type { User } from "@supabase/supabase-js";
 
-type AdminLink = { href: string; label: string; externo?: boolean };
+export type AdminLink = { href: string; label: string; externo?: boolean };
 
 // Escribir va primero: es lo que más se usa y lo único que no puede copiar
 // la competencia. El resto de apps y URLs de un directo (multichat,
 // marcadores para OBS) van aparte, en la subpestaña "Directos" — de aquí
 // no se toca nada más entre partido y partido.
-const ADMIN_LINKS: AdminLink[] = [
+export const ADMIN_LINKS: AdminLink[] = [
   { href: "/admin/analisis", label: "Escribir análisis" },
   { href: "/admin/metricas", label: "Métricas" },
   { href: "/admin/ligas", label: "Ligas" },
@@ -23,7 +23,7 @@ const ADMIN_LINKS: AdminLink[] = [
 ];
 
 /** Qué permiso abre cada atajo (migración 087). */
-const PERMISO_DE: Record<string, string | undefined> = {
+export const PERMISO_DE: Record<string, string | undefined> = {
   "/admin/analisis": "analisis",
   "/admin/imagenes": "imagenes",
 };
@@ -31,7 +31,7 @@ const PERMISO_DE: Record<string, string | undefined> = {
 // Apps hermanas fuera de esta web y URLs para pegar en OBS — todo lo que
 // hace falta a mano durante un directo, agrupado aparte porque antes había
 // que ir pidiéndolo enlace a enlace.
-const DIRECTOS_LINKS: AdminLink[] = [
+export const DIRECTOS_LINKS: AdminLink[] = [
   { href: "https://chat.soyreinaldo.com", label: "Multichat", externo: true },
   {
     href: "https://chat.soyreinaldo.com/marcador/control",

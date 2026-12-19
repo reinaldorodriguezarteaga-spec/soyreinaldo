@@ -3317,15 +3317,27 @@ select.field { appearance: none; }
     height: var(--tabbar-alto); padding: 4px 4px var(--tabbar-hueco);
     background: var(--surface); border-top: 1px solid var(--line);
   }
-  .tabbar a {
+  /* Fija: las cuatro secciones y la lupa son cinco celdas iguales. */
+  .tabbar__grupo { display: contents; }
+  .tabbar a, .tabbar__buscar {
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
     color: var(--text); text-decoration: none; font-size: clamp(.72rem, 3.5vw, .8125rem);
     font-weight: 600; border-radius: var(--radius-lg);
+    border: 0; background: none; font-family: inherit; padding: 0; cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
   }
+  /* Adivina, en el centro y destacada (18-dic, «como FotMob»). */
+  .tabbar__centro svg {
+    box-sizing: content-box; padding: 5px; border-radius: 999px;
+    background: var(--accent-fill); color: var(--on-accent);
+    width: 20px; height: 20px; margin-top: -4px;
+  }
+  .tabbar__centro.is-on svg { box-shadow: 0 0 0 3px color-mix(in oklch, var(--accent) 35%, transparent); }
   .tabbar span { max-width: 100%; overflow-wrap: anywhere; line-height: 1.15; }
   .tabbar a.is-on { color: var(--accent); background: var(--selection); }
   .tabbar a.is-on svg { stroke-width: 2.2; }
-  .tabbar a:active svg { transform: scale(0.88); }
+  .tabbar a:active svg, .tabbar__buscar:active svg { transform: scale(0.88); }
+  .tabbar svg { transition: transform 0.12s; }
   .livepill, .ytpill, .ytplayer { transition: bottom 0.25s ease; }
   @media (prefers-reduced-motion: reduce) {
     .livepill, .ytpill, .ytplayer { transition: none; }
@@ -3889,28 +3901,131 @@ a.mp-partido:focus-visible::after { outline: 2px solid var(--accent); outline-of
 @media (max-width: 767px) {
   :root:not([data-barra="fija"]):has(.tabbar) { --tabbar-alto: calc(62px + var(--tabbar-hueco) + 8px); }
   :root:not([data-barra="fija"]) .tabbar {
-    inset: auto 12px var(--tabbar-hueco);
-    height: 62px; padding: 4px; border-radius: 999px;
+    inset: auto 10px var(--tabbar-hueco);
+    display: flex; gap: 8px; align-items: stretch;
+    height: 62px; padding: 0; background: none; border: 0; pointer-events: none;
+  }
+  :root:not([data-barra="fija"]) .tabbar__grupo,
+  :root:not([data-barra="fija"]) .tabbar__buscar {
+    pointer-events: auto;
     border: 1px solid color-mix(in oklch, var(--text) 14%, transparent);
     background: color-mix(in oklch, var(--surface) 74%, transparent);
     backdrop-filter: blur(22px) saturate(180%); -webkit-backdrop-filter: blur(22px) saturate(180%);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 10px 30px rgba(0, 0, 0, 0.45);
   }
-  :root[data-tema="claro"]:not([data-barra="fija"]) .tabbar {
+  :root[data-tema="claro"]:not([data-barra="fija"]) :is(.tabbar__grupo, .tabbar__buscar) {
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 8px 24px rgba(15, 20, 35, 0.16);
   }
-  :root:not([data-barra="fija"]) .tabbar a { border-radius: 999px; -webkit-tap-highlight-color: transparent; }
+  :root:not([data-barra="fija"]) .tabbar__grupo {
+    flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+    padding: 4px; border-radius: 999px;
+  }
+  :root:not([data-barra="fija"]) .tabbar a { border-radius: 999px; }
   :root:not([data-barra="fija"]) .tabbar a.is-on { background: color-mix(in oklch, var(--text) 12%, transparent); }
+  :root:not([data-barra="fija"]) .tabbar__centro.is-on { background: none; }
+  :root:not([data-barra="fija"]) .tabbar__buscar { flex: none; width: 62px; border-radius: 50%; }
+  :root:not([data-barra="fija"]) .tabbar__buscar span { display: none; }
 }
 @media (max-width: 359px) {
-  :root:not([data-barra="fija"]) .tabbar { inset-inline: 4px; }
+  :root:not([data-barra="fija"]) .tabbar { inset-inline: 4px; gap: 4px; }
+  :root:not([data-barra="fija"]) .tabbar__buscar { width: 54px; }
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  :root:not([data-barra="fija"]) .tabbar { background: var(--surface); }
+  :root:not([data-barra="fija"]) :is(.tabbar__grupo, .tabbar__buscar) { background: var(--surface); }
 }
+/* Hojas que suben desde abajo (buscador y menú «Más», 18-dic). */
+.hoja-fondo {
+  position: fixed; inset: 0; z-index: 90; background: rgb(0 0 0 / 0.5);
+  display: flex; flex-direction: column; justify-content: flex-end;
+  animation: hoja-fondo 0.18s ease;
+}
+@keyframes hoja-fondo { from { opacity: 0; } }
+@keyframes hoja-sube { from { transform: translateY(24px); opacity: 0.4; } }
+@media (prefers-reduced-motion: reduce) { .hoja-fondo, .hoja { animation: none; } }
+.hoja, .buscabajo {
+  background: var(--surface); border-radius: 24px 24px 0 0;
+  border-top: 1px solid var(--line);
+  padding-bottom: max(12px, env(safe-area-inset-bottom, 0px));
+  animation: hoja-sube 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+  max-height: 88dvh; display: flex; flex-direction: column;
+}
+.buscabajo { height: 80dvh; }
+.buscabajo__res { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 12px 12px 4px; }
+.buscabajo__fila { display: flex; align-items: center; gap: 10px; padding: 8px 12px 4px; border-top: 1px solid var(--line); }
+.buscabajo__caja {
+  flex: 1; display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 14px;
+  border-radius: 999px; background: var(--surface-2); color: var(--text-dim);
+}
+.buscabajo__caja input { flex: 1; min-width: 0; border: 0; background: none; color: var(--text); font: inherit; font-size: 1rem; outline: none; }
+.buscabajo__cancelar { border: 0; background: none; color: var(--accent); font: inherit; font-weight: 600; padding: 8px 2px; cursor: pointer; }
 /* El selector de la barra, solo donde hay barra. */
 @media (min-width: 768px) { .nav__barra { display: none; } }
 .nav__tema > span { min-width: 7.5em; }
 /* Tema una sola vez (18-dic): donde hay menú ☰ (< 1280 px) va en el menú;
    en el pie solo en el ordenador ancho, que no tiene menú. */
 @media (max-width: 1279px) { .foot__tema { display: none; } }
+
+/* Menú «Más» (18-dic): cuadrícula de iconos en una hoja desde abajo. */
+.hoja__asa { width: 38px; height: 5px; border-radius: 999px; background: color-mix(in oklch, var(--text) 22%, transparent); margin: 8px auto 0; flex: none; }
+.masmenu__cab { display: flex; align-items: center; gap: 8px; padding: 10px 18px 6px; flex: none; }
+.masmenu__cab h2 { flex: 1; margin: 0; font-size: 1.35rem; font-weight: 800; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.masmenu__atras { display: grid; place-items: center; width: 36px; height: 36px; margin-left: -8px; border: 0; border-radius: 50%; background: none; color: var(--text); cursor: pointer; }
+.masmenu__cara { width: 38px; height: 38px; border-radius: 50%; border: 0; background: var(--accent-fill); color: var(--on-accent); font: inherit; font-weight: 700; cursor: pointer; }
+.masmenu__entrar { color: var(--accent); font-weight: 700; text-decoration: none; padding: 8px 4px; }
+.masmenu__cuerpo { overflow-y: auto; overscroll-behavior: contain; padding: 6px 14px 8px; }
+.masmenu__rejilla { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.masmenu__rejilla :is(a, button) {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+  width: 100%; min-height: 86px; padding: 10px 6px; border: 0; border-radius: 18px;
+  background: var(--surface-2); color: var(--text); font: inherit; font-size: 0.8rem; font-weight: 600;
+  text-align: center; line-height: 1.2; text-decoration: none; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; transition: transform 0.12s, background 0.15s;
+}
+.masmenu__rejilla :is(a, button):active { transform: scale(0.96); }
+.masmenu__rejilla svg { width: 24px; height: 24px; color: var(--accent); }
+.masmenu__acceso { display: grid; gap: 8px; margin-top: 14px; }
+.masmenu__ajustes { display: grid; gap: 10px; padding-bottom: 8px; }
+.masmenu__ajuste { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-radius: 16px; background: var(--surface-2); font-weight: 600; font-size: 0.92rem; }
+.masmenu__lista { display: flex; flex-direction: column; gap: 2px; padding-bottom: 6px; }
+.masmenu__lista > :is(a, form button) { display: block; padding: 12px 10px; border-radius: 12px; color: var(--text); text-decoration: none; font-weight: 600; }
+.masmenu__lista > a:active { background: var(--surface-2); }
+.masmenu__email { margin: 0 10px 8px; color: var(--text-dim); font-size: 0.85rem; overflow-wrap: anywhere; }
+.masmenu__grupo { margin: 12px 10px 2px; color: var(--text-dim); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.masmenu__salir { width: 100%; margin-top: 10px; border: 0; background: color-mix(in oklch, var(--mal) 14%, transparent); color: var(--mal); font: inherit; font-weight: 700; text-align: center; cursor: pointer; }
+.masmenu__comps { padding-bottom: 8px; }
+@media (min-width: 768px) {
+  .hoja, .buscabajo { width: min(520px, 100%); margin: 0 auto; }
+}
+/* En el móvil, la lupa y la cuenta viven abajo (barra y menú «Más»). */
+@media (max-width: 767px) {
+  body:has(.tabbar) .nav__cta > :is(.navsearch, .relative) { display: none; }
+}
+
+/* Filtro «En vivo» de la portada (18-dic). */
+.envivo-filtro { display: flex; flex-direction: column; gap: 12px; }
+.envivo-filtro__cab { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-weight: 800; font-size: 1.05rem; }
+.envivo-filtro__cab > span { display: inline-flex; align-items: center; gap: 8px; }
+:is(.livepill, .navlive).is-on { background: var(--ok, #16a34a); color: #fff; border-color: transparent; }
+button:is(.livepill, .navlive) { font-family: inherit; cursor: pointer; }
+body:has(.hoja-fondo) :is(.livepill, .ytpill, .chatr-burbuja) { display: none; }
+.ligas-lista { padding: 8px 12px; }
+
+/* Al bajar, la cápsula encoge a solo iconos y se estrecha hacia el centro;
+   al subir, vuelve (2-nov «como Instagram», recuperado el 18-dic). La clase
+   la pone BarraInferior en <html>. Las pastillas fijas bajan con ella
+   porque cuelgan de --tabbar-alto; el hueco de la página no cambia. */
+@media (max-width: 767px) {
+  :root:not([data-barra="fija"]) body { padding-bottom: calc(62px + var(--tabbar-hueco) + 8px); }
+  :root:not([data-barra="fija"]) .tabbar { transition: height 0.25s ease, left 0.25s ease, right 0.25s ease; }
+  :root:not([data-barra="fija"]) .tabbar__buscar { transition: width 0.25s ease; }
+  :root:not([data-barra="fija"]) .tabbar__grupo span { max-height: 1.2em; overflow: hidden; transition: max-height 0.25s ease, opacity 0.2s; }
+  :root.tabbar-mini:not([data-barra="fija"]):has(.tabbar) { --tabbar-alto: calc(48px + var(--tabbar-hueco) + 8px); }
+  :root.tabbar-mini:not([data-barra="fija"]) .tabbar { height: 48px; left: 16%; right: 16%; }
+  :root.tabbar-mini:not([data-barra="fija"]) .tabbar__buscar { width: 48px; }
+  :root.tabbar-mini:not([data-barra="fija"]) .tabbar__grupo span { max-height: 0; opacity: 0; }
+  :root.tabbar-mini:not([data-barra="fija"]) .tabbar svg { width: 20px; height: 20px; }
+  :root.tabbar-mini:not([data-barra="fija"]) .tabbar__centro svg { padding: 3px; margin-top: 0; }
+  @media (prefers-reduced-motion: reduce) {
+    :root:not([data-barra="fija"]) :is(.tabbar, .tabbar__buscar, .tabbar__grupo span) { transition: none; }
+  }
+}

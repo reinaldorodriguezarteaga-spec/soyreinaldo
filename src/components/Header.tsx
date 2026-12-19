@@ -1,8 +1,6 @@
 "use client";
 
 import { MessageCircle } from "lucide-react";
-import SelectorTema from "@/components/SelectorTema";
-import SelectorBarra from "@/components/SelectorBarra";
 import { ocultarBurbuja } from "@/lib/chat/burbuja";
 import BackButton from "@/components/BackButton";
 import CompeticionesMenu from "@/components/CompeticionesMenu";
@@ -12,6 +10,8 @@ import { usePathname } from "next/navigation";
 import { Suspense, use, useEffect, useRef, useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import UserMenu from "./UserMenu";
+import MenuMas from "@/components/MenuMas";
+import { alternarSoloVivo, useSoloVivo } from "@/lib/filtro-vivo";
 import { T } from "@/components/EnApp";
 
 const PRODUCTOS = [
@@ -105,9 +105,6 @@ export default function Header({
   const [openMenu, setOpenMenu] = useState<
     "favoritos" | "competiciones" | "contacto" | "productos" | "pizarra" | null
   >(null);
-  const [mAcc, setMAcc] = useState<
-    "favoritos" | "competiciones" | "contacto" | "productos" | "pizarra" | null
-  >(null);
   const linksRef = useRef<HTMLDivElement>(null);
   // Buscador desplegable del header: mientras está abierto, los enlaces del
   // nav se apartan hacia abajo y la barra ocupa su sitio.
@@ -134,7 +131,6 @@ export default function Header({
     setPrevPath(pathname);
     setOpenMenu(null);
     setMobileOpen(false);
-    setMAcc(null);
     setBuscando(false);
   }
 
@@ -341,153 +337,14 @@ export default function Header({
             </div>
           </div>
 
-          {/* Menú móvil desplegable */}
+          {/* Menú «Más»: hoja que sube desde abajo (18-dic, como FotMob). */}
           {mobileOpen && (
-            <div className="nav__movil min-[1280px]:hidden border-t border-[var(--line)] py-3">
-              <div className="flex flex-col gap-1">
-                {/* Favoritos acordeón — primero. Lo que ya está en la barra de
-                    abajo (favoritos, análisis, juegos, quiniela) va en .nav__dup:
-                    se oculta mientras esa barra se ve (móvil). */}
-                {favorites.length > 0 && (
-                  <div className="nav__dup">
-                    <button
-                      type="button"
-                      className="navacc__btn"
-                      aria-expanded={mAcc === "favoritos"}
-                      onClick={() =>
-                        setMAcc((m) => (m === "favoritos" ? null : "favoritos"))
-                      }
-                    >
-                      Favoritos <Caret />
-                    </button>
-                    {mAcc === "favoritos" && (
-                      <div className="navacc__sub">
-                        {favorites.map((f) => (
-                          <Link key={`${f.kind}-${f.linkPath}`} href={f.linkPath}>
-                            {f.label}
-                          </Link>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {/* Competiciones acordeón */}
-                <button
-                  type="button"
-                  className="navacc__btn"
-                  aria-expanded={mAcc === "competiciones"}
-                  onClick={() =>
-                    setMAcc((m) => (m === "competiciones" ? null : "competiciones"))
-                  }
-                >
-                  Competiciones <Caret />
-                </button>
-                {mAcc === "competiciones" && (
-                  <div className="navacc__sub navacc__sub--comps">
-                    <CompeticionesMenu />
-                  </div>
-                )}
-
-                <div className="nav__dup">
-                {NAV_LINKS.slice(0, 1).map((n) => (
-                  <MobileLink key={n.href} href={n.href}>
-                    <T>{n.label}</T>
-                  </MobileLink>
-                ))}
-                </div>
-                {/* La Pizarra salió de la barra de abajo (31-oct): aquí se ve
-                    siempre, también en el móvil. */}
-                <button
-                  type="button"
-                  className="navacc__btn"
-                  aria-expanded={mAcc === "pizarra"}
-                  onClick={() => setMAcc((m) => (m === "pizarra" ? null : "pizarra"))}
-                >
-                  Pizarra <Caret />
-                </button>
-                {mAcc === "pizarra" && (
-                  <div className="navacc__sub">
-                    {PIZARRAS.map((p) => (
-                      <Link key={p.href} href={p.href}>
-                        {p.label}
-                      </Link>
-                    ))}
-                  </div>
-                )}
-                <div className="nav__dup">
-                {NAV_LINKS.slice(1).map((n) => (
-                  <MobileLink key={n.href} href={n.href}>
-                    <T>{n.label}</T>
-                  </MobileLink>
-                ))}
-                </div>
-
-                {/* Contacto y redes acordeón */}
-                <button
-                  type="button"
-                  className="navacc__btn"
-                  aria-expanded={mAcc === "contacto"}
-                  onClick={() =>
-                    setMAcc((m) => (m === "contacto" ? null : "contacto"))
-                  }
-                >
-                  Contacto y redes <Caret />
-                </button>
-                {mAcc === "contacto" && (
-                  <div className="navacc__sub">
-                    {CONTACTO.map((c) => (
-                      <Link key={c.href} href={c.href}>
-                        {c.label}
-                      </Link>
-                    ))}
-                  </div>
-                )}
-
-                {/* Productos acordeón */}
-                <button
-                  type="button"
-                  className="navacc__btn"
-                  aria-expanded={mAcc === "productos"}
-                  onClick={() =>
-                    setMAcc((m) => (m === "productos" ? null : "productos"))
-                  }
-                >
-                  Productos <Caret />
-                </button>
-                {mAcc === "productos" && (
-                  <div className="navacc__sub">
-                    {PRODUCTOS.map((p) => (
-                      <Link key={p.href} href={p.href}>
-                        {p.label}
-                      </Link>
-                    ))}
-                  </div>
-                )}
-
-                <div className="nav__tema">
-                  <span>Tema</span>
-                  <SelectorTema />
-                </div>
-                {/* Solo en el móvil, que es donde está la barra (18-dic). */}
-                <div className="nav__tema nav__barra">
-                  <span>Barra de abajo</span>
-                  <SelectorBarra />
-                </div>
-                {!initialUser && (
-                  <>
-                    {/* Las dos puertas a la vista (31-oct, pedido del dueño): con
-                        solo «Iniciar sesión» no se entendía cómo crear la cuenta. */}
-                    <Link href="/signup" className="btn btn--accent mt-2 justify-center">
-                      Crear cuenta
-                    </Link>
-                    <Link href="/login" className="btn btn--ghost justify-center">
-                      Iniciar sesión
-                    </Link>
-                  </>
-                )}
-              </div>
-            </div>
+            <MenuMas
+              user={initialUser}
+              isAdmin={isAdmin}
+              permisos={permisos}
+              onCerrar={() => setMobileOpen(false)}
+            />
           )}
         </div>
       </nav>
@@ -504,29 +361,30 @@ export default function Header({
   );
 }
 
-function MobileLink({
-  href,
-  children,
-}: {
-  href: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <Link
-      href={href}
-      className="rounded-[10px] px-3 py-3 text-sm font-semibold text-[var(--text-dim)] transition hover:bg-[var(--surface-2)] hover:text-[var(--text)]"
-    >
-      {children}
-    </Link>
-  );
-}
-
-/** Solo las dos pastillas esperan el directo; el menú ya funciona mientras tanto. */
+/** Solo las dos pastillas esperan el directo; el menú ya funciona mientras tanto.
+ * En la portada no cambian de página: filtran la lista a lo que está en juego
+ * (18-dic, como FotMob). En el resto, llevan a /en-vivo como siempre. */
 function LiveMatchLink({ value, className, onNavigate }: {
   value: boolean | Promise<boolean>; className: string; onNavigate: () => void;
 }) {
   const live = typeof value === "boolean" ? value : use(value);
+  const pathname = usePathname();
+  const soloVivo = useSoloVivo();
   if (!live) return null;
+  if (pathname === "/") {
+    return (
+      <button
+        type="button"
+        className={`${className}${soloVivo ? " is-on" : ""}`}
+        aria-pressed={soloVivo}
+        onClick={() => { onNavigate(); alternarSoloVivo(); document.getElementById("partidos")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}
+        title={soloVivo ? "Ver todos los partidos" : "Ver solo los partidos en juego"}
+      >
+        <span className="livepulse" />
+        {soloVivo ? "EN VIVO ✓" : "EN VIVO"}
+      </button>
+    );
+  }
   return (
     <Link href="/en-vivo" className={className} onClick={onNavigate} title="Hay partidos en juego — verlos todos">
       <span className="livepulse" />

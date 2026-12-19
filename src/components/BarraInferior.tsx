@@ -2,36 +2,20 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 import { ocultarCapasFijas } from "@/lib/chat/burbuja";
+import BuscadorAbajo from "@/components/BuscadorAbajo";
 
 const PESTANAS = [
   {
     href: "/",
-    label: "Inicio",
-    activa: (p: string) => p === "/",
-    icono: <path strokeLinejoin="round" d="M3 10 12 2l9 8v11h-7v-7h-4v7H3z" />,
-  },
-  {
-    href: "/analisis",
-    label: "Análisis",
-    activa: (p: string) => p.startsWith("/analisis"),
+    label: "Partidos",
+    activa: (p: string) => p === "/" || p.startsWith("/partido") || p.startsWith("/en-vivo"),
     icono: (
       <>
-        <path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2" />
-        <path d="M18 14h-8M15 18h-5M10 6h8v4h-8z" />
-      </>
-    ),
-  },
-  {
-    href: "/juegos",
-    label: "Juegos",
-    activa: (p: string) => p.startsWith("/juegos") || p.startsWith("/reto"),
-    icono: (
-      <>
-        <rect x="2.5" y="7" width="19" height="11" rx="5.5" />
-        <path d="M7 11v3M5.5 12.5h3" />
-        <circle cx="15.5" cy="11.5" r="0.9" fill="currentColor" />
-        <circle cx="17.5" cy="13.8" r="0.9" fill="currentColor" />
+        <rect x="2.5" y="5" width="19" height="14" rx="2.5" />
+        <path d="M12 5v14" />
+        <circle cx="12" cy="12" r="2.6" />
       </>
     ),
   },
@@ -48,6 +32,17 @@ const PESTANAS = [
     ),
   },
   {
+    href: "/ligas",
+    label: "Ligas",
+    activa: (p: string) => p.startsWith("/ligas") || p.startsWith("/liga/"),
+    icono: (
+      <>
+        <path d="M7 4h10v5a5 5 0 0 1-10 0z" />
+        <path d="M7 6H4.5a2.5 2.5 0 0 0 2.6 3.4M17 6h2.5a2.5 2.5 0 0 1-2.6 3.4M12 14v3M8.5 20h7M10 17h4" />
+      </>
+    ),
+  },
+  {
     href: "/favoritos",
     label: "Favoritos",
     activa: (p: string) => p.startsWith("/favoritos"),
@@ -55,30 +50,91 @@ const PESTANAS = [
   },
 ];
 
+/**
+ * Encoge la barra al bajar y la recupera al subir (2-nov, «como Instagram»;
+ * la quitó el rediseño del 15-dic y el dueño la echó de menos el 18-dic):
+ * pone o quita `tabbar-mini` en <html>; el resto es CSS (solo en el modo
+ * flotante). Ignora los saltos de menos de `UMBRAL` px para no parpadear, y
+ * arriba del todo va siempre grande.
+ */
+const UMBRAL = 8;
+function useEncogerAlBajar(pathname: string) {
+  useEffect(() => {
+    const raiz = document.documentElement;
+    raiz.classList.remove("tabbar-mini");
+    let ultima = window.scrollY;
+    let pendiente = false;
+    const mirar = () => {
+      pendiente = false;
+      const y = window.scrollY;
+      if (y < 40) raiz.classList.remove("tabbar-mini");
+      else if (y - ultima > UMBRAL) raiz.classList.add("tabbar-mini");
+      else if (ultima - y > UMBRAL) raiz.classList.remove("tabbar-mini");
+      else return;
+      ultima = y;
+    };
+    const alDesplazar = () => {
+      if (!pendiente) {
+        pendiente = true;
+        requestAnimationFrame(mirar);
+      }
+    };
+    window.addEventListener("scroll", alDesplazar, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", alDesplazar);
+      raiz.classList.remove("tabbar-mini");
+    };
+  }, [pathname]);
+}
+
+/**
+ * Barra de abajo del móvil (18-dic, «como FotMob»): Partidos · Adivina
+ * (destacada, donde FotMob pone Noticias) · Ligas · Favoritos y la lupa
+ * aparte. Con cinco iba cargada; Análisis y Juegos viven en el menú «Más». La búsqueda se abre
+ * desde abajo, donde llega el pulgar, sin cambiar de página.
+ */
 export default function BarraInferior() {
   const pathname = usePathname() ?? "/";
+  const [buscando, setBuscando] = useState(false);
+  useEncogerAlBajar(pathname);
   if (ocultarCapasFijas(pathname)) return null;
 
-  const enlace = (t: (typeof PESTANAS)[number]) => {
-    const activa = t.activa(pathname);
-    const label = t.label;
-    return (
-      <Link
-        key={t.href}
-        href={t.href}
-        className={activa ? "is-on" : undefined}
-        aria-current={activa ? "page" : undefined}
-      >
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
-          {t.icono}
-        </svg>
-        <span>{label}</span>
-      </Link>
-    );
-  };
   return (
-    <nav className="tabbar" aria-label="Secciones">
-      {PESTANAS.map(enlace)}
-    </nav>
+    <>
+      <nav className="tabbar" aria-label="Secciones">
+        <div className="tabbar__grupo">
+          {PESTANAS.map(t => {
+            const activa = t.activa(pathname);
+            return (
+              <Link
+                key={t.href}
+                href={t.href}
+                className={[activa && "is-on", t.href === "/adivina" && "tabbar__centro"].filter(Boolean).join(" ") || undefined}
+                aria-current={activa ? "page" : undefined}
+              >
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+                  {t.icono}
+                </svg>
+                <span>{t.label}</span>
+              </Link>
+            );
+          })}
+        </div>
+        <button
+          type="button"
+          className="tabbar__buscar"
+          aria-label="Buscar equipo o jugador"
+          aria-expanded={buscando}
+          onClick={() => setBuscando(true)}
+        >
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+            <circle cx="11" cy="11" r="7" />
+            <path strokeLinecap="round" d="M20 20l-3.5-3.5" />
+          </svg>
+          <span>Buscar</span>
+        </button>
+      </nav>
+      {buscando && <BuscadorAbajo onCerrar={() => setBuscando(false)} />}
+    </>
   );
 }

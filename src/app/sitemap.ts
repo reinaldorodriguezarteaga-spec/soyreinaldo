@@ -78,6 +78,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE}/juegos/ranking`, changeFrequency: "daily" as const, priority: 0.6 },
     { url: `${SITE}/comparador`, changeFrequency: "weekly" as const, priority: 0.7 },
     { url: `${SITE}/juegos`, changeFrequency: "weekly" as const, priority: 0.7 },
+    { url: `${SITE}/ligas`, changeFrequency: "weekly" as const, priority: 0.7 },
     { url: `${SITE}/juegos/adivina-el-equipo`, changeFrequency: "daily" as const, priority: 0.7 },
     { url: `${SITE}/juegos/adivina-el-jugador`, changeFrequency: "daily" as const, priority: 0.7 },
     { url: `${SITE}/juegos/top-10`, changeFrequency: "daily" as const, priority: 0.7 },

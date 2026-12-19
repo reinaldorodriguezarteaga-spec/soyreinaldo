@@ -11,6 +11,7 @@ import HomeCalendarView from "@/components/HomeCalendarView";
 import HomeFechas from "@/components/HomeFechas";
 import { useDirecto } from "@/components/useDirecto";
 import type { Seguidos } from "@/lib/favoritos-puros";
+import { ponerSoloVivo, useSoloVivo } from "@/lib/filtro-vivo";
 
 export default function HomeScoreboardTabs({
   widgetData, calendarDays, errorCalendario, respaldo, pronosticos, ahora, seguidos, hoy,
@@ -146,6 +147,29 @@ export default function HomeScoreboardTabs({
       return copia;
     });
   }, []);
+
+  // Filtro «En vivo» (pastilla EN VIVO): solo lo que está en juego, sin
+  // pedir nada nuevo. Se apaga al salir de la portada.
+  const soloVivo = useSoloVivo();
+  useEffect(() => () => ponerSoloVivo(false), []);
+  const vivos = data?.groups.filter(g => g.live.length).map(g => ({ ...g, finishedToday: [] })) ?? [];
+  if (soloVivo && viendoHoy) {
+    return (
+      <Marcadores.Provider value={{ seguidos, ahora: reloj, pronosticos, goles }}>
+        <div className="envivo-filtro">
+          <div className="envivo-filtro__cab">
+            <span><span className="livepulse" /> En juego ahora</span>
+            <button type="button" className="backbtn" onClick={() => ponerSoloVivo(false)}>Ver todos</button>
+          </div>
+          {vivos.length && data ? (
+            <HomeCalendarView days={[]} data={{ ...data, groups: vivos }} hoy={hoy} seguidos={seguidos} />
+          ) : (
+            <p className="panel hfechas__aviso">Ahora mismo no hay partidos en juego.</p>
+          )}
+        </div>
+      </Marcadores.Provider>
+    );
+  }
 
   const aviso = error || fallo || offline;
   return (
