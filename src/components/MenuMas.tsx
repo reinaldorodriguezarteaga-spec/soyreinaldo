@@ -6,12 +6,13 @@ import { createPortal } from "react-dom";
 import type { User } from "@supabase/supabase-js";
 import {
   ArrowLeftRight, ArrowUpRight, CalendarCheck, Camera, ChevronLeft, Landmark, Mail,
-  Gamepad2, MessageCircle, Newspaper, Presentation, Settings, Share2, Shirt,
+  Gamepad2, MessageCircle, Newspaper, Presentation, Settings, Share2, Shirt, UserRound,
 } from "lucide-react";
 import SelectorTema from "@/components/SelectorTema";
 import SelectorBarra from "@/components/SelectorBarra";
 import { ADMIN_LINKS, DIRECTOS_LINKS, PERMISO_DE, type AdminLink } from "@/components/UserMenu";
 import { signOut } from "@/app/login/actions";
+import { useArrastrarHoja } from "@/components/useArrastrarHoja";
 
 type Vista = "inicio" | "ajustes" | "cuenta";
 
@@ -47,6 +48,7 @@ export default function MenuMas({
   onCerrar: () => void;
 }) {
   const [vista, setVista] = useState<Vista>("inicio");
+  const { hojaRef, fondoRef, cuerpoRef, tirador, tocarFondo } = useArrastrarHoja(onCerrar);
 
   useEffect(() => {
     const tecla = (e: KeyboardEvent) => { if (e.key === "Escape") onCerrar(); };
@@ -68,26 +70,30 @@ export default function MenuMas({
 
   // Fuera del <nav> (sticky, z 40): dentro, la barra de abajo quedaba encima.
   return createPortal(
-    <div className="hoja-fondo" onClick={onCerrar}>
-      <div className="hoja masmenu" role="dialog" aria-label={titulo} onClick={e => e.stopPropagation()}>
-        <div className="hoja__asa" aria-hidden />
-        <div className="masmenu__cab">
-          {vista !== "inicio" && (
-            <button type="button" className="masmenu__atras" onClick={() => setVista("inicio")} aria-label="Volver">
-              <ChevronLeft size={22} aria-hidden />
-            </button>
-          )}
-          <h2>{titulo}</h2>
-          {vista === "inicio" && (user ? (
-            <button type="button" className="masmenu__cara" onClick={() => setVista("cuenta")} aria-label="Tu cuenta">
-              {nombre.charAt(0).toUpperCase()}
-            </button>
-          ) : (
-            <Link href="/login" className="masmenu__entrar" onClick={onCerrar}>Entrar</Link>
-          ))}
+    <div className="hoja-fondo" ref={fondoRef} onClick={tocarFondo}>
+      <div className="hoja masmenu" ref={hojaRef} role="dialog" aria-label={titulo} onClick={e => e.stopPropagation()}>
+        <div className="hoja__tirador" {...tirador}>
+          <div className="hoja__asa" aria-hidden />
+          <div className="masmenu__cab">
+            {vista !== "inicio" && (
+              <button type="button" className="masmenu__atras" onClick={() => setVista("inicio")} aria-label="Volver">
+                <ChevronLeft size={22} aria-hidden />
+              </button>
+            )}
+            <h2>{titulo}</h2>
+            {vista === "inicio" && (user ? (
+              <button type="button" className="masmenu__perfil" onClick={() => setVista("cuenta")}>
+                <span className="masmenu__silueta"><UserRound aria-hidden /></span>Mi perfil
+              </button>
+            ) : (
+              <Link href="/login" className="masmenu__perfil" onClick={onCerrar}>
+                <span className="masmenu__silueta"><UserRound aria-hidden /></span>Entrar
+              </Link>
+            ))}
+          </div>
         </div>
 
-        <div className="masmenu__cuerpo">
+        <div className="masmenu__cuerpo" ref={cuerpoRef}>
           {vista === "inicio" && (
             <>
               <ul className="masmenu__rejilla">
