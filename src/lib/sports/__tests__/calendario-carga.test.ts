@@ -117,9 +117,32 @@ it("arranca al saque sin grupo visible, reemplaza el calendario y se apaga al te
       partido.fixture.status.short = estado;
       const datos = await getHomeWidgetData(ligas);
       expect(datos.needsPolling).toBe(estado !== "FT");
-      expect(vistaHoy(datos, dias, false).calendario.length).toBe(estado === "NS" ? 1 : 0);
+      // Con la hora ya cumplida, el directo lo enseña aunque el proveedor
+      // siga diciendo NS (19-dic), así que deja de repetirse en el calendario.
+      expect(vistaHoy(datos, dias, false).calendario.length).toBe(0);
+      expect(datos.groups.flatMap(g => [...g.live, ...g.finishedToday]).map(f => f.fixture.id)).toEqual([42]);
     }
     expect(getFixturesEvents).not.toHaveBeenCalled();
+  } finally { vi.useRealTimers(); }
+});
+
+it("no pierde el partido entre la hora de inicio y el «en juego» del proveedor", async () => {
+  vi.useFakeTimers();
+  try {
+    vi.setSystemTime(new Date("2026-12-19T20:03:00Z"));
+    const barsa = fixture(1570495);
+    barsa.fixture.date = "2026-12-19T20:00:00Z";
+    barsa.teams.home = { id: 529, name: "Barcelona", logo: "", winner: null };
+    const aplazado = fixture(7);
+    aplazado.fixture.date = "2026-12-19T16:30:00Z";
+    // Los «próximos» ya no lo traen: solo la ventana del directo, todavía NS.
+    vi.mocked(getCompetitionFixturesWindow).mockResolvedValue([barsa, aplazado]);
+    const ligas = [COMPETITIONS_BY_SLUG.laliga];
+    const datos = await getHomeWidgetData(ligas);
+    expect(datos.groups[0].live.map(f => f.fixture.id)).toEqual([1570495]);
+    expect(datos.needsPolling).toBe(true);
+    const dias = await getUpcomingCalendar(ligas, []);
+    expect(vistaHoy(datos, dias, false).vacio).toBe(false);
   } finally { vi.useRealTimers(); }
 });
 
