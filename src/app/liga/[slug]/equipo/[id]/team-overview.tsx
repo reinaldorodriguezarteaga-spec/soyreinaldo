@@ -1,8 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { isFinal, isLive, type Fixture } from "@/lib/sports/api-football";
+import Hora from "@/components/Hora";
 
-const MADRID_TZ = "Europe/Madrid";
 
 function resultFor(f: Fixture, teamId: number): "V" | "E" | "D" | null {
   const isHome = f.teams.home.id === teamId;
@@ -24,23 +24,6 @@ function opponentOf(f: Fixture, teamId: number) {
   return f.teams.home.id === teamId ? f.teams.away : f.teams.home;
 }
 
-function kickoff(iso: string) {
-  const d = new Date(iso);
-  const day = new Intl.DateTimeFormat("es-ES", {
-    timeZone: MADRID_TZ,
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-  })
-    .format(d)
-    .replace(/\./g, "");
-  const time = new Intl.DateTimeFormat("es-ES", {
-    timeZone: MADRID_TZ,
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(d);
-  return { day: day.charAt(0).toUpperCase() + day.slice(1), time };
-}
 
 /**
  * Bloque "Resumen" de la ficha de equipo (estilo FotMob): forma reciente
@@ -152,10 +135,10 @@ export default function TeamOverview({
             </div>
             <div style={{ textAlign: "center" }}>
               <div style={{ fontFamily: "var(--font-display-stack)", fontWeight: 800, fontSize: "1.1rem" }}>
-                {kickoff(next.fixture.date).time}
+                <Hora fecha={next.fixture.date} />
               </div>
               <div className="mono" style={{ fontSize: "0.62rem", color: "var(--text-dim)" }}>
-                {kickoff(next.fixture.date).day}
+                <Hora fecha={next.fixture.date} opciones={{ weekday: "short", day: "numeric", month: "short" }} capital />
               </div>
             </div>
             <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, minWidth: 0 }}>

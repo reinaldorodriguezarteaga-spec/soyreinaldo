@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { createContext, useContext } from "react";
+import { useZona } from "@/components/Hora";
 import { ANFITRION_NOMBRE } from "@/lib/quiniela-liga/anfitrion";
 import { esDeFavoritos, type Seguidos } from "@/lib/favoritos-puros";
 import { hrefPartido } from "@/lib/sports/enlaces";
@@ -93,10 +94,11 @@ function enlace(fx: CalendarFixture) {
 
 function Fila({ fx }: { fx: CalendarFixture }) {
   const { seguidos, goles } = useContext(Marcadores);
+  const zona = useZona();
   const gol = goles.get(fx.fixture.id);
   const { home, away } = fx.teams;
   const favorito = esDeFavoritos(seguidos, home.id, away.id);
-  const estado = estadoPartido(fx);
+  const estado = estadoPartido(fx, zona);
   const juega = estado.fin || estado.vivo;
   const href = enlace(fx);
   // En el mismo orden que se ve (hora o minuto, y luego los equipos): el
@@ -129,8 +131,9 @@ function Fila({ fx }: { fx: CalendarFixture }) {
 
 export function TuPartido({ fx }: { fx: CalendarFixture }) {
   const { ahora, goles, seguidos } = useContext(Marcadores);
+  const zona = useZona();
   const gol = goles.get(fx.fixture.id);
-  const estado = estadoPartido(fx);
+  const estado = estadoPartido(fx, zona);
   const href = enlace(fx);
   const espera = Date.parse(fx.fixture.date) - ahora;
   const favorito = esDeFavoritos(seguidos, fx.teams.home.id, fx.teams.away.id);

@@ -8,14 +8,11 @@ import {
 } from "@/lib/sports/api-football";
 import { readCache } from "@/lib/sports/sports-cache";
 import type { Competition } from "@/lib/sports/competitions";
+import Hora from "@/components/Hora";
 
 const MAX = 8;
-const HORA = new Intl.DateTimeFormat("es-ES", {
-  timeZone: "Europe/Madrid",
-  weekday: "short",
-  hour: "2-digit",
-  minute: "2-digit",
-});
+// Día y hora en el huso de quien mira (<Hora>).
+const HORA: Intl.DateTimeFormatOptions = { weekday: "short", hour: "2-digit", minute: "2-digit" };
 
 /** De los partidos de la jornada, los que se enseñan: si son más de `MAX`
  * (la fase liga de la Champions tiene 18), los más cercanos en el tiempo al
@@ -59,7 +56,7 @@ export default async function OtrosPartidos({
           ? `${f.goals.home ?? 0} - ${f.goals.away ?? 0}`
           : vivo
             ? "En juego"
-            : HORA.format(new Date(f.fixture.date));
+            : <Hora fecha={f.fixture.date} opciones={HORA} />;
         return (
           <Link key={f.fixture.id} href={`/liga/${competition.slug}/partido/${f.fixture.id}`} className="otrosp__fila">
             <span className="otrosp__eq otrosp__eq--local">

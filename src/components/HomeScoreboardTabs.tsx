@@ -12,6 +12,7 @@ import HomeFechas from "@/components/HomeFechas";
 import { useDirecto } from "@/components/useDirecto";
 import type { Seguidos } from "@/lib/favoritos-puros";
 import { ponerSoloVivo, useSoloVivo } from "@/lib/filtro-vivo";
+import Hora from "@/components/Hora";
 
 export default function HomeScoreboardTabs({
   widgetData, calendarDays, errorCalendario, respaldo, pronosticos, ahora, seguidos, hoy,
@@ -183,7 +184,7 @@ export default function HomeScoreboardTabs({
           <div className="panel hfechas__aviso" role="status">
             {offline ? "Sin conexión." : "No se pudieron actualizar todos los partidos."}{" "}
             {respaldo && "Parte del calendario procede de una copia anterior. "}
-            {data && !data.parcial && <>Última actualización del directo a las {new Date(data.actualizado).toLocaleTimeString("es-ES", { timeZone: "Europe/Madrid" })}. </>}
+            {data && !data.parcial && <>Última actualización del directo a las <Hora fecha={data.actualizado} opciones={{ hour: "2-digit", minute: "2-digit", second: "2-digit" }} />. </>}
             <button type="button" className="backbtn" onClick={() => router.refresh()}>Reintentar</button>
           </div>
         )}

@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { requireAdmin } from "@/lib/supabase/require-admin";
 import { inicioClave, textoClave } from "@/lib/clave-partido";
 import { EditorClave, TextoClave } from "./ClavePartidoCliente";
+import Hora from "@/components/Hora";
 
 type Partido = { fixtureId: number; slug: string };
 
@@ -69,7 +70,7 @@ export async function ClavePartido({ fixtureId, slug }: Partido) {
         <h2>La clave de Reinaldo</h2>
         {fecha && <time dateTime={fecha}>
           {data?.editado_at && "Editada · "}
-          {new Date(fecha).toLocaleString("es-ES", { timeZone: "Europe/Madrid", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
+          <Hora fecha={fecha} opciones={{ day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }} />
         </time>}
       </header>
       <TextoClave key={fixtureId} texto={data.texto} />

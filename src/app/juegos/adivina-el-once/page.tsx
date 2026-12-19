@@ -15,6 +15,7 @@ import { FORMACIONES } from "@/lib/pizarra/formaciones";
 import { EQUIPO_ONCE, TEMPORADA_DESDE, cerrado, puntuarPendientes } from "@/lib/juegos/adivina-once";
 import Formulario, { type JugadorOnce } from "./formulario";
 import ComoSeJuega from "@/components/juegos/ComoSeJuega";
+import Hora from "@/components/Hora";
 
 export const metadata: Metadata = {
   title: "Adivina el once del Barça | Juegos · Soy Reinaldo",
@@ -26,8 +27,8 @@ export const metadata: Metadata = {
 const GRUPO: Record<string, JugadorOnce["grupo"]> = { Goalkeeper: "POR", Defender: "DEF", Midfielder: "MED", Attacker: "DEL" };
 type Prediccion = { fixture_id: number; formacion: string; jugadores: number[]; aciertos: number | null; formacion_ok: boolean | null; puntos: number | null };
 
-const fecha = (iso: string) =>
-  new Intl.DateTimeFormat("es-ES", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Madrid" }).format(new Date(iso));
+// En el huso de quien mira (<Hora>).
+const FECHA: Intl.DateTimeFormatOptions = { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" };
 
 function Partido({ f }: { f: Fixture }) {
   return (
@@ -39,7 +40,7 @@ function Partido({ f }: { f: Fixture }) {
           {f.teams.home.name} – {f.teams.away.name}
         </b>
         <span>
-          {f.league.name} · {fecha(f.fixture.date)}
+          {f.league.name} · <Hora fecha={f.fixture.date} opciones={FECHA} />
         </span>
       </div>
       {/* eslint-disable-next-line @next/next/no-img-element -- escudo de la CDN de la API */}

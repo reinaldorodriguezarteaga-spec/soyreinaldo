@@ -5,9 +5,10 @@ import { diaMadrid } from "./hoy";
 import type { CalendarFixture, HomeFixture } from "./widget-data";
 
 const ligas = new Map(COMPETITIONS.map(c => [c.leagueId, c]));
-const hora = new Intl.DateTimeFormat("es-ES", {
-  timeZone: "Europe/Madrid", hour: "2-digit", minute: "2-digit",
-});
+// La hora del saque se pinta en el huso de quien mira (useZona en el
+// cliente); Madrid es lo que sale en el servidor.
+const horaEn = (zona: string, ms: number) =>
+  new Intl.DateTimeFormat("es-ES", { timeZone: zona, hour: "2-digit", minute: "2-digit" }).format(ms);
 
 export function delDirecto(f: HomeFixture): CalendarFixture {
   return { ...f, competitionLabel: f.competition.name, linkSlug: f.competition.slug };
@@ -53,13 +54,13 @@ export function detectarGoles(antes: Fixture[], ahora: Fixture[]) {
   return cambios;
 }
 
-export function estadoPartido(f: Fixture) {
+export function estadoPartido(f: Fixture, zona = "Europe/Madrid") {
   const { short, elapsed } = f.fixture.status;
   const vivo = isLive(f);
   const fin = isFinal(f);
   const descanso = short === "HT" || short === "BT";
   const texto = fin ? "Fin" : descanso ? "Desc." : short === "P" ? "Pen."
-    : vivo ? (elapsed == null ? "Vivo" : elapsed + "′") : hora.format(Date.parse(f.fixture.date));
+    : vivo ? (elapsed == null ? "Vivo" : elapsed + "′") : horaEn(zona, Date.parse(f.fixture.date));
   const lectura = descanso ? "descanso" : short === "P" ? "penaltis"
     : vivo && elapsed != null ? "minuto " + elapsed : texto;
   const duracion = short === "ET" || short === "BT" ? 120 : 90;
