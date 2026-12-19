@@ -17,8 +17,17 @@ import { VelocidadReal } from "@/components/VelocidadReal";
 import { createClient } from "@/lib/supabase/server";
 import { isAppRequest } from "@/lib/is-app";
 import { getCompetitionFixturesWindow, isLive } from "@/lib/sports/api-football";
-import { COMPETITIONS } from "@/lib/sports/competitions";
+import { COMPETITIONS, COMPETITIONS_BY_SLUG } from "@/lib/sports/competitions";
 import "./globals.css";
+
+/** Escudo, cara o logo de un favorito, de la CDN de API-Football. */
+function imagenFavorito(kind: string, ref: string): string | null {
+  const base = "https://media.api-sports.io/football";
+  if (kind === "team") return `${base}/teams/${ref}.png`;
+  if (kind === "player") return `${base}/players/${ref}.png`;
+  const liga = COMPETITIONS_BY_SLUG[ref]?.leagueId;
+  return liga ? `${base}/leagues/${liga}.png` : null;
+}
 import SelectorFavoritos from "@/components/SelectorFavoritos";
 import { hayPartidoEnJuego } from "@/lib/sports/directo";
 import DirectoReinaldo from "@/components/DirectoReinaldo";
@@ -127,12 +136,12 @@ export default async function RootLayout({
   // aparte, dentro de las pastillas de la cabecera.
   const [perfilRes, favoritosRes] = await Promise.all([
     user
-      ? supabase.from("profiles").select("is_admin, favoritos_elegidos_at, permisos").eq("id", user.id).single()
+      ? supabase.from("profiles").select("is_admin, favoritos_elegidos_at, permisos, username").eq("id", user.id).single()
       : Promise.resolve({ data: null }),
     user
       ? supabase
           .from("user_favorites")
-          .select("kind, label, link_path")
+          .select("kind, ref_id, label, link_path")
           .eq("user_id", user.id)
           .order("created_at", { ascending: true })
       : Promise.resolve({ data: null }),
@@ -141,6 +150,7 @@ export default async function RootLayout({
     is_admin: boolean | null;
     favoritos_elegidos_at: string | null;
     permisos: string[] | null;
+    username: string | null;
   } | null;
   // Para el atajo "Admin" en el menú de usuario — evita que quien no sea
   // admin vea enlaces a páginas que igualmente le rechazaría /admin/layout.tsx.
@@ -150,13 +160,18 @@ export default async function RootLayout({
   // ¿Le falta pasar por el selector de favoritos? (migración 067)
   const pedirFavoritos = !!profile && !profile.favoritos_elegidos_at;
   // Favoritos del usuario para el desplegable del header.
+  // Hay favoritos repetidos de antes (misma liga dos veces): uno de cada.
+  const vistos = new Set<string>();
   const favorites: FavoriteNavItem[] = (
-    (favoritosRes.data ?? []) as { kind: string; label: string; link_path: string }[]
-  ).map((row) => ({
-    kind: row.kind as "competition" | "team",
-    label: row.label,
-    linkPath: row.link_path,
-  }));
+    (favoritosRes.data ?? []) as { kind: string; ref_id: string; label: string; link_path: string }[]
+  )
+    .filter((row) => !vistos.has(row.link_path) && !!vistos.add(row.link_path))
+    .map((row) => ({
+      kind: row.kind as FavoriteNavItem["kind"],
+      label: row.label,
+      linkPath: row.link_path,
+      imagen: imagenFavorito(row.kind, row.ref_id),
+    }));
 
   return (
     <html
@@ -205,6 +220,7 @@ export default async function RootLayout({
           initialUser={user}
           hasLiveMatch={hasLiveMatch}
           favorites={favorites}
+          usuario={user ? profile?.username || user.id : null}
           isAdmin={isAdmin}
           permisos={permisos}
         />

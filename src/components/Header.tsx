@@ -84,18 +84,23 @@ export type FavoriteNavItem = {
   kind: "competition" | "team" | "player";
   label: string;
   linkPath: string;
+  /** Escudo, cara o logo (menú «Más»). */
+  imagen?: string | null;
 };
 
 export default function Header({
   initialUser,
   hasLiveMatch = false,
   favorites = [],
+  usuario = null,
   isAdmin = false,
   permisos = [],
 }: {
   initialUser: User | null;
   hasLiveMatch?: boolean | Promise<boolean>;
   favorites?: FavoriteNavItem[];
+  /** Nombre de usuario (o id) para sus páginas: «Mi temporada», «Mi jornada». */
+  usuario?: string | null;
   isAdmin?: boolean;
   /** Permisos por sección de quien no es admin («imagenes», «analisis»). */
   permisos?: string[];
@@ -341,6 +346,8 @@ export default function Header({
           {mobileOpen && (
             <MenuMas
               user={initialUser}
+              usuario={usuario}
+              favoritos={favorites}
               isAdmin={isAdmin}
               permisos={permisos}
               onCerrar={() => setMobileOpen(false)}
