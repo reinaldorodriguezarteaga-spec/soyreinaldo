@@ -411,10 +411,19 @@ export function tiemposDirecto(ventana: Fixture[], ahora: number) {
   return { needsPolling: finVentana !== null, proximoSaque, finVentana };
 }
 
+/** Sin empezar según el proveedor, pero con la hora de inicio ya pasada
+ * (hasta 3 h: lo mismo que la ventana del directo). */
+export function yaDeberiaRodar(f: Fixture, ahora: number) {
+  if (!["NS", "TBD"].includes(f.fixture.status.short)) return false;
+  const inicio = Date.parse(f.fixture.date);
+  return inicio <= ahora && ahora - inicio < 3 * 3600_000;
+}
+
 export async function getHomeWidgetData(
   competitions: Competition[],
 ): Promise<HomeWidgetData> {
-  const todayKey = madridDateKey(new Date());
+  const ahora = Date.now();
+  const todayKey = madridDateKey(new Date(ahora));
 
   let parcial = false;
   const avisar = () => { parcial = true; };
@@ -439,7 +448,11 @@ export async function getHomeWidgetData(
       // La portada pinta CompactMatchRow: solo marcador, minuto y equipos.
       // Los goleadores y tarjetas se piden en la ficha, donde sí se muestran.
       const windowFull = orderHomeForDisplay(windowTagged.map((f) => ({ ...f, ev: null })));
-      const live = windowFull.filter(isLive);
+      // 19-dic (dueño): entre la hora de inicio y el momento en que el
+      // proveedor lo marca «en juego» (unos minutos), el partido no estaba en
+      // ningún sitio: los «próximos» ya no lo traen y aquí solo entraba lo
+      // que ya rueda. El Barça desapareció y «Tu equipo» enseñó al PSG.
+      const live = windowFull.filter((f) => isLive(f) || yaDeberiaRodar(f, ahora));
       const finishedToday = finishedTodayRaw.map((f) => ({ ...f, ev: null }));
 
       const group: CompetitionGroup = { competition: { slug: c.slug, name: c.name }, live, finishedToday };
