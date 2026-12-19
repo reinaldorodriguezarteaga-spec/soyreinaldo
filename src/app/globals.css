@@ -4009,3 +4009,23 @@ a.mp-partido:focus-visible::after { outline: 2px solid var(--accent); outline-of
 button:is(.livepill, .navlive) { font-family: inherit; cursor: pointer; }
 body:has(.hoja-fondo) :is(.livepill, .ytpill, .chatr-burbuja) { display: none; }
 .ligas-lista { padding: 8px 12px; }
+
+/* Al bajar, la cápsula encoge a solo iconos y se estrecha hacia el centro;
+   al subir, vuelve (2-nov «como Instagram», recuperado el 18-dic). La clase
+   la pone BarraInferior en <html>. Las pastillas fijas bajan con ella
+   porque cuelgan de --tabbar-alto; el hueco de la página no cambia. */
+@media (max-width: 767px) {
+  :root:not([data-barra="fija"]) body { padding-bottom: calc(62px + var(--tabbar-hueco) + 8px); }
+  :root:not([data-barra="fija"]) .tabbar { transition: height 0.25s ease, left 0.25s ease, right 0.25s ease; }
+  :root:not([data-barra="fija"]) .tabbar__buscar { transition: width 0.25s ease; }
+  :root:not([data-barra="fija"]) .tabbar__grupo span { max-height: 1.2em; overflow: hidden; transition: max-height 0.25s ease, opacity 0.2s; }
+  :root.tabbar-mini:not([data-barra="fija"]):has(.tabbar) { --tabbar-alto: calc(48px + var(--tabbar-hueco) + 8px); }
+  :root.tabbar-mini:not([data-barra="fija"]) .tabbar { height: 48px; left: 16%; right: 16%; }
+  :root.tabbar-mini:not([data-barra="fija"]) .tabbar__buscar { width: 48px; }
+  :root.tabbar-mini:not([data-barra="fija"]) .tabbar__grupo span { max-height: 0; opacity: 0; }
+  :root.tabbar-mini:not([data-barra="fija"]) .tabbar svg { width: 20px; height: 20px; }
+  :root.tabbar-mini:not([data-barra="fija"]) .tabbar__centro svg { padding: 3px; margin-top: 0; }
+  @media (prefers-reduced-motion: reduce) {
+    :root:not([data-barra="fija"]) :is(.tabbar, .tabbar__buscar, .tabbar__grupo span) { transition: none; }
+  }
+}

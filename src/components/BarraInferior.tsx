@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ocultarCapasFijas } from "@/lib/chat/burbuja";
 import BuscadorAbajo from "@/components/BuscadorAbajo";
 
@@ -51,6 +51,43 @@ const PESTANAS = [
 ];
 
 /**
+ * Encoge la barra al bajar y la recupera al subir (2-nov, «como Instagram»;
+ * la quitó el rediseño del 15-dic y el dueño la echó de menos el 18-dic):
+ * pone o quita `tabbar-mini` en <html>; el resto es CSS (solo en el modo
+ * flotante). Ignora los saltos de menos de `UMBRAL` px para no parpadear, y
+ * arriba del todo va siempre grande.
+ */
+const UMBRAL = 8;
+function useEncogerAlBajar(pathname: string) {
+  useEffect(() => {
+    const raiz = document.documentElement;
+    raiz.classList.remove("tabbar-mini");
+    let ultima = window.scrollY;
+    let pendiente = false;
+    const mirar = () => {
+      pendiente = false;
+      const y = window.scrollY;
+      if (y < 40) raiz.classList.remove("tabbar-mini");
+      else if (y - ultima > UMBRAL) raiz.classList.add("tabbar-mini");
+      else if (ultima - y > UMBRAL) raiz.classList.remove("tabbar-mini");
+      else return;
+      ultima = y;
+    };
+    const alDesplazar = () => {
+      if (!pendiente) {
+        pendiente = true;
+        requestAnimationFrame(mirar);
+      }
+    };
+    window.addEventListener("scroll", alDesplazar, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", alDesplazar);
+      raiz.classList.remove("tabbar-mini");
+    };
+  }, [pathname]);
+}
+
+/**
  * Barra de abajo del móvil (18-dic, «como FotMob»): Partidos · Adivina
  * (destacada, donde FotMob pone Noticias) · Ligas · Favoritos y la lupa
  * aparte. Con cinco iba cargada; Análisis y Juegos viven en el menú «Más». La búsqueda se abre
@@ -59,6 +96,7 @@ const PESTANAS = [
 export default function BarraInferior() {
   const pathname = usePathname() ?? "/";
   const [buscando, setBuscando] = useState(false);
+  useEncogerAlBajar(pathname);
   if (ocultarCapasFijas(pathname)) return null;
 
   return (
