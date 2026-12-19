@@ -779,12 +779,18 @@ export type DiaPortada = {
  * `sports_cache`: cero llamadas a API-Football, también para días pasados.
  * Mismo filtro de equipos que el resto de la portada.
  */
-export async function getPartidosDelDia(competitions: Competition[], dateKey: string): Promise<DiaPortada> {
+export async function getPartidosDelDia(
+  competitions: Competition[],
+  dateKey: string,
+  /** Huso del día pedido (18-dic: quien está fuera de España ve SU día). */
+  zona: string = MADRID_TZ,
+): Promise<DiaPortada> {
+  const clave = new Intl.DateTimeFormat("en-CA", { timeZone: zona });
   const grupos = await Promise.all(
     competitions.map(async (c) => {
       const todos = (await readCache<Fixture[]>(allFixturesCacheKey(c), 7 * 86_400).catch(() => null)) ?? [];
       const fixtures = soloEquiposDePortada(
-        todos.filter((f) => madridDateKey(new Date(f.fixture.date)) === dateKey),
+        todos.filter((f) => clave.format(new Date(f.fixture.date)) === dateKey),
         c,
       )
         .sort((a, b) => new Date(a.fixture.date).getTime() - new Date(b.fixture.date).getTime())

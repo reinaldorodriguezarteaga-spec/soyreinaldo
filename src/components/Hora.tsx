@@ -38,6 +38,11 @@ export function formatearEn(
   return new Intl.DateTimeFormat("es-ES", { ...opciones, timeZone: zona }).format(new Date(fecha));
 }
 
+/** yyyy-mm-dd de un instante en el huso dado. */
+export function diaEn(zona: string, ms: number): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: zona }).format(ms);
+}
+
 /** Solo la hora del saque, «21:00». */
 export const SOLO_HORA: Intl.DateTimeFormatOptions = { hour: "2-digit", minute: "2-digit" };
 /** «sáb, 19 dic, 21:00». */
