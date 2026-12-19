@@ -2313,11 +2313,9 @@ export type PlayerTransfer = {
   teamIn: { name: string; logo: string } | null;
   teamOut: { name: string; logo: string } | null;
 };
-export type PlayerSidelined = { type: string; start: string | null; end: string | null };
 export type PlayerExtras = {
   trophies: PlayerTrophyGroup[];
   transfers: PlayerTransfer[];
-  sidelined: PlayerSidelined[];
 };
 
 /** Año "ganado" de una temporada: "2014/2015" → "2015", "2024" → "2024". */
@@ -2338,19 +2336,18 @@ type TransferResp = {
     };
   }>;
 };
-type SidelinedResp = { type: string; start: string | null; end: string | null };
 
 /**
- * Datos de carrera de un jugador: palmarés (títulos primero), últimos fichajes
- * e historial de lesiones/sanciones. Tres endpoints en paralelo, cada uno
+ * Datos de carrera de un jugador: palmarés (títulos primero) y últimos
+ * fichajes. Las lesiones (/sidelined) se dejaron de pedir el 19-dic-2026: no
+ * estaban al día. Dos endpoints en paralelo, cada uno
  * tolerante a fallo. Caché 1 día — son datos históricos que cambian poco.
  */
 export async function getPlayerExtras(id: number): Promise<PlayerExtras> {
   const rv = 86400;
-  const [tro, tra, sid] = await Promise.all([
+  const [tro, tra] = await Promise.all([
     get<TrophyResp>("/trophies", { player: id }, rv).catch(() => ({ response: [] as TrophyResp[] })),
     get<TransferResp>("/transfers", { player: id }, rv).catch(() => ({ response: [] as TransferResp[] })),
-    get<SidelinedResp>("/sidelined", { player: id }, rv).catch(() => ({ response: [] as SidelinedResp[] })),
   ]);
 
   // Agrupamos los títulos por competición: en vez de repetir "Champions League"
@@ -2378,12 +2375,7 @@ export async function getPlayerExtras(id: number): Promise<PlayerExtras> {
       teamOut: t.teams?.out ? { name: t.teams.out.name, logo: t.teams.out.logo } : null,
     }));
 
-  const sidelined: PlayerSidelined[] = (sid.response ?? [])
-    .slice(-6)
-    .reverse()
-    .map((s) => ({ type: s.type, start: s.start, end: s.end }));
-
-  return { trophies, transfers, sidelined };
+  return { trophies, transfers };
 }
 
 /** Resultado de búsqueda de jugador (nombre + escudo de su selección). */

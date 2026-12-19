@@ -956,6 +956,32 @@ img {
 .jtabla tfoot td { font-weight: 800; border-top: 2px solid var(--line-strong); }
 .jtabla__nota { margin: 0; padding: 10px 16px 14px; color: var(--text-dim); font-size: 0.78rem; line-height: 1.5; border-top: 1px solid var(--line); }
 
+/* Ficha de jugador al estilo FotMob (19-dic-2026). */
+.jf-cab { display: flex; align-items: center; gap: 16px; margin-top: 14px; }
+.jf-cab__foto { width: 84px; height: 84px; border-radius: 50%; background: var(--surface-2); object-fit: cover; flex: none; }
+.jf-cab__nombre { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.jf-club { display: inline-flex; align-items: center; gap: 8px; margin-top: 8px; padding: 5px 12px 5px 6px; border-radius: 999px; background: var(--surface-2); font-weight: 700; font-size: 0.92rem; }
+.jf-rejilla { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 8px; padding: 18px 10px; margin-bottom: 16px; }
+.jf-rejilla--plana { margin: 0; padding: 14px 10px 18px; }
+.jf-dato { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; min-width: 0; }
+.jf-dato b { font-size: 1.15rem; font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
+.jf-dato > span { color: var(--text-dim); font-size: 0.8rem; }
+.jf-nota { display: inline-block; color: #0b0f14; border-radius: 6px; padding: 1px 7px; font-weight: 800; font-variant-numeric: tabular-nums; font-size: 0.95rem; }
+.jf-nota--grande { font-size: 1.05rem; padding: 2px 9px; }
+.jf-resumen { overflow: hidden; margin-bottom: 16px; }
+.jf-resumen__cab { display: flex; align-items: center; gap: 10px; padding: 14px 16px 0; }
+.jf-resumen__cab h2 { margin: 0; font-size: 1.05rem; font-weight: 800; }
+.jf-rend { overflow: hidden; margin-bottom: 24px; }
+.jf-rend__cab { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 14px 16px 10px; border-bottom: 1px solid var(--line); }
+.jf-rend__cab h2 { margin: 0; font-size: 1.05rem; font-weight: 800; }
+.jf-rend__cab p { margin: 3px 0 0; color: var(--text-dim); font-size: 0.82rem; }
+.jf-grupo { padding: 6px 16px 8px; border-bottom: 1px solid var(--line); }
+.jf-grupo:last-of-type { border-bottom: 0; }
+.jf-grupo h3 { margin: 8px 0 2px; font-size: 0.98rem; font-weight: 800; }
+.jf-fila { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; font-size: 0.92rem; }
+.jf-fila span { color: var(--text-dim); }
+.jf-sub { font-family: var(--font-mono-stack); color: var(--text-dim); font-size: 0.62rem; text-transform: uppercase; letter-spacing: 0.1em; margin: 20px 0 8px; }
+
 /* El orden de lectura se conserva al apilar el lateral. */
 .portada .wrap { max-width: 1184px; }
 .home-feed__top { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; margin-bottom: 20px; }

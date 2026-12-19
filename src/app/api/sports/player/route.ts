@@ -20,7 +20,7 @@ export async function GET(req: Request) {
   try {
     const [season, extras] = await Promise.all([
       getPlayerSeasonStats(id, competition),
-      getPlayerExtras(id).catch(() => ({ trophies: [], transfers: [], sidelined: [] })),
+      getPlayerExtras(id).catch(() => ({ trophies: [], transfers: [] })),
     ]);
     return NextResponse.json({ season, extras });
   } catch {

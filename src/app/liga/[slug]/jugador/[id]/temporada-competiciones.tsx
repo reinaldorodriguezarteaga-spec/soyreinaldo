@@ -3,6 +3,7 @@ import Link from "next/link";
 import { competicionEs, type EstadisticaJugadorApi } from "@/lib/sports/api-football";
 import Eficacia from "./eficacia";
 import SelectorTotales from "./selector-totales";
+import { Rendimiento } from "@/components/jugador/ficha";
 import CompartirFoto from "@/components/CompartirFoto";
 import { esAmistoso, nombreTemporada, sumar, type FechasEdicion, type Totales } from "@/lib/comparador/datos";
 
@@ -176,58 +177,12 @@ function nombrePestana(s: EstadisticaJugadorApi, todas: EstadisticaJugadorApi[])
   return repetida ? `${nombre} (${s.team.name})` : nombre;
 }
 
-/** El resto de números de la temporada: de una competición o de todas. */
+/** El resto de números de la temporada, agrupados por tema: de una
+ * competición o de todas. */
 function DetalleTotales({ t, sub = "Todas las competiciones" }: { t: Totales; sub?: string }) {
-  const lineas: { label: string; value: string | number | null }[] = [
-    { label: "Titularidades", value: t.titular },
-    { label: "Tiros", value: t.tiros != null ? (t.tirosPuerta != null ? `${t.tiros} (${t.tirosPuerta} a puerta)` : t.tiros) : null },
-    { label: "Pases clave", value: t.pasesClave },
-    { label: "Regates completados", value: t.regates },
-    { label: "Duelos ganados", value: t.duelosGanados },
-    { label: "Entradas", value: t.entradas },
-    { label: "Intercepciones", value: t.intercepciones },
-    { label: "Faltas recibidas", value: t.faltasRecibidas },
-    {
-      label: "Penaltis",
-      value: t.penMarcados != null ? `${t.penMarcados}/${t.penMarcados + (t.penFallados ?? 0)}` : null,
-    },
-    { label: "Paradas", value: t.paradas || null },
-    { label: "Goles encajados", value: t.paradas ? t.encajados : null },
-  ].filter((l) => l.value != null && l.value !== "");
-
   return (
-    <div className="panel" style={{ overflow: "hidden", marginBottom: 24 }}>
-      <div className="shead" style={{ padding: "12px 16px 0" }}>
-        <h2 style={{ fontSize: "1.05rem" }}>Totales de la temporada</h2>
-        {t.valoracion != null && (
-          <span
-            className="tabular-nums"
-            style={{ background: "#4ade80", color: "var(--bg)", borderRadius: 8, padding: "2px 8px", fontWeight: 800 }}
-          >
-            {t.valoracion.toFixed(2)}
-          </span>
-        )}
-      </div>
-      <p style={{ margin: "4px 16px 0", color: "var(--text-dim)", fontSize: "0.8rem" }}>{sub}</p>
-      <div style={{ padding: "8px 0 0" }}>
-        {lineas.map((l, i) => (
-          <div
-            key={l.label}
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              gap: 12,
-              padding: "10px 16px",
-              borderTop: i > 0 ? "1px solid var(--line)" : undefined,
-              fontSize: "0.9rem",
-            }}
-          >
-            <span style={{ color: "var(--text-dim)" }}>{l.label}</span>
-            <b className="tabular-nums">{l.value}</b>
-          </div>
-        ))}
-      </div>
+    <Rendimiento t={t} sub={sub}>
       <Eficacia d={t} />
-    </div>
+    </Rendimiento>
   );
 }

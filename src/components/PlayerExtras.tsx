@@ -21,32 +21,23 @@ function feeLabel(type: string | null): string | null {
 
 function Subhead({ children }: { children: React.ReactNode }) {
   return (
-    <p
-      className="mono"
-      style={{
-        color: "var(--text-dim)",
-        fontSize: "0.62rem",
-        textTransform: "uppercase",
-        letterSpacing: "0.1em",
-        margin: "20px 0 8px",
-      }}
-    >
+    <p className="jf-sub">
       {children}
     </p>
   );
 }
 
 /**
- * Palmarés (agrupado por competición con los años, desplegable), fichajes
- * (con tipo/monto) e historial de lesiones. Compartido por el modal de la
+ * Palmarés (agrupado por competición con los años, desplegable) y fichajes
+ * (con tipo/monto). Las lesiones se quitaron el 19-dic-2026: la fuente no
+ * las tiene al día. Compartido por el modal de la
  * pestaña Estadísticas y la página de jugador.
  */
 export default function PlayerExtras({ extras }: { extras: Extras }) {
-  const { trophies, transfers, sidelined } = extras;
+  const { trophies, transfers } = extras;
   const [showAll, setShowAll] = useState(false);
 
-  if (trophies.length === 0 && transfers.length === 0 && sidelined.length === 0)
-    return null;
+  if (trophies.length === 0 && transfers.length === 0) return null;
 
   const LIMIT = 6;
   const shownTrophies = showAll ? trophies : trophies.slice(0, LIMIT);
@@ -168,33 +159,6 @@ export default function PlayerExtras({ extras }: { extras: Extras }) {
         </>
       )}
 
-      {sidelined.length > 0 && (
-        <>
-          <Subhead>Lesiones y sanciones</Subhead>
-          <div className="panel" style={{ overflow: "hidden" }}>
-            {sidelined.map((s, i) => (
-              <div
-                key={i}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  gap: 10,
-                  padding: "9px 14px",
-                  borderBottom: i < sidelined.length - 1 ? "1px solid var(--line)" : undefined,
-                  fontSize: "0.84rem",
-                }}
-              >
-                <span className="truncate">{s.type}</span>
-                <span className="mono" style={{ color: "var(--text-dim)", fontSize: "0.66rem", flexShrink: 0 }}>
-                  {yearOf(s.start)}
-                  {yearOf(s.end) && yearOf(s.end) !== yearOf(s.start) ? `–${yearOf(s.end)}` : ""}
-                </span>
-              </div>
-            ))}
-          </div>
-        </>
-      )}
     </div>
   );
 }
