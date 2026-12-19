@@ -3314,7 +3314,7 @@ select.field { appearance: none; }
   .tabbar {
     position: fixed; inset: auto 0 0; z-index: 70;
     display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
-    height: var(--tabbar-alto); padding: 4px 4px var(--tabbar-hueco);
+    height: var(--tabbar-alto); padding: 5px 8px var(--tabbar-hueco); column-gap: 4px;
     background: var(--surface); border-top: 1px solid var(--line);
   }
   /* Fija: las cuatro secciones y la lupa son cinco celdas iguales. */
@@ -3335,7 +3335,7 @@ select.field { appearance: none; }
   .tabbar__centro.is-on svg { box-shadow: 0 0 0 3px color-mix(in oklch, var(--accent) 35%, transparent); }
   .tabbar span { max-width: 100%; overflow-wrap: anywhere; line-height: 1.15; }
   .tabbar a.is-on { color: var(--accent); background: var(--selection); }
-  .tabbar a.is-on svg { stroke-width: 2.2; }
+  .tabbar a.is-on svg { stroke-width: 2; }
   .tabbar a:active svg, .tabbar__buscar:active svg { transform: scale(0.88); }
   .tabbar svg { transition: transform 0.12s; }
   .livepill, .ytpill, .ytplayer { transition: bottom 0.25s ease; }
