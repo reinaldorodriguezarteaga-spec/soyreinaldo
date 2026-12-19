@@ -13,9 +13,11 @@ const PESTANAS = [
     activa: (p: string) => p === "/" || p.startsWith("/partido") || p.startsWith("/en-vivo"),
     icono: (
       <>
-        <rect x="2.5" y="5" width="19" height="14" rx="2.5" />
-        <path d="M12 5v14" />
-        <circle cx="12" cy="12" r="2.6" />
+        {/* Campo visto desde arriba (19-dic): círculo central amplio y
+            áreas a los lados; el de antes, tan pequeño, parecía recortado. */}
+        <rect x="2" y="5" width="20" height="14" rx="2" />
+        <path d="M12 5v14M2 9.5h2.5v5H2M22 9.5h-2.5v5H22" />
+        <circle cx="12" cy="12" r="3.2" />
       </>
     ),
   },
