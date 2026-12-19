@@ -14,17 +14,6 @@ const PESTANAS = [
     icono: <path strokeLinejoin="round" d="M3 10 12 2l9 8v11h-7v-7h-4v7H3z" />,
   },
   {
-    href: "/analisis",
-    label: "Análisis",
-    activa: (p: string) => p.startsWith("/analisis"),
-    icono: (
-      <>
-        <path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2" />
-        <path d="M18 14h-8M15 18h-5M10 6h8v4h-8z" />
-      </>
-    ),
-  },
-  {
     href: "/adivina",
     // El juego es «Adivina el marcador» (termino.ts); no cabe entero.
     label: "Adivina",
@@ -58,8 +47,9 @@ const PESTANAS = [
 ];
 
 /**
- * Barra de abajo del móvil (18-dic, «como FotMob»): cinco secciones con
- * Adivina en el centro, destacada, y la lupa aparte. La búsqueda se abre
+ * Barra de abajo del móvil (18-dic, «como FotMob»): cuatro secciones
+ * (Adivina, destacada, donde FotMob pone Noticias; con cinco iba cargada)
+ * y la lupa aparte. Análisis vive en el menú «Más». La búsqueda se abre
  * desde abajo, donde llega el pulgar, sin cambiar de página.
  */
 export default function BarraInferior() {

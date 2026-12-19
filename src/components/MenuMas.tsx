@@ -6,7 +6,7 @@ import { createPortal } from "react-dom";
 import type { User } from "@supabase/supabase-js";
 import {
   ArrowLeftRight, ArrowUpRight, CalendarCheck, Camera, ChevronLeft, Landmark, Mail,
-  MessageCircle, Presentation, Settings, Share2, Shirt, Trophy, Users,
+  MessageCircle, Newspaper, Presentation, Settings, Share2, Shirt, Trophy,
 } from "lucide-react";
 import CompeticionesMenu from "@/components/CompeticionesMenu";
 import SelectorTema from "@/components/SelectorTema";
@@ -19,12 +19,12 @@ type Vista = "inicio" | "competiciones" | "ajustes" | "cuenta";
 type Ficha = { texto: string; icono: ReactNode } & ({ href: string } | { vista: Vista });
 
 const FICHAS: Ficha[] = [
+  { texto: "Análisis", icono: <Newspaper />, href: "/analisis" },
   { texto: "Competiciones", icono: <Trophy />, vista: "competiciones" },
   { texto: "Pizarra táctica", icono: <Presentation />, href: "/pizarra" },
   { texto: "Analiza tu jugada", icono: <Camera />, href: "/pizarra/fotos" },
   { texto: "Comparador", icono: <ArrowLeftRight />, href: "/comparador" },
   { texto: "Pregúntale a Reinaldo", icono: <MessageCircle />, href: "/pregunta" },
-  { texto: "Comunidad", icono: <Users />, href: "/pizarra/comunidad" },
   { texto: "Estadios", icono: <Landmark />, href: "/estadios" },
   { texto: "Redes", icono: <Share2 />, href: "/redes" },
   { texto: "Contacto", icono: <Mail />, href: "/contacto" },
