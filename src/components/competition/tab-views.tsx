@@ -48,6 +48,7 @@ import { mergeLiveStandingsFlat, pendingFixtures, type LiveRow } from "@/lib/spo
 import MatchCardEvents from "@/components/MatchCardEvents";
 import { SkeletonBar } from "@/components/Skeleton";
 import PlayerExtrasBlock from "@/components/PlayerExtras";
+import { Rendimiento, ResumenTemporada, totalesDeTemporada } from "@/components/jugador/ficha";
 import Hora, { DIA_Y_HORA } from "@/components/Hora";
 
 export type LigaTab =
@@ -1891,12 +1892,6 @@ const POS_SEASON: Record<string, string> = {
   Goalkeeper: "Portero",
 };
 
-function seasonColor(r: number): string {
-  if (r >= 7.5) return "#4ade80";
-  if (r >= 6.5) return "var(--text)";
-  return "#ff8a8a";
-}
-
 function PlayerSeasonModal({
   competition,
   id,
@@ -1964,47 +1959,7 @@ function PlayerSeasonModal({
 }
 
 function SeasonContent({ p }: { p: PlayerSeason }) {
-  const lines: { label: string; value: string | number | null }[] = [
-    { label: "Partidos jugados", value: p.appearances },
-    { label: "Titularidades", value: p.lineups },
-    { label: "Minutos", value: p.minutes != null ? `${p.minutes}'` : null },
-    { label: "Goles", value: p.goals },
-    { label: "Asistencias", value: p.assists },
-    {
-      label: "Tiros",
-      value:
-        p.shotsTotal != null
-          ? `${p.shotsTotal}${p.shotsOn != null ? ` (${p.shotsOn} a puerta)` : ""}`
-          : null,
-    },
-    {
-      label: "Pases",
-      value:
-        p.passesTotal != null
-          ? `${p.passesTotal}${p.passesAcc != null ? ` · ${p.passesAcc}%` : ""}`
-          : null,
-    },
-    { label: "Pases clave", value: p.passesKey },
-    {
-      label: "Regates",
-      value:
-        p.dribblesAttempts != null || p.dribblesSuccess != null
-          ? `${p.dribblesSuccess ?? 0}/${p.dribblesAttempts ?? 0}`
-          : null,
-    },
-    {
-      label: "Duelos ganados",
-      value: p.duelsTotal != null ? `${p.duelsWon ?? 0}/${p.duelsTotal}` : null,
-    },
-    { label: "Entradas", value: p.tackles },
-    { label: "Intercepciones", value: p.interceptions },
-    { label: "Faltas cometidas", value: p.foulsCommitted },
-    { label: "Faltas recibidas", value: p.foulsDrawn },
-    { label: "Penaltis marcados", value: p.penaltyScored || null },
-    { label: "Amarillas", value: p.yellow || null },
-    { label: "Rojas", value: p.red || null },
-  ].filter((l) => l.value != null && l.value !== "");
-
+  const t = totalesDeTemporada(p);
   const posES = p.position ? (POS_SEASON[p.position] ?? p.position) : null;
 
   return (
@@ -2031,23 +1986,6 @@ function SeasonContent({ p }: { p: PlayerSeason }) {
               }}
             />
           )}
-          {p.rating != null && (
-            <span
-              style={{
-                position: "absolute",
-                top: -6,
-                right: -10,
-                background: seasonColor(p.rating),
-                color: "var(--bg)",
-                borderRadius: 8,
-                padding: "2px 8px",
-                fontWeight: 800,
-                fontSize: "1rem",
-              }}
-            >
-              {p.rating.toFixed(2)}
-            </span>
-          )}
           {p.team?.logo ? (
             <Image
               src={p.team.logo}
@@ -2068,30 +2006,8 @@ function SeasonContent({ p }: { p: PlayerSeason }) {
           .filter(Boolean)
           .join(" · ")}
       </p>
-      <p
-        className="mono"
-        style={{ textAlign: "center", color: "var(--accent)", fontSize: "0.64rem", textTransform: "uppercase", letterSpacing: "0.12em", margin: "0 0 14px" }}
-      >
-        Totales de la temporada
-      </p>
-      <div className="panel" style={{ overflow: "hidden" }}>
-        {lines.map((l, i) => (
-          <div
-            key={l.label}
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              gap: 12,
-              padding: "10px 14px",
-              borderBottom: i < lines.length - 1 ? "1px solid var(--line)" : undefined,
-              fontSize: "0.9rem",
-            }}
-          >
-            <span style={{ color: "var(--text-dim)" }}>{l.label}</span>
-            <b className="tabular-nums">{l.value}</b>
-          </div>
-        ))}
-      </div>
+      <ResumenTemporada titulo="Esta temporada" t={t} />
+      <Rendimiento t={t} sub={p.team?.name} />
     </>
   );
 }
