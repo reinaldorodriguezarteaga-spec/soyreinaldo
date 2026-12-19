@@ -6,21 +6,20 @@ import { createPortal } from "react-dom";
 import type { User } from "@supabase/supabase-js";
 import {
   ArrowLeftRight, ArrowUpRight, CalendarCheck, Camera, ChevronLeft, Landmark, Mail,
-  MessageCircle, Newspaper, Presentation, Settings, Share2, Shirt, Trophy,
+  Gamepad2, MessageCircle, Newspaper, Presentation, Settings, Share2, Shirt,
 } from "lucide-react";
-import CompeticionesMenu from "@/components/CompeticionesMenu";
 import SelectorTema from "@/components/SelectorTema";
 import SelectorBarra from "@/components/SelectorBarra";
 import { ADMIN_LINKS, DIRECTOS_LINKS, PERMISO_DE, type AdminLink } from "@/components/UserMenu";
 import { signOut } from "@/app/login/actions";
 
-type Vista = "inicio" | "competiciones" | "ajustes" | "cuenta";
+type Vista = "inicio" | "ajustes" | "cuenta";
 
 type Ficha = { texto: string; icono: ReactNode } & ({ href: string } | { vista: Vista });
 
 const FICHAS: Ficha[] = [
   { texto: "Análisis", icono: <Newspaper />, href: "/analisis" },
-  { texto: "Competiciones", icono: <Trophy />, vista: "competiciones" },
+  { texto: "Juegos", icono: <Gamepad2 />, href: "/juegos" },
   { texto: "Pizarra táctica", icono: <Presentation />, href: "/pizarra" },
   { texto: "Analiza tu jugada", icono: <Camera />, href: "/pizarra/fotos" },
   { texto: "Comparador", icono: <ArrowLeftRight />, href: "/comparador" },
@@ -62,7 +61,7 @@ export default function MenuMas({
 
   const nombre =
     (user?.user_metadata?.display_name as string | undefined) ?? user?.email?.split("@")[0] ?? "Tú";
-  const titulo = { inicio: "Más", competiciones: "Competiciones", ajustes: "Configuración", cuenta: nombre }[vista];
+  const titulo = { inicio: "Más", ajustes: "Configuración", cuenta: nombre }[vista];
   const atajos: AdminLink[] = isAdmin
     ? ADMIN_LINKS
     : ADMIN_LINKS.filter(a => PERMISO_DE[a.href] && permisos.includes(PERMISO_DE[a.href]!));
@@ -109,12 +108,6 @@ export default function MenuMas({
                 </div>
               )}
             </>
-          )}
-
-          {vista === "competiciones" && (
-            <div className="masmenu__comps" onClick={e => { if ((e.target as HTMLElement).closest("a")) onCerrar(); }}>
-              <CompeticionesMenu />
-            </div>
           )}
 
           {vista === "ajustes" && (

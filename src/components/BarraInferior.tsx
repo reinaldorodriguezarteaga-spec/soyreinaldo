@@ -9,9 +9,15 @@ import BuscadorAbajo from "@/components/BuscadorAbajo";
 const PESTANAS = [
   {
     href: "/",
-    label: "Inicio",
-    activa: (p: string) => p === "/",
-    icono: <path strokeLinejoin="round" d="M3 10 12 2l9 8v11h-7v-7h-4v7H3z" />,
+    label: "Partidos",
+    activa: (p: string) => p === "/" || p.startsWith("/partido") || p.startsWith("/en-vivo"),
+    icono: (
+      <>
+        <rect x="2.5" y="5" width="19" height="14" rx="2.5" />
+        <path d="M12 5v14" />
+        <circle cx="12" cy="12" r="2.6" />
+      </>
+    ),
   },
   {
     href: "/adivina",
@@ -26,15 +32,13 @@ const PESTANAS = [
     ),
   },
   {
-    href: "/juegos",
-    label: "Juegos",
-    activa: (p: string) => p.startsWith("/juegos") || p.startsWith("/reto"),
+    href: "/ligas",
+    label: "Ligas",
+    activa: (p: string) => p.startsWith("/ligas") || p.startsWith("/liga/"),
     icono: (
       <>
-        <rect x="2.5" y="7" width="19" height="11" rx="5.5" />
-        <path d="M7 11v3M5.5 12.5h3" />
-        <circle cx="15.5" cy="11.5" r="0.9" fill="currentColor" />
-        <circle cx="17.5" cy="13.8" r="0.9" fill="currentColor" />
+        <path d="M7 4h10v5a5 5 0 0 1-10 0z" />
+        <path d="M7 6H4.5a2.5 2.5 0 0 0 2.6 3.4M17 6h2.5a2.5 2.5 0 0 1-2.6 3.4M12 14v3M8.5 20h7M10 17h4" />
       </>
     ),
   },
@@ -47,9 +51,9 @@ const PESTANAS = [
 ];
 
 /**
- * Barra de abajo del móvil (18-dic, «como FotMob»): cuatro secciones
- * (Adivina, destacada, donde FotMob pone Noticias; con cinco iba cargada)
- * y la lupa aparte. Análisis vive en el menú «Más». La búsqueda se abre
+ * Barra de abajo del móvil (18-dic, «como FotMob»): Partidos · Adivina
+ * (destacada, donde FotMob pone Noticias) · Ligas · Favoritos y la lupa
+ * aparte. Con cinco iba cargada; Análisis y Juegos viven en el menú «Más». La búsqueda se abre
  * desde abajo, donde llega el pulgar, sin cambiar de página.
  */
 export default function BarraInferior() {

@@ -4008,3 +4008,4 @@ a.mp-partido:focus-visible::after { outline: 2px solid var(--accent); outline-of
 :is(.livepill, .navlive).is-on { background: var(--ok, #16a34a); color: #fff; border-color: transparent; }
 button:is(.livepill, .navlive) { font-family: inherit; cursor: pointer; }
 body:has(.hoja-fondo) :is(.livepill, .ytpill, .chatr-burbuja) { display: none; }
+.ligas-lista { padding: 8px 12px; }
