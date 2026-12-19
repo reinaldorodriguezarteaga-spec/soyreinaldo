@@ -659,7 +659,10 @@ async function getCrudo<T>(
   // de ventana temporal, así que por muchas visitas que haya solo se hace UNA
   // llamada real cada 5 minutos — la protección contra tormentas se mantiene.
   const fallo = failed(res) || (retryIfEmpty && res.response.length === 0);
-  if (!fallo || revalidateSeconds <= FAILURE_RETRY_S) return res;
+  if (!fallo || revalidateSeconds <= FAILURE_RETRY_S) {
+    if (failed(res)) console.warn(`[apif fallo] ${path}?${paramStr} ${JSON.stringify(res.errors)}`);
+    return res;
+  }
 
   const ventana = Math.floor(Date.now() / (FAILURE_RETRY_S * 1000));
   const reintento = unstable_cache(pedir, ["apif-retry", urlStr, String(ventana)], {
@@ -670,6 +673,9 @@ async function getCrudo<T>(
     const r2 = await reintento();
     const sigueFallando =
       failed(r2) || (retryIfEmpty && r2.response.length === 0);
+    // Para saber qué llamada enciende el aviso de la portada (18-dic: salía
+    // de madrugada y no se reproducía en local). Sin la clave, solo la ruta.
+    if (sigueFallando && failed(r2)) console.warn(`[apif fallo] ${path}?${paramStr} ${JSON.stringify(r2.errors)}`);
     return sigueFallando ? res : r2;
   } catch {
     return res;

@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useState } from "react";
 import { ocultarCapasFijas } from "@/lib/chat/burbuja";
+import BuscadorAbajo from "@/components/BuscadorAbajo";
 
 const PESTANAS = [
   {
@@ -23,6 +25,18 @@ const PESTANAS = [
     ),
   },
   {
+    href: "/adivina",
+    // El juego es «Adivina el marcador» (termino.ts); no cabe entero.
+    label: "Adivina",
+    activa: (p: string) => p.startsWith("/adivina") || p.startsWith("/quiniela") || p.startsWith("/mi-jornada") || p.startsWith("/mi-temporada"),
+    icono: (
+      <>
+        <rect x="4" y="3" width="16" height="18" rx="2" />
+        <path d="M8 8h3M8 12h3M8 16h3M14.5 8l1 1 2-2M14.5 12l1 1 2-2" />
+      </>
+    ),
+  },
+  {
     href: "/juegos",
     label: "Juegos",
     activa: (p: string) => p.startsWith("/juegos") || p.startsWith("/reto"),
@@ -36,18 +50,6 @@ const PESTANAS = [
     ),
   },
   {
-    href: "/adivina",
-    // El juego es «Adivina el marcador» (termino.ts); no cabe entero.
-    label: "Adivina",
-    activa: (p: string) => p.startsWith("/adivina") || p.startsWith("/quiniela") || p.startsWith("/mi-jornada") || p.startsWith("/mi-temporada"),
-    icono: (
-      <>
-        <rect x="4" y="3" width="16" height="18" rx="2" />
-        <path d="M8 8h3M8 12h3M8 16h3M14.5 8l1 1 2-2M14.5 12l1 1 2-2" />
-      </>
-    ),
-  },
-  {
     href: "/favoritos",
     label: "Favoritos",
     activa: (p: string) => p.startsWith("/favoritos"),
@@ -55,30 +57,52 @@ const PESTANAS = [
   },
 ];
 
+/**
+ * Barra de abajo del móvil (18-dic, «como FotMob»): cinco secciones con
+ * Adivina en el centro, destacada, y la lupa aparte. La búsqueda se abre
+ * desde abajo, donde llega el pulgar, sin cambiar de página.
+ */
 export default function BarraInferior() {
   const pathname = usePathname() ?? "/";
+  const [buscando, setBuscando] = useState(false);
   if (ocultarCapasFijas(pathname)) return null;
 
-  const enlace = (t: (typeof PESTANAS)[number]) => {
-    const activa = t.activa(pathname);
-    const label = t.label;
-    return (
-      <Link
-        key={t.href}
-        href={t.href}
-        className={activa ? "is-on" : undefined}
-        aria-current={activa ? "page" : undefined}
-      >
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
-          {t.icono}
-        </svg>
-        <span>{label}</span>
-      </Link>
-    );
-  };
   return (
-    <nav className="tabbar" aria-label="Secciones">
-      {PESTANAS.map(enlace)}
-    </nav>
+    <>
+      <nav className="tabbar" aria-label="Secciones">
+        <div className="tabbar__grupo">
+          {PESTANAS.map(t => {
+            const activa = t.activa(pathname);
+            return (
+              <Link
+                key={t.href}
+                href={t.href}
+                className={[activa && "is-on", t.href === "/adivina" && "tabbar__centro"].filter(Boolean).join(" ") || undefined}
+                aria-current={activa ? "page" : undefined}
+              >
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+                  {t.icono}
+                </svg>
+                <span>{t.label}</span>
+              </Link>
+            );
+          })}
+        </div>
+        <button
+          type="button"
+          className="tabbar__buscar"
+          aria-label="Buscar equipo o jugador"
+          aria-expanded={buscando}
+          onClick={() => setBuscando(true)}
+        >
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+            <circle cx="11" cy="11" r="7" />
+            <path strokeLinecap="round" d="M20 20l-3.5-3.5" />
+          </svg>
+          <span>Buscar</span>
+        </button>
+      </nav>
+      {buscando && <BuscadorAbajo onCerrar={() => setBuscando(false)} />}
+    </>
   );
 }
