@@ -13,6 +13,7 @@ import {
 } from "@/lib/sports/api-football";
 import { COMPETITIONS_BY_SLUG, resolveSeason, type Competition } from "@/lib/sports/competitions";
 import SeasonSelect from "../season-select";
+import Hora from "@/components/Hora";
 
 export async function generateMetadata({
   params,
@@ -30,19 +31,8 @@ export async function generateMetadata({
 
 export const revalidate = 60;
 
-const MADRID_TZ = "Europe/Madrid";
-
-function shortWhen(iso: string) {
-  return new Intl.DateTimeFormat("es-ES", {
-    timeZone: MADRID_TZ,
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-  })
-    .format(new Date(iso))
-    .toUpperCase();
-}
+// En el huso de quien mira (<Hora>).
+const CUANDO: Intl.DateTimeFormatOptions = { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" };
 
 export default async function LigaBracketPage({
   params,
@@ -264,7 +254,7 @@ function BracketMatch({ competition, fx }: { competition: Competition; fx: Fixtu
           </span>
         ) : (
           <span className="mono" style={{ fontSize: "0.8125rem", color: "var(--text-dim)" }}>
-            {shortWhen(fx.fixture.date)}
+            <Hora fecha={fx.fixture.date} opciones={CUANDO} mayusculas />
           </span>
         )}
       </div>

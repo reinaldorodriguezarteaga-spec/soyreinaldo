@@ -1,4 +1,5 @@
 import { AvanceClave } from "./ClavePartido";
+import Hora from "@/components/Hora";
 import { cache } from "react";
 import { modoPortada } from "@/lib/quiniela-liga/resumen";
 import { Star, CalendarDays } from "lucide-react";
@@ -42,15 +43,10 @@ function slugDe(f: Fixture, porDefecto: string | null): string | null {
   return COMPETITIONS.find((c) => c.leagueId === f.league.id)?.slug ?? porDefecto;
 }
 
-const fecha = (iso: string) =>
-  new Intl.DateTimeFormat("es-ES", {
-    timeZone: "Europe/Madrid",
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(new Date(iso));
+// Fecha y hora del próximo partido, en el huso de quien mira (<Hora>).
+const FECHA_SAQUE: Intl.DateTimeFormatOptions = {
+  weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit",
+};
 
 export default async function MiEquipoCard() {
   const datos = await cargarMiEquipo();
@@ -121,7 +117,7 @@ export function MiEquipoVista({
                 "Ver en directo →"
               ) : (
                 <>
-                  {fecha(proximo.fixture.date)}
+                  <Hora fecha={proximo.fixture.date} opciones={FECHA_SAQUE} />
                   <CuentaAtras iso={proximo.fixture.date} />
                 </>
               )}

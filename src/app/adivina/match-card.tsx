@@ -1,5 +1,6 @@
 "use client";
 import { medir } from "@/lib/metricas";
+import { formatearEn, useZona } from "@/components/Hora";
 
 import Image from "next/image";
 import Link from "next/link";
@@ -63,24 +64,13 @@ export type LqMatchCardData = {
 const LIVE_STATES = new Set(["1H", "HT", "2H", "ET", "BT", "P", "LIVE"]);
 const FINAL_STATES = new Set(["FT", "AET", "PEN"]);
 
-const DAY_FMT = new Intl.DateTimeFormat("es-ES", {
-  weekday: "short",
-  day: "numeric",
-  month: "short",
-  timeZone: "Europe/Madrid",
-});
-const TIME_FMT = new Intl.DateTimeFormat("es-ES", {
-  hour: "2-digit",
-  minute: "2-digit",
-  timeZone: "Europe/Madrid",
-});
-
-function formatKickoff(iso: string) {
+// En el huso de quien mira (useZona; Madrid en el servidor).
+function formatKickoff(iso: string, zona: string) {
   const d = new Date(iso);
-  const day = DAY_FMT.format(d)
+  const day = formatearEn(zona, d, { weekday: "short", day: "numeric", month: "short" })
     .replace(",", "")
     .replace(/^./, (c) => c.toUpperCase());
-  return { day, time: TIME_FMT.format(d) };
+  return { day, time: formatearEn(zona, d, { hour: "2-digit", minute: "2-digit" }) };
 }
 
 export default function LqMatchCard({
@@ -161,7 +151,8 @@ export default function LqMatchCard({
     onGuardando?.(false);
   }
 
-  const { day, time } = formatKickoff(match.kickoffAt);
+  const zona = useZona();
+  const { day, time } = formatKickoff(match.kickoffAt, zona);
 
   return (
     <article

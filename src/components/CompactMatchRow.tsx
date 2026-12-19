@@ -2,15 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { isFinal, isLive, type Fixture } from "@/lib/sports/api-football";
 
-const MADRID_TZ = "Europe/Madrid";
-
-function formatKickoffTime(iso: string) {
-  return new Intl.DateTimeFormat("es-ES", {
-    timeZone: MADRID_TZ,
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(new Date(iso));
-}
+import Hora from "@/components/Hora";
 
 /**
  * Fila de partido de una sola línea (estilo FotMob): hora/estado,
@@ -54,7 +46,7 @@ export default function CompactMatchRow({
   } else if (final) {
     timeNode = <span className="hmrow__time">Fin</span>;
   } else {
-    timeNode = <span className="hmrow__time">{formatKickoffTime(fx.fixture.date)}</span>;
+    timeNode = <span className="hmrow__time"><Hora fecha={fx.fixture.date} /></span>;
   }
 
   const inner = (

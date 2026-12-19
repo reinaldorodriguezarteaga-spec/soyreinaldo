@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { puntosPronostico, type Baremo } from "@/lib/quiniela-liga/scoring";
 import { T } from "@/components/EnApp";
+import Hora, { DIA_Y_HORA } from "@/components/Hora";
 
 /**
  * Vista "Selecciones" de la quiniela de clubes: por cada partido ya empezado
@@ -32,17 +33,7 @@ export type SeleccionMatch = {
 // liga cambiaba sus normas (CONOS pasó a 5/2 y las tarjetas seguían en +3/+1
 // mientras la clasificación, que calcula en SQL, iba bien).
 
-const TIME_FMT = new Intl.DateTimeFormat("es-ES", {
-  timeZone: "Europe/Madrid",
-  weekday: "short",
-  day: "numeric",
-  month: "short",
-  hour: "2-digit",
-  minute: "2-digit",
-});
-function formatKickoff(iso: string) {
-  return TIME_FMT.format(new Date(iso)).replace(",", "").replace(/^./, (c) => c.toUpperCase());
-}
+
 
 export default function SeleccionesView({
   matches,
@@ -134,7 +125,7 @@ function MatchBlock({
         <div style={{ minWidth: 0 }}>
           <p className="eyebrow" style={{ marginBottom: 4, fontSize: "0.66rem" }}>
             {match.compLabel}
-            {!match.live && !match.finished ? ` · ${formatKickoff(match.kickoffAt)}` : ""}
+            {!match.live && !match.finished ? <> · <Hora fecha={match.kickoffAt} opciones={DIA_Y_HORA} capital /></> : ""}
           </p>
           <div className="flex items-center gap-2" style={{ fontWeight: 700, fontSize: "1rem" }}>
             {match.homeLogo && <Image src={match.homeLogo} alt="" width={18} height={18} unoptimized />}

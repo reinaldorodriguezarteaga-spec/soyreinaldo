@@ -48,6 +48,7 @@ import { mergeLiveStandingsFlat, pendingFixtures, type LiveRow } from "@/lib/spo
 import MatchCardEvents from "@/components/MatchCardEvents";
 import { SkeletonBar } from "@/components/Skeleton";
 import PlayerExtrasBlock from "@/components/PlayerExtras";
+import Hora, { DIA_Y_HORA } from "@/components/Hora";
 
 export type LigaTab =
   | "envivo"
@@ -58,20 +59,6 @@ export type LigaTab =
   | "goleadores"
   | "stats";
 
-const MADRID_TZ = "Europe/Madrid";
-
-export function formatKickoff(iso: string) {
-  return new Intl.DateTimeFormat("es-ES", {
-    timeZone: MADRID_TZ,
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-  })
-    .format(new Date(iso))
-    .toUpperCase();
-}
 
 function basePath(competition: Competition) {
   return `/liga/${competition.slug}`;
@@ -274,7 +261,7 @@ export function LiveMatchCard({
       ) : final ? (
         <span className="badge">Final</span>
       ) : (
-        <span className="match__when">{formatKickoff(fx.fixture.date)}</span>
+        <span className="match__when"><Hora fecha={fx.fixture.date} opciones={DIA_Y_HORA} mayusculas /></span>
       )}
     </div>
   );
@@ -450,7 +437,7 @@ export function EnVivoView({
               {" "}
               El próximo: <b>{upcoming[0].teams.home.name}</b> –{" "}
               <b>{upcoming[0].teams.away.name}</b> ·{" "}
-              {formatKickoff(upcoming[0].fixture.date)}.
+              <Hora fecha={upcoming[0].fixture.date} opciones={DIA_Y_HORA} mayusculas />.
             </>
           )}
         </Empty>
@@ -679,7 +666,7 @@ export function PartidosView({
                 </span>
               ) : (
                 <span className="match__when">
-                  {formatKickoff(fx.fixture.date)}
+                  <Hora fecha={fx.fixture.date} opciones={DIA_Y_HORA} mayusculas />
                 </span>
               )}
             </div>
@@ -879,7 +866,7 @@ export function FinishedCard({
         awayId={fx.teams.away.id}
       />
       <div className="match__meta" style={{ marginBottom: 0, marginTop: 4 }}>
-        <span className="match__when">{formatKickoff(fx.fixture.date)}</span>
+        <span className="match__when"><Hora fecha={fx.fixture.date} opciones={DIA_Y_HORA} mayusculas /></span>
         <span className="match__when" style={{ color: "var(--accent)" }}>
           Ver estadísticas →
         </span>

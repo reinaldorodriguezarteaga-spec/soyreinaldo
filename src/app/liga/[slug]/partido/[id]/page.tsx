@@ -64,6 +64,7 @@ import MatchFicha from "./match-ficha";
 import { roundMeta } from "@/lib/sports/rounds";
 import { estadoPartido } from "@/lib/sports/marcadores";
 import Cronologia, { nombreConocido, type Ev } from "./cronologia";
+import Hora from "@/components/Hora";
 
 /** Etiqueta ES de una ronda: la misma traducción que el calendario
  * (`roundMeta`: "Regular Season/League Stage/League Phase - N" → "Jornada N",
@@ -222,18 +223,10 @@ function matchJsonLd(
   };
 }
 
-const MADRID_TZ = "Europe/Madrid";
-
-function formatKickoff(iso: string) {
-  return new Intl.DateTimeFormat("es-ES", {
-    timeZone: MADRID_TZ,
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(new Date(iso));
-}
+// Fecha del saque en el huso de quien mira (<Hora>).
+const FECHA_LARGA: Intl.DateTimeFormatOptions = {
+  weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit",
+};
 
 // Estadísticas a mostrar (tipo del API → etiqueta ES, en orden).
 const STAT_ROWS: { type: string; label: string; pct?: boolean }[] = [
@@ -634,7 +627,7 @@ export default async function LigaPartidoPage({
                 borderTop: "1px solid var(--line)",
               }}
             >
-              {formatKickoff(fx.fixture.date)}
+              <Hora fecha={fx.fixture.date} opciones={FECHA_LARGA} />
               {fx.fixture.venue?.name ? ` · ${fx.fixture.venue.name}` : ""}
             </p>
             {/* Compartir el partido (17-oct, pedido del dueño) y abrirlo en la
