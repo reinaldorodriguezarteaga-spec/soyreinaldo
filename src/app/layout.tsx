@@ -20,6 +20,13 @@ import { getCompetitionFixturesWindow, isLive } from "@/lib/sports/api-football"
 import { COMPETITIONS, COMPETITIONS_BY_SLUG } from "@/lib/sports/competitions";
 import "./globals.css";
 
+/** El favorito no guarda si el equipo es selección, pero su ficha cuelga
+ * de una competición: si es de selecciones (o el Mundial), lo es. */
+function esSeleccion(linkPath: string): boolean {
+  const slug = linkPath.split("/")[2] ?? "";
+  return slug === "mundial" || COMPETITIONS_BY_SLUG[slug]?.region === "Selecciones";
+}
+
 /** Escudo, cara o logo de un favorito, de la CDN de API-Football. */
 function imagenFavorito(kind: string, ref: string): string | null {
   const base = "https://media.api-sports.io/football";
@@ -171,6 +178,7 @@ export default async function RootLayout({
       label: row.label,
       linkPath: row.link_path,
       imagen: imagenFavorito(row.kind, row.ref_id),
+      seleccion: row.kind === "team" && esSeleccion(row.link_path),
     }));
 
   return (

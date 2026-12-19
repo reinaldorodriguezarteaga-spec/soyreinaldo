@@ -4020,6 +4020,8 @@ a.mp-partido:focus-visible::after { outline: 2px solid var(--accent); outline-of
   overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain;
 }
 .masmenu__favs::-webkit-scrollbar { display: none; }
+.masmenu__fila { display: grid; gap: 6px; }
+.masmenu__fila > p { margin: 2px 4px 0; font-size: 0.8rem; font-weight: 700; color: var(--text); }
 .masmenu__favs a {
   display: flex; flex-direction: column; align-items: center; gap: 6px; width: 76px;
   color: var(--text); font-size: 0.72rem; font-weight: 600; text-align: center; line-height: 1.2;
