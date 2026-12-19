@@ -2,6 +2,7 @@
 
 import { MessageCircle } from "lucide-react";
 import SelectorTema from "@/components/SelectorTema";
+import SelectorBarra from "@/components/SelectorBarra";
 import { ocultarBurbuja } from "@/lib/chat/burbuja";
 import BackButton from "@/components/BackButton";
 import CompeticionesMenu from "@/components/CompeticionesMenu";
@@ -467,6 +468,11 @@ export default function Header({
                 <div className="nav__tema">
                   <span>Tema</span>
                   <SelectorTema />
+                </div>
+                {/* Solo en el móvil, que es donde está la barra (18-dic). */}
+                <div className="nav__tema nav__barra">
+                  <span>Barra de abajo</span>
+                  <SelectorBarra />
                 </div>
                 {!initialUser && (
                   <>

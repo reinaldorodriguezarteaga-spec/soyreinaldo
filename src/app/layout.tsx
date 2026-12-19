@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Script from "next/script";
 import { SCRIPT_TEMA } from "@/lib/tema";
+import { SCRIPT_BARRA } from "@/lib/barra";
 import localFont from "next/font/local";
 import Header, { type FavoriteNavItem } from "@/components/Header";
 import BarraInferior from "@/components/BarraInferior";
@@ -167,6 +168,7 @@ export default async function RootLayout({
       <body className="min-h-full flex flex-col">
         {/* Tema claro u oscuro antes de pintar (15-dic): sin parpadeo. */}
         <Script id="tema" strategy="beforeInteractive">{SCRIPT_TEMA}</Script>
+        <Script id="barra" strategy="beforeInteractive">{SCRIPT_BARRA}</Script>
         {anuncios && (
           <>
             {/* Consent Mode v2: todo denegado por defecto, ANTES de que
