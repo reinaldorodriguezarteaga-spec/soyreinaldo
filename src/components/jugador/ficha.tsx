@@ -34,18 +34,22 @@ export function Nota({ n, grande = false }: { n: number; grande?: boolean }) {
   );
 }
 
+/** La API manda la altura y el peso unas veces con unidad («179 cm») y otras
+ * sin ella («179»): se la ponemos si falta. */
+const conUnidad = (v: string, u: string) => (/^\d+([.,]\d+)?$/.test(v.trim()) ? `${v.trim()} ${u}` : v);
+
 const fechaCorta = (iso: string) =>
   new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "short", year: "numeric" }).format(new Date(iso));
 
 /** Datos personales en rejilla de tres: valor grande, etiqueta debajo. */
 export function DatosPerfil({ p }: { p: PlayerSeason }) {
   const items: { valor: string; etiqueta: string }[] = [];
-  if (p.heightCm) items.push({ valor: p.heightCm, etiqueta: "Altura" });
+  if (p.heightCm) items.push({ valor: conUnidad(p.heightCm, "cm"), etiqueta: "Altura" });
   if (p.age != null)
     items.push({ valor: `${p.age} años`, etiqueta: p.birthDate ? fechaCorta(p.birthDate) : "Edad" });
   if (p.nationality) items.push({ valor: conTildes(p.nationality), etiqueta: "País" });
   if (p.position) items.push({ valor: POS_ES[p.position] ?? p.position, etiqueta: "Posición" });
-  if (p.weightKg) items.push({ valor: p.weightKg, etiqueta: "Peso" });
+  if (p.weightKg) items.push({ valor: conUnidad(p.weightKg, "kg"), etiqueta: "Peso" });
   // Solo la ciudad: «Porto Alegre, Brazil» no cabe en la rejilla y el país ya está.
   const ciudad = p.birthPlace?.split(",")[0].trim();
   if (ciudad) items.push({ valor: ciudad, etiqueta: "Nació en" });
