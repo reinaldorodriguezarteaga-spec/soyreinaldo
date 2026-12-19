@@ -12,7 +12,7 @@ import HomeFechas from "@/components/HomeFechas";
 import { useDirecto } from "@/components/useDirecto";
 import type { Seguidos } from "@/lib/favoritos-puros";
 import { ponerSoloVivo, useSoloVivo } from "@/lib/filtro-vivo";
-import Hora from "@/components/Hora";
+import Hora, { diaEn, useZona } from "@/components/Hora";
 
 export default function HomeScoreboardTabs({
   widgetData, calendarDays, errorCalendario, respaldo, pronosticos, ahora, seguidos, hoy,
@@ -28,7 +28,18 @@ export default function HomeScoreboardTabs({
 }) {
   const router = useRouter();
   const [fecha, setFecha] = useState<string | null>(null);
-  const viendoHoy = !fecha || fecha === hoy;
+  const [reloj, setReloj] = useState(ahora);
+  useEffect(() => {
+    const timer = setInterval(() => setReloj(Date.now()), 60_000);
+    return () => clearInterval(timer);
+  }, []);
+  // Fuera de España (18-dic: el dueño en EE. UU. veía «Hoy 19» cuando para
+  // él aún era 18), la tira de días y «Hoy» van con el día del aparato.
+  // `hoy` (Madrid) sigue mandando en el directo y en las cachés.
+  const zona = useZona();
+  const hoyVista = diaEn(zona, reloj);
+  const fueraDeHora = hoyVista !== hoy;
+  const viendoHoy = !fecha || fecha === hoyVista;
   const [base, setBase] = useState(widgetData);
   const [data, setData] = useState(widgetData);
   const [fallo, setFallo] = useState(false);
@@ -122,11 +133,6 @@ export default function HomeScoreboardTabs({
   }, [errorCalendario, hoy, refrescar, router, viendoHoy]);
 
   const { calendario, error, vacio } = vistaHoy(data, calendarDays, errorCalendario);
-  const [reloj, setReloj] = useState(ahora);
-  useEffect(() => {
-    const timer = setInterval(() => setReloj(Date.now()), 60_000);
-    return () => clearInterval(timer);
-  }, []);
 
   // Comparar únicamente instantáneas aceptadas tras la fusión de G1.
   const [anterior, setAnterior] = useState(data);
@@ -173,13 +179,21 @@ export default function HomeScoreboardTabs({
   }
 
   const aviso = error || fallo || offline;
+  const enDirecto = data?.groups.flatMap(g => [...g.live, ...g.finishedToday]) ?? [];
   return (
     <Marcadores.Provider value={{ seguidos, ahora: reloj, pronosticos, goles }}>
       {Array.from(goles, ([id, lados]) => <AvisoGol key={id} id={id} lados={lados} expirar={expirar} />)}
-      <HomeFechas hoy={hoy} seguidos={seguidos} elegido={fecha ?? hoy} cambiarFecha={dia => {
-        setFecha(dia === hoy ? null : dia);
-        if (!viendoHoy && dia === hoy) void refrescar();
-      }}>
+      <HomeFechas
+        hoy={hoyVista}
+        zona={fueraDeHora ? zona : undefined}
+        enDirecto={enDirecto}
+        seguidos={seguidos}
+        elegido={fecha ?? hoyVista}
+        cambiarFecha={dia => {
+          setFecha(dia === hoyVista ? null : dia);
+          if (!viendoHoy && dia === hoyVista) void refrescar();
+        }}
+      >
         {aviso && (
           <div className="panel hfechas__aviso" role="status">
             {offline ? "Sin conexión." : "No se pudieron actualizar todos los partidos."}{" "}

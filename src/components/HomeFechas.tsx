@@ -4,7 +4,9 @@ import type { CalendarFixture } from "@/lib/sports/widget-data";
 import { useContext } from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { partidosDelDia } from "@/app/acciones-portada";
-import { Grupos, Marcadores } from "./HomeMarcadores";
+import { Grupos, Marcadores, TuPartido } from "./HomeMarcadores";
+import type { Fixture } from "@/lib/sports/api-football";
+import { TEAM_IDS } from "@/lib/sports/estado-partido";
 import type { Pronosticos } from "@/lib/sports/marcadores-servidor";
 import { esDeFavoritos, useSoloFavoritos, type Seguidos } from "@/lib/solo-favoritos";
 import { estadoDia } from "@/lib/sports/estado-dia";
@@ -39,13 +41,22 @@ function etiqueta(dateKey: string, hoy: string): { arriba: string; abajo: string
  */
 export default function HomeFechas({
   hoy,
+  zona,
+  enDirecto = [],
   elegido,
   cambiarFecha,
   seguidos,
   children,
 }: {
-  /** yyyy-mm-dd de hoy en Madrid, calculado en el servidor (sin desfase de hidratación). */
+  /** yyyy-mm-dd de hoy: el de Madrid, o el del aparato si está en otro huso. */
   hoy: string;
+  /** Solo cuando el aparato está en un huso cuyo día no es el de Madrid
+   * (18-dic): entonces «Hoy» también se carga como un día más, contado en
+   * ese huso, y el feed de hoy (que es de Madrid) no se usa. */
+  zona?: string;
+  /** Partidos del directo (en juego y terminados): pisan los del día
+   * guardado, para que el marcador siga vivo también en ese modo. */
+  enDirecto?: Fixture[];
   elegido: string;
   cambiarFecha: (dia: string) => void;
   seguidos?: Seguidos;
@@ -72,9 +83,9 @@ export default function HomeFechas({
   const dias = Array.from({ length: DIAS * 2 + 1 }, (_, i) => sumarDias(hoy, i - DIAS));
 
   useEffect(() => {
-    if (elegido === hoy || elegido === diaError || elegido in datos) return;
+    if ((elegido === hoy && !zona) || elegido === diaError || elegido in datos) return;
     let vigente = true;
-    partidosDelDia(elegido)
+    partidosDelDia(elegido, zona)
       .catch(() => null)
       .then((d) => {
         if (!vigente) return;
@@ -84,7 +95,16 @@ export default function HomeFechas({
     return () => {
       vigente = false;
     };
-  }, [elegido, hoy, datos, diaError]);
+  }, [elegido, hoy, zona, datos, diaError]);
+
+  // Si cambia el huso (o se pasa de Madrid al del aparato al hidratar), lo
+  // guardado se contó con otro día: se vuelve a pedir.
+  const [zonaDatos, setZonaDatos] = useState(zona);
+  if (zonaDatos !== zona) {
+    setZonaDatos(zona);
+    setDatos({});
+    setDiaError(null);
+  }
 
   // El día elegido, siempre centrado en la tira. Moviendo solo la tira
   // (scrollLeft): scrollIntoView también arrastraba la página al cargar.
@@ -103,7 +123,8 @@ export default function HomeFechas({
     if (i >= 0 && i < dias.length) elegir(dias[i]);
   };
 
-  const dia = elegido === hoy ? null : datos[elegido];
+  const feedDeHoy = elegido === hoy && !zona;
+  const dia = feedDeHoy ? null : datos[elegido];
   const tieneSeguidos = !!seguidos && seguidos.equipos.length > 0;
 
   const grupos = (dia?.grupos ?? [])
@@ -114,7 +135,7 @@ export default function HomeFechas({
     )
     .filter((g) => g.fixtures.length > 0);
   const estado = estadoDia(!!dia, diaError === elegido, grupos.length);
-  const cargando = elegido !== hoy && estado === "cargando";
+  const cargando = !feedDeHoy && estado === "cargando";
 
   // Al cambiar de día, la lista del día elegido empieza arriba (24-oct,
   // pedido del dueño: «empieza abajo y hay que subir»). Se coloca DESPUÉS de
@@ -147,8 +168,18 @@ export default function HomeFechas({
   // el feed de hoy). 15-dic: ya no se repiten en un bloque aparte arriba.
   const esFav = (fx: CalendarFixture) =>
     tieneSeguidos && esDeFavoritos(seguidos!, fx.teams.home.id, fx.teams.away.id);
+  const vivo = new Map(enDirecto.map(f => [f.fixture.id, f]));
   const partidosDia = grupos.flatMap(g => g.fixtures)
+    .map(f => {
+      const d = vivo.get(f.fixture.id);
+      return d ? { ...f, ...d, competitionLabel: f.competitionLabel, linkSlug: f.linkSlug, dayLabel: undefined } : f;
+    })
     .sort((a, b) => Number(esFav(b)) - Number(esFav(a)));
+  // Tu partido arriba, como en el feed de hoy, cuando «Hoy» va por día del aparato.
+  const destacado = zona && elegido === hoy
+    ? partidosDia.find(f => [...(seguidos?.equipos ?? []), TEAM_IDS.barcelona]
+        .some(id => f.teams.home.id === id || f.teams.away.id === id))
+    : undefined;
 
   return (
     <div className="space-y-3" style={{ minWidth: 0, overflowAnchor: "none", ["--alto-nav" as string]: `${altoNav}px` }} ref={raiz}>
@@ -181,12 +212,12 @@ export default function HomeFechas({
         </button>
       </div>
 
-      {elegido !== hoy && tieneSeguidos && (
+      {!feedDeHoy && tieneSeguidos && (
         <div style={{ display: "flex" }}>
           <InterruptorFavoritos />
         </div>
       )}
-      {elegido === hoy ? (
+      {feedDeHoy ? (
         children
       ) : cargando ? (
         <p className="panel hfechas__aviso">Cargando partidos…</p>
@@ -209,6 +240,7 @@ export default function HomeFechas({
         </p>
       ) : (
         <Marcadores.Provider value={{ ...marcador, pronosticos: dia?.pronosticos ?? {} }}>
+          {destacado && <TuPartido fx={destacado} />}
           <Grupos partidos={partidosDia} />
         </Marcadores.Provider>
       )}
