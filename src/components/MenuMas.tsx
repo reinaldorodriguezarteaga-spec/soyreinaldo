@@ -5,14 +5,15 @@ import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import type { User } from "@supabase/supabase-js";
 import {
-  ArrowLeftRight, ArrowUpRight, CalendarCheck, Camera, ChevronLeft, Landmark, Mail,
-  Gamepad2, MessageCircle, Newspaper, Presentation, Settings, Share2, Shirt, UserRound,
+  ArrowLeftRight, ArrowUpRight, CalendarCheck, Camera, ChevronLeft, ChevronRight, Landmark, Mail,
+  Gamepad2, Star, TrendingUp, Trophy, MessageCircle, Newspaper, Presentation, Settings, Share2, Shirt, UserRound,
 } from "lucide-react";
 import SelectorTema from "@/components/SelectorTema";
 import SelectorBarra from "@/components/SelectorBarra";
 import { ADMIN_LINKS, DIRECTOS_LINKS, PERMISO_DE, type AdminLink } from "@/components/UserMenu";
 import { signOut } from "@/app/login/actions";
 import { useArrastrarHoja } from "@/components/useArrastrarHoja";
+import type { FavoriteNavItem } from "@/components/Header";
 
 type Vista = "inicio" | "ajustes" | "cuenta";
 
@@ -40,9 +41,11 @@ const FICHAS: Ficha[] = [
  * dentro, en vez de la lista larga de desplegables.
  */
 export default function MenuMas({
-  user, isAdmin, permisos, onCerrar,
+  user, usuario, favoritos, isAdmin, permisos, onCerrar,
 }: {
   user: User | null;
+  usuario: string | null;
+  favoritos: FavoriteNavItem[];
   isAdmin: boolean;
   permisos: string[];
   onCerrar: () => void;
@@ -107,8 +110,10 @@ export default function MenuMas({
                   </li>
                 ))}
               </ul>
+              {user && usuario && <LoTuyo usuario={usuario} favoritos={favoritos} onCerrar={onCerrar} />}
               {!user && (
                 <div className="masmenu__acceso">
+                  <p>Crea tu cuenta para seguir a tus equipos, recibir avisos de gol y jugar a Adivina el marcador.</p>
                   <Link href="/signup" className="btn btn--accent justify-center" onClick={onCerrar}>Crear cuenta</Link>
                   <Link href="/login" className="btn btn--ghost justify-center" onClick={onCerrar}>Iniciar sesión</Link>
                 </div>
@@ -143,6 +148,52 @@ export default function MenuMas({
       </div>
     </div>,
     document.body,
+  );
+}
+
+/**
+ * «Lo tuyo» (19-dic, pedido del dueño: al estirar la hoja sobraba sitio):
+ * tu temporada y tu última jornada en Adivina, y tus favoritos con escudo.
+ */
+function LoTuyo({ usuario, favoritos, onCerrar }: { usuario: string; favoritos: FavoriteNavItem[]; onCerrar: () => void }) {
+  const u = encodeURIComponent(usuario);
+  return (
+    <section className="masmenu__tuyo" aria-label="Lo tuyo">
+      <h3>Lo tuyo</h3>
+      <div className="masmenu__accesos">
+        <Link href={`/mi-temporada/${u}`} onClick={onCerrar}>
+          <TrendingUp aria-hidden /><span>Mi temporada</span><ChevronRight aria-hidden />
+        </Link>
+        <Link href={`/mi-jornada/${u}`} onClick={onCerrar}>
+          <Trophy aria-hidden /><span>Mi jornada</span><ChevronRight aria-hidden />
+        </Link>
+      </div>
+      <div className="masmenu__favcab">
+        <h3>Mis favoritos</h3>
+        <Link href="/favoritos" onClick={onCerrar}>{favoritos.length ? "Editar" : "Elegir"}</Link>
+      </div>
+      {favoritos.length ? (
+        <ul className="masmenu__favs">
+          {favoritos.map(f => (
+            <li key={f.linkPath}>
+              <Link href={f.linkPath} onClick={onCerrar}>
+                <span className={`masmenu__escudo${f.kind === "player" ? " is-cara" : ""}`}>
+                  {f.imagen
+                    // eslint-disable-next-line @next/next/no-img-element -- escudo de la CDN de la API
+                    ? <img src={f.imagen} alt="" width={40} height={40} loading="lazy" />
+                    : <Star aria-hidden />}
+                </span>
+                <span>{f.label}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <Link href="/favoritos" className="masmenu__elegir" onClick={onCerrar}>
+          <Star aria-hidden />Elige tus equipos, ligas y jugadores para tenerlos a mano
+        </Link>
+      )}
+    </section>
   );
 }
 

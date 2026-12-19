@@ -156,10 +156,12 @@ export function useArrastrarHoja(onCerrar: () => void) {
     const c = cuerpoRef.current;
     if (!c) return;
     let inicio: number | null = null;
+    let inicioX = 0;
     let decidido = false;
     const ini = (e: TouchEvent) => {
       if (e.touches.length !== 1) return;
       inicio = e.touches[0].clientY;
+      inicioX = e.touches[0].clientX;
       decidido = false;
     };
     const mov = (e: TouchEvent) => {
@@ -167,8 +169,11 @@ export function useArrastrarHoja(onCerrar: () => void) {
       const y = e.touches[0].clientY;
       if (!decidido) {
         const d = y - inicio;
-        if (Math.abs(d) < UMBRAL) return;
+        const dx = e.touches[0].clientX - inicioX;
+        if (Math.abs(d) < UMBRAL && Math.abs(dx) < UMBRAL) return;
         decidido = true;
+        // De lado es la fila de favoritos: no es cosa de la hoja.
+        if (Math.abs(dx) > Math.abs(d)) return;
         if ((d > 0 && c.scrollTop <= 0) || (d < 0 && !alta.current)) empezar(inicio);
       }
       if (arr.current) {
