@@ -86,6 +86,8 @@ export type FavoriteNavItem = {
   linkPath: string;
   /** Escudo, cara o logo (menú «Más»). */
   imagen?: string | null;
+  /** Equipo que es selección (va tras los clubes en el menú «Más»). */
+  seleccion?: boolean;
 };
 
 export default function Header({

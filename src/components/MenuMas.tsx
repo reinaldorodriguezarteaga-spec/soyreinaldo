@@ -173,21 +173,26 @@ function LoTuyo({ usuario, favoritos, onCerrar }: { usuario: string; favoritos: 
         <Link href="/favoritos" onClick={onCerrar}>{favoritos.length ? "Editar" : "Elegir"}</Link>
       </div>
       {favoritos.length ? (
-        <ul className="masmenu__favs">
-          {favoritos.map(f => (
-            <li key={f.linkPath}>
-              <Link href={f.linkPath} onClick={onCerrar}>
-                <span className={`masmenu__escudo${f.kind === "player" ? " is-cara" : ""}`}>
-                  {f.imagen
-                    // eslint-disable-next-line @next/next/no-img-element -- escudo de la CDN de la API
-                    ? <img src={f.imagen} alt="" width={40} height={40} loading="lazy" />
-                    : <Star aria-hidden />}
-                </span>
-                <span>{f.label}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        filasFavoritos(favoritos).map(fila => (
+          <div key={fila.titulo} className="masmenu__fila">
+            <p>{fila.titulo}</p>
+            <ul className="masmenu__favs">
+              {fila.items.map(f => (
+                <li key={f.linkPath}>
+                  <Link href={f.linkPath} onClick={onCerrar}>
+                    <span className={`masmenu__escudo${f.kind === "player" ? " is-cara" : ""}`}>
+                      {f.imagen
+                        // eslint-disable-next-line @next/next/no-img-element -- escudo de la CDN de la API
+                        ? <img src={f.imagen} alt="" width={40} height={40} loading="lazy" />
+                        : <Star aria-hidden />}
+                    </span>
+                    <span>{f.label}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))
       ) : (
         <Link href="/favoritos" className="masmenu__elegir" onClick={onCerrar}>
           <Star aria-hidden />Elige tus equipos, ligas y jugadores para tenerlos a mano
@@ -195,6 +200,20 @@ function LoTuyo({ usuario, favoritos, onCerrar }: { usuario: string; favoritos: 
       )}
     </section>
   );
+}
+
+/** Una fila por tipo (19-dic, pedido del dueño): clubes con las selecciones
+ * detrás, luego ligas y, si hay, jugadores. Las filas vacías no salen. */
+function filasFavoritos(favs: FavoriteNavItem[]) {
+  const equipos = favs.filter(f => f.kind === "team");
+  const clubes = equipos.filter(f => !f.seleccion);
+  const selecciones = equipos.filter(f => f.seleccion);
+  const titulo = !clubes.length ? "Selecciones" : selecciones.length ? "Clubes y selecciones" : "Clubes";
+  return [
+    { titulo, items: [...clubes, ...selecciones] },
+    { titulo: "Ligas", items: favs.filter(f => f.kind === "competition") },
+    { titulo: "Jugadores", items: favs.filter(f => f.kind === "player") },
+  ].filter(f => f.items.length > 0);
 }
 
 function Enlace({ a, onClick }: { a: AdminLink; onClick: () => void }) {
