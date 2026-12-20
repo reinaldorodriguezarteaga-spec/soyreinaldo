@@ -3801,7 +3801,38 @@ export async function refrescarEquipoTrasPartido(
     }
     if (page >= (r.paging?.total ?? 1)) break;
   }
+
+  // 19-dic-2026 (dueño: «Raphinha marcó 2 y sigue sin actualizarse»): la
+  // ficha también lee /players?id&season (todas las competiciones: la tabla
+  // por competiciones y el «Rendimiento de temporada»), y eso no lo refrescaba
+  // nadie: valía lo guardado 48 h. Con /players?team&season (2-3 páginas por
+  // equipo) se ponen al día las filas de ESTE club de cada jugador; las de
+  // otros equipos (su selección) se quedan como estaban, porque esta llamada
+  // solo trae las del club.
+  for (let page = 1; page <= 5; page++) {
+    const r = (await getCrudo<JugadorTemporadaApi>(
+      "/players",
+      { team: teamId, season, page },
+      600,
+      true,
+    )) as { response: JugadorTemporadaApi[]; paging?: { total?: number } };
+    llamadas++;
+    for (const item of r.response) await fundirTemporadaDelClub(item, teamId, season);
+    if (page >= (r.paging?.total ?? 1)) break;
+  }
   return llamadas;
+}
+
+/** Sustituye en lo guardado de /players?id&season las filas del club
+ * `teamId` por las recién pedidas. Si no hay nada guardado no hace nada: la
+ * primera visita a la ficha lo pedirá entero. */
+async function fundirTemporadaDelClub(item: JugadorTemporadaApi, teamId: number, season: number) {
+  const url = urlApi("/players", { id: item.player.id, season });
+  const guardado = await leerArchivo(url);
+  const previo = (guardado?.respuesta as JugadorTemporadaApi[] | undefined)?.[0];
+  if (!previo || guardado?.final) return;
+  const otras = (previo.statistics ?? []).filter((s) => s.team?.id !== teamId);
+  await guardarArchivo(url, [{ ...previo, statistics: [...item.statistics, ...otras] }], false);
 }
 
 /**
@@ -3952,10 +3983,13 @@ export async function getTemporadasJugador(id: number): Promise<number[]> {
 }
 
 /** Estadísticas de un jugador en una temporada, por competición. Las
- * temporadas pasadas ya no cambian: caché de 30 días; la actual, 6 horas. */
+ * temporadas pasadas ya no cambian: caché de 30 días; la actual, 10 min. */
 export async function getJugadorTemporada(id: number, season: number): Promise<JugadorTemporadaApi | null> {
   const actual = new Date().getUTCFullYear() - (new Date().getUTCMonth() < 6 ? 1 : 0);
-  const rv = season >= actual ? 6 * 3600 : 30 * 86400;
+  // La actual, 10 min: solo vuelve a leer lo guardado (que se pide a la API
+  // como mucho cada 48 h y lo pone al día el refresco tras cada partido).
+  // Con 6 h, el refresco llegaba y la ficha seguía enseñando lo de antes.
+  const rv = season >= actual ? 600 : 30 * 86400;
   const r = await get<JugadorTemporadaApi>("/players", { id, season }, rv);
   return r.response[0] ?? null;
 }
