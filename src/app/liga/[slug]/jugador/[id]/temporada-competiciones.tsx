@@ -49,7 +49,7 @@ export default function TemporadaCompeticiones({
           {temporadas.slice(0, 10).map((s) => (
             <Link
               key={s}
-              href={`${base}?temporada=${s}`}
+              href={`${base}?temporada=${s}&vista=estadisticas`}
               className={`jtemp__chip${s === temporada ? " on" : ""}`}
               aria-current={s === temporada ? "page" : undefined}
               scroll={false}
@@ -82,28 +82,49 @@ export default function TemporadaCompeticiones({
                   <th title="Rojas">TR</th>
                 </tr>
               </thead>
-              <tbody>
-                {oficiales.map((s, i) => (
-                  <tr key={`${s.league.id ?? s.league.name}-${s.team.id ?? s.team.name}-${i}`}>
-                    <td>
-                      <span className="jtabla__comp">
-                        {s.league.logo && <Image src={s.league.logo} alt="" width={18} height={18} unoptimized />}
+              {porEquipo(oficiales).map((g) => {
+                const sub = sumar(g.filas);
+                return (
+                  <tbody key={g.clave}>
+                    <tr className="jtabla__equipo">
+                      <th colSpan={7} scope="rowgroup">
                         <span>
-                          {competicionEs(s.league.name)}
-                          <small>{s.team.name}</small>
+                          {g.logo && <Image src={g.logo} alt="" width={20} height={20} unoptimized />}
+                          {g.nombre}
                         </span>
-                      </span>
-                    </td>
-                    <td>{s.games.appearences ?? 0}</td>
-                    <td>{s.games.minutes ?? 0}</td>
-                    <td>{s.goals.total ?? 0}</td>
-                    <td>{s.goals.assists ?? 0}</td>
-                    <td>{s.cards.yellow ?? 0}</td>
-                    <td>{(s.cards.red ?? 0) + (s.cards.yellowred ?? 0)}</td>
-                  </tr>
-                ))}
-              </tbody>
-              {oficiales.length > 1 && (
+                      </th>
+                    </tr>
+                    {g.filas.map((s, i) => (
+                      <tr key={`${s.league.id ?? s.league.name}-${i}`}>
+                        <td>
+                          <span className="jtabla__comp">
+                            {s.league.logo && <Image src={s.league.logo} alt="" width={18} height={18} unoptimized />}
+                            <span>{competicionEs(s.league.name)}</span>
+                          </span>
+                        </td>
+                        <td>{s.games.appearences ?? 0}</td>
+                        <td>{s.games.minutes ?? 0}</td>
+                        <td>{s.goals.total ?? 0}</td>
+                        <td>{s.goals.assists ?? 0}</td>
+                        <td>{s.cards.yellow ?? 0}</td>
+                        <td>{(s.cards.red ?? 0) + (s.cards.yellowred ?? 0)}</td>
+                      </tr>
+                    ))}
+                    {g.filas.length > 1 && (
+                      <tr className="jtabla__sub">
+                        <td>Total {g.nombre}</td>
+                        <td>{sub.partidos}</td>
+                        <td>{sub.minutos}</td>
+                        <td>{sub.goles}</td>
+                        <td>{sub.asistencias ?? 0}</td>
+                        <td>{sub.amarillas}</td>
+                        <td>{sub.rojas}</td>
+                      </tr>
+                    )}
+                  </tbody>
+                );
+              })}
+              {porEquipo(oficiales).length > 1 && (
                 <tfoot>
                   <tr>
                     <td>Total</td>
@@ -161,6 +182,21 @@ export default function TemporadaCompeticiones({
       )}
     </>
   );
+}
+
+/** Las filas partidas por equipo (club, selección; dos clubes si fichó a
+ * mitad de temporada), como la «Carrera» de FotMob. Primero el equipo con más
+ * partidos, que suele ser el club. */
+function porEquipo(filas: EstadisticaJugadorApi[]) {
+  const grupos = new Map<string, { clave: string; nombre: string; logo: string | null; filas: EstadisticaJugadorApi[] }>();
+  for (const s of filas) {
+    const clave = String(s.team.id ?? s.team.name);
+    const g = grupos.get(clave) ?? { clave, nombre: s.team.name, logo: s.team.logo, filas: [] };
+    g.filas.push(s);
+    grupos.set(clave, g);
+  }
+  const pj = (g: { filas: EstadisticaJugadorApi[] }) => g.filas.reduce((n, s) => n + (s.games.appearences ?? 0), 0);
+  return [...grupos.values()].sort((a, b) => pj(b) - pj(a));
 }
 
 /** La pestaña de la competición de la página; si no la ha jugado, el total. */

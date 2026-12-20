@@ -5,6 +5,7 @@ import RendimientoPosicion from "./rendimiento-posicion";
 import Eficacia from "./eficacia";
 import { DatosPerfil, Rendimiento, ResumenTemporada, totalesDeTemporada } from "@/components/jugador/ficha";
 import TemporadaCompeticiones from "./temporada-competiciones";
+import PestanasFicha, { type VistaFicha } from "./pestanas-ficha";
 import { filasPorFechas, sinDuplicados } from "@/lib/comparador/datos";
 import type { Metadata } from "next";
 import Image from "next/image";
@@ -61,10 +62,10 @@ export default async function LigaJugadorPage({
   searchParams,
 }: {
   params: Promise<{ slug: string; id: string }>;
-  searchParams: Promise<{ temporada?: string }>;
+  searchParams: Promise<{ temporada?: string; vista?: string }>;
 }) {
   const { slug, id } = await params;
-  const { temporada: temporadaPedida } = await searchParams;
+  const { temporada: temporadaPedida, vista } = await searchParams;
   const competition: Competition | undefined = COMPETITIONS_BY_SLUG[slug];
   if (!competition) notFound();
 
@@ -186,31 +187,57 @@ export default async function LigaJugadorPage({
 
       <section className="section" style={{ paddingTop: 12 }}>
         <div className="wrap" style={{ maxWidth: 680 }}>
-          {p && <DatosPerfil p={p} />}
-          {p && (
-            <ResumenTemporada
-              titulo={`${competition.name} ${p.season}-${String(p.season + 1).slice(2)}`}
-              logo={`https://media.api-sports.io/football/leagues/${competition.leagueId}.png`}
-              t={totalesDeTemporada(p)}
-            />
-          )}
-          {filasTemporada.length > 0 ? (
-            <TemporadaCompeticiones
-              filas={filasTemporada}
-              temporada={temporada}
-              temporadas={temporadas}
-              aparte={colocadas.aparte}
-              base={`/liga/${competition.slug}/jugador/${pid}`}
-              ligaPagina={competition.leagueId}
-              jugador={p ? { nombre: p.name, foto: p.photo } : undefined}
-            />
-          ) : (
-            p && <SeasonStats p={p} />
-          )}
-          <Suspense fallback={null}>
-            <RendimientoPosicion jugador={pid} temporada={temporada} />
-          </Suspense>
-          <PlayerExtras extras={extras} />
+          <PestanasFicha
+            inicial={(["perfil", "estadisticas", "carrera"] as const).find((v) => v === vista) ?? "perfil"}
+            paneles={[
+              {
+                clave: "perfil" as VistaFicha,
+                nombre: "Perfil",
+                contenido: (
+                  <>
+                    {p && <DatosPerfil p={p} />}
+                    {p && (
+                      <ResumenTemporada
+                        titulo={`${competition.name} ${p.season}-${String(p.season + 1).slice(2)}`}
+                        logo={`https://media.api-sports.io/football/leagues/${competition.leagueId}.png`}
+                        t={totalesDeTemporada(p)}
+                      />
+                    )}
+                    <Suspense fallback={null}>
+                      <RendimientoPosicion jugador={pid} temporada={temporada} />
+                    </Suspense>
+                  </>
+                ),
+              },
+              {
+                clave: "estadisticas" as VistaFicha,
+                nombre: "Estadísticas",
+                contenido:
+                  filasTemporada.length > 0 ? (
+                    <TemporadaCompeticiones
+                      filas={filasTemporada}
+                      temporada={temporada}
+                      temporadas={temporadas}
+                      aparte={colocadas.aparte}
+                      base={`/liga/${competition.slug}/jugador/${pid}`}
+                      ligaPagina={competition.leagueId}
+                      jugador={p ? { nombre: p.name, foto: p.photo } : undefined}
+                    />
+                  ) : (
+                    p && <SeasonStats p={p} />
+                  ),
+              },
+              ...(extras.trophies.length > 0 || extras.transfers.length > 0
+                ? [
+                    {
+                      clave: "carrera" as VistaFicha,
+                      nombre: "Carrera",
+                      contenido: <PlayerExtras extras={extras} />,
+                    },
+                  ]
+                : []),
+            ]}
+          />
           <Suspense fallback={null}>
             <MasDeSoyReinaldo />
           </Suspense>

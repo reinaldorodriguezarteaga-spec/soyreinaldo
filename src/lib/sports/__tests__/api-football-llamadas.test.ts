@@ -406,14 +406,52 @@ describe("llamadas a API-Football", () => {
       vi.stubGlobal("fetch", fetchMock);
 
       const llamadas = await refrescarEquipoTrasPartido(529, laliga);
-      expect(llamadas).toBe(5); // 2 de partidos + 1 de estadísticas + 2 páginas
-      expect(urls.filter((u) => u.startsWith("/players")).length).toBe(2);
+      // 2 de partidos + 1 de estadísticas + 2 páginas de la liga + 2 de toda
+      // la temporada del club.
+      expect(llamadas).toBe(7);
+      expect(urls.filter((u) => u.startsWith("/players")).length).toBe(4);
 
       fetchMock.mockClear();
       const p = await getPlayerSeasonStats(3, laliga);
       expect(p?.appearances).toBe(8);
       expect(fetchMock).not.toHaveBeenCalled();
     });
+  });
+
+  it("refresco tras un partido: pone al día las filas del club en la temporada entera, sin tocar las de su selección", async () => {
+    const laliga = { slug: "laliga", leagueId: 140, season: 2026, name: "LaLiga" } as never;
+    const url = "https://v3.football.api-sports.io/players?id=1496&season=2026";
+    const fila = (team: number, liga: string, pj: number) => ({
+      team: { id: team, name: String(team), logo: "" },
+      league: { id: 1, name: liga },
+      games: { appearences: pj },
+      goals: {},
+    });
+    archivo.set(url, {
+      respuesta: [{ player: { id: 1496, name: "Raphinha" }, statistics: [fila(529, "La Liga", 15), fila(6, "Mundial", 2)] }],
+      final: false,
+      actualizado: Date.now() - 3_600_000,
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: string | URL | Request) => {
+        const u = new URL(String(input));
+        if (u.pathname === "/players" && u.searchParams.has("team") && !u.searchParams.has("league")) {
+          return respuesta({
+            errors: [],
+            paging: { current: 1, total: 1 },
+            response: [{ player: { id: 1496, name: "Raphinha" }, statistics: [fila(529, "La Liga", 16)] }],
+          });
+        }
+        return respuesta({ errors: [], paging: { current: 1, total: 1 }, response: [] });
+      }),
+    );
+    await refrescarEquipoTrasPartido(529, laliga);
+    const nuevo = archivo.get(url)?.respuesta as { statistics: { team: { id: number }; games: { appearences: number } }[] }[];
+    expect(nuevo[0].statistics.map((s) => [s.team.id, s.games.appearences])).toEqual([
+      [529, 16],
+      [6, 2],
+    ]);
   });
 
   it("goles, tarjetas y cambios salen de UNA sola llamada de eventos", async () => {
