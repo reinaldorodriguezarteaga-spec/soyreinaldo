@@ -26,6 +26,7 @@ import {
 import JsonLd, { absolute } from "@/lib/seo/json-ld";
 import { COMPETITIONS_BY_SLUG, type Competition } from "@/lib/sports/competitions";
 import PlayerExtras from "@/components/PlayerExtras";
+import { conImportesTransfermarkt } from "@/lib/sports/transfermarkt";
 import FavoriteStar from "@/components/FavoriteStar";
 import { isFavorited } from "@/app/actions/favorites";
 
@@ -72,13 +73,18 @@ export default async function LigaJugadorPage({
   const pid = Number(id);
   if (!Number.isFinite(pid)) notFound();
 
-  const [p, extras, favorited] = await Promise.all([
+  const [p, extrasApi, favorited] = await Promise.all([
     getPlayerSeasonStats(pid, competition).catch(() => null),
     getPlayerExtras(pid).catch(
       () => ({ trophies: [], transfers: [] }) as PlayerExtrasData,
     ),
     isFavorited("player", id),
   ]);
+  // Precios de los traspasos (Transfermarkt): API-Football casi nunca los da.
+  const extras = await conImportesTransfermarkt(
+    extrasApi,
+    p ? { nombre: p.name, nacimiento: p.birthDate } : null,
+  ).catch(() => extrasApi);
 
   // Temporada en todas las competiciones (4-nov), con selector. Por defecto,
   // la de los datos de la liga. Los torneos de verano (Mundial, Euro…) se

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getPlayerExtras, getPlayerSeasonStats } from "@/lib/sports/api-football";
+import { conImportesTransfermarkt } from "@/lib/sports/transfermarkt";
 import { WORLD_CUP_2026, competitionFromParams } from "@/lib/sports/competitions";
 
 export const runtime = "nodejs";
@@ -18,10 +19,15 @@ export async function GET(req: Request) {
   }
   const competition = competitionFromParams(sp) ?? WORLD_CUP_2026;
   try {
-    const [season, extras] = await Promise.all([
+    const [season, extrasApi] = await Promise.all([
       getPlayerSeasonStats(id, competition),
       getPlayerExtras(id).catch(() => ({ trophies: [], transfers: [] })),
     ]);
+    // Precios de los traspasos (Transfermarkt): API-Football casi nunca los da.
+    const extras = await conImportesTransfermarkt(
+      extrasApi,
+      season ? { nombre: season.name, nacimiento: season.birthDate } : null,
+    ).catch(() => extrasApi);
     return NextResponse.json({ season, extras });
   } catch {
     return NextResponse.json(null, { status: 200 });
