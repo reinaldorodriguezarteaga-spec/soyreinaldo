@@ -2310,6 +2310,9 @@ export type PlayerTransfer = {
   date: string | null;
   /** Monto o tipo tal cual lo da el API: "€ 45M", "Loan", "Free", "N/A". */
   type: string | null;
+  /** Precio en euros de Transfermarkt (tm_traspasos), si se pudo casar. Manda
+   * sobre el de `type`: API-Football casi nunca lo trae. */
+  importe?: number | null;
   teamIn: { name: string; logo: string } | null;
   teamOut: { name: string; logo: string } | null;
 };
@@ -2366,7 +2369,10 @@ export async function getPlayerExtras(id: number): Promise<PlayerExtras> {
     .map((g) => ({ ...g, seasons: g.seasons.sort((a, b) => b.localeCompare(a)) }))
     .sort((a, b) => b.seasons.length - a.seasons.length);
 
-  const transfers: PlayerTransfer[] = ((tra.response?.[0] as TransferResp | undefined)?.transfers ?? [])
+  // El API no los da ordenados (19-dic: el último de Lewandowski salía al
+  // final): del más reciente al más antiguo antes de quedarnos con 5.
+  const transfers: PlayerTransfer[] = [...((tra.response?.[0] as TransferResp | undefined)?.transfers ?? [])]
+    .sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""))
     .slice(0, 5)
     .map((t) => ({
       date: t.date,

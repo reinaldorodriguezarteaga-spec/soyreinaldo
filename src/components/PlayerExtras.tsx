@@ -3,7 +3,8 @@ import Icono from "@/components/Icono";
 import { Trophy } from "lucide-react";
 
 import { useState } from "react";
-import type { PlayerExtras as Extras } from "@/lib/sports/api-football";
+import type { PlayerExtras as Extras, PlayerTransfer } from "@/lib/sports/api-football";
+import { formatoImporte, importeDeApi } from "@/lib/sports/importes";
 
 function yearOf(d: string | null): string {
   if (!d) return "";
@@ -11,12 +12,18 @@ function yearOf(d: string | null): string {
   return m ? m[1] : "";
 }
 
-/** Traduce el tipo/monto del fichaje del API a algo legible en español. */
-function feeLabel(type: string | null): string | null {
-  if (!type || /^n\/?a$/i.test(type.trim())) return null;
-  if (/loan/i.test(type)) return "Préstamo";
-  if (/free/i.test(type)) return "Libre";
-  return type; // "€ 45M", etc.
+/**
+ * Precio o tipo del fichaje, en español. El precio de Transfermarkt manda;
+ * si no hay, el de API-Football. "N/A", "Transfer", "-"… no dicen nada: fuera.
+ */
+function feeLabel(t: PlayerTransfer): string | null {
+  const tipo = t.type?.trim() ?? "";
+  if (/back from loan/i.test(tipo)) return "Fin de préstamo";
+  if (/loan/i.test(tipo)) return "Préstamo";
+  if (/free/i.test(tipo)) return "Libre";
+  if (/swap/i.test(tipo)) return "Intercambio";
+  const euros = t.importe ?? importeDeApi(tipo);
+  return euros ? formatoImporte(euros) : null;
 }
 
 function Subhead({ children }: { children: React.ReactNode }) {
@@ -108,7 +115,7 @@ export default function PlayerExtras({ extras }: { extras: Extras }) {
           <Subhead>Fichajes recientes</Subhead>
           <div className="panel" style={{ overflow: "hidden" }}>
             {transfers.map((t, i) => {
-              const fee = feeLabel(t.type);
+              const fee = feeLabel(t);
               return (
                 <div
                   key={i}
