@@ -7,7 +7,7 @@ import { useZona } from "@/components/Hora";
 import { ANFITRION_NOMBRE } from "@/lib/quiniela-liga/anfitrion";
 import { esDeFavoritos, type Seguidos } from "@/lib/favoritos-puros";
 import { hrefPartido } from "@/lib/sports/enlaces";
-import { agruparCompeticion, estadoPartido, falta, lados, type Lado } from "@/lib/sports/marcadores";
+import { agruparCompeticion, estadoPartido, falta, lados, tituloDestacado, type Lado } from "@/lib/sports/marcadores";
 import type { Pronosticos } from "@/lib/sports/marcadores-servidor";
 import type { FixtureGoal } from "@/lib/sports/api-football";
 import { nombreCorto } from "@/lib/sports/nombres";
@@ -136,9 +136,8 @@ export function TuPartido({ fx }: { fx: CalendarFixture }) {
   const estado = estadoPartido(fx, zona);
   const href = enlace(fx);
   const espera = Date.parse(fx.fixture.date) - ahora;
-  const favorito = esDeFavoritos(seguidos, fx.teams.home.id, fx.teams.away.id);
   return <section className="mp-destacado">
-    <header><b>{favorito ? "★ Tu equipo" : "Partido del día"}</b><span>{fx.competitionLabel}</span></header>
+    <header><b>{tituloDestacado(fx, seguidos)}</b><span>{fx.competitionLabel}</span></header>
     <div className="mp-duelo">
       <Equipo fx={fx} lado="home" grande />
       <div>

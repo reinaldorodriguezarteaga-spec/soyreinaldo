@@ -6,7 +6,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { partidosDelDia } from "@/app/acciones-portada";
 import { Grupos, Marcadores, TuPartido } from "./HomeMarcadores";
 import type { Fixture } from "@/lib/sports/api-football";
-import { TEAM_IDS } from "@/lib/sports/estado-partido";
+import { partidoDestacado } from "@/lib/sports/marcadores";
 import type { Pronosticos } from "@/lib/sports/marcadores-servidor";
 import { esDeFavoritos, useSoloFavoritos, type Seguidos } from "@/lib/solo-favoritos";
 import { estadoDia } from "@/lib/sports/estado-dia";
@@ -177,8 +177,7 @@ export default function HomeFechas({
     .sort((a, b) => Number(esFav(b)) - Number(esFav(a)));
   // Tu partido arriba, como en el feed de hoy, cuando «Hoy» va por día del aparato.
   const destacado = zona && elegido === hoy
-    ? partidosDia.find(f => [...(seguidos?.equipos ?? []), TEAM_IDS.barcelona]
-        .some(id => f.teams.home.id === id || f.teams.away.id === id))
+    ? partidoDestacado(partidosDia, seguidos ?? { equipos: [] })
     : undefined;
 
   return (

@@ -28,7 +28,7 @@ export default function HomeCalendarView({ days, data, hoy, seguidos }: {
   const favorito = (f: CalendarFixture) => esDeFavoritos(seguidos, f.teams.home.id, f.teams.away.id);
   const vivos = data?.groups.flatMap(g => g.live.map(delDirecto)) ?? [];
   const finales = data?.groups.flatMap(g => g.finishedToday.map(delDirecto)) ?? [];
-  const destacado = tuPartido([...vivos, ...days.flatMap(d => d.fixtures), ...finales], seguidos.equipos, hoy);
+  const destacado = tuPartido([...vivos, ...days.flatMap(d => d.fixtures), ...finales], seguidos, hoy);
   const visible = (f: CalendarFixture) => !soloFav || !tieneSeguidos || favorito(f);
   // 15-dic (dueño): el partido destacado arriba TAMBIÉN sale en su
   // competición de abajo; si no, «el Barça no aparece en el calendario».

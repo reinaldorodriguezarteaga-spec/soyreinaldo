@@ -6,7 +6,12 @@
  */
 /** Equipos ⭐ (id de API-Football). Las ligas no cuentan (17-oct, pedido
  * del dueño): con una liga seguida, "Solo favoritos" se llenaba de partidos. */
-export type Seguidos = { equipos: number[] };
+export type Seguidos = {
+  /** En el orden en que se les puso la estrella. */
+  equipos: number[];
+  /** El principal ("Mi equipo"), si lo ha elegido. */
+  miEquipo?: number | null;
+};
 
 export function esDeFavoritos(
   seguidos: Seguidos,

@@ -13,14 +13,14 @@ import HomeScoreboardTabs from "@/components/HomeScoreboardTabs";
  * favoritos" del calendario. `ref_id` guarda el id de equipo de
  * API-Football y `link_path` un enlace ya resuelto tipo
  * /liga/laliga/equipo/529 — de ahí sale el slug para enlazar el detalle. */
-async function getFavoriteTeams(): Promise<FavoriteTeamRef[]> {
+async function getFavoriteTeams(): Promise<{ favorites: FavoriteTeamRef[]; miEquipo: number | null }> {
   try {
     const supabase = await createClient();
     const {
       data: { user },
     } = await supabase.auth.getUser();
-    if (!user) return [];
-    const { data } = await supabase
+    if (!user) return { favorites: [], miEquipo: null };
+    const favoritos = supabase
       .from("user_favorites")
       .select("ref_id, link_path")
       .eq("user_id", user.id)
@@ -30,7 +30,13 @@ async function getFavoriteTeams(): Promise<FavoriteTeamRef[]> {
       // en la portada (el City del dueño, el 22.º, no salía en directo, 31-oct).
       // Las llamadas a la API siguen limitadas en `getUpcomingCalendar`.
       .limit(60);
-    return (data ?? [])
+    const principal = supabase
+      .from("profiles")
+      .select("mi_equipo_id")
+      .eq("id", user.id)
+      .maybeSingle<{ mi_equipo_id: number | null }>();
+    const [{ data }, { data: perfil }] = await Promise.all([favoritos, principal]);
+    const favorites = (data ?? [])
       .map((row) => {
         const id = Number(row.ref_id);
         const slug = (row.link_path ?? "").split("/")[2] ?? "";
@@ -40,8 +46,11 @@ async function getFavoriteTeams(): Promise<FavoriteTeamRef[]> {
         };
       })
       .filter((f) => Number.isFinite(f.id) && f.id > 0);
+    // Si ya no lo tiene con estrella, deja de contar como su equipo.
+    const id = perfil?.mi_equipo_id ?? null;
+    return { favorites, miEquipo: favorites.some((f) => f.id === id) ? id : null };
   } catch {
-    return [];
+    return { favorites: [], miEquipo: null };
   }
 }
 
@@ -74,7 +83,7 @@ async function calendarioPortada(favorites: FavoriteTeamRef[]) {
 export default async function HomeScoreboard() {
   // El directo no depende de los favoritos: va en paralelo con ellos.
   const widgetPromise = getHomeWidgetData(COMPETITIONS).catch(() => null);
-  const favorites = await getFavoriteTeams();
+  const { favorites, miEquipo } = await getFavoriteTeams();
   const [widgetRaw, { calendarRaw, errorCalendario, respaldo }] = await Promise.all([
     widgetPromise,
     calendarioPortada(favorites),
@@ -98,7 +107,7 @@ export default async function HomeScoreboard() {
       respaldo={respaldo}
       errorCalendario={errorCalendario || !calendarRaw}
       calendarDays={calendarDays}
-      seguidos={{ equipos: favorites.map((f) => f.id) }}
+      seguidos={{ equipos: favorites.map((f) => f.id), miEquipo }}
       hoy={new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid" }).format(fecha)}
     />
   );
