@@ -3,6 +3,7 @@ import { isFinal, isLive, TEAM_IDS } from "./estado-partido";
 import { COMPETITIONS } from "./competitions";
 import { diaMadrid } from "./hoy";
 import type { CalendarFixture, HomeFixture } from "./widget-data";
+import type { Seguidos } from "@/lib/favoritos-puros";
 
 const ligas = new Map(COMPETITIONS.map(c => [c.leagueId, c]));
 // La hora del saque se pinta en el huso de quien mira (useZona en el
@@ -30,13 +31,30 @@ export function agruparCompeticion(partidos: CalendarFixture[]) {
   }));
 }
 
-export function tuPartido(partidos: CalendarFixture[], favoritos: number[], hoy: string) {
-  const candidatos = partidos.filter(f => diaMadrid(Date.parse(f.fixture.date)) === hoy &&
-    (isLive(f) || isFinal(f) || f.fixture.status.short === "NS"));
-  for (const id of [...favoritos, TEAM_IDS.barcelona]) {
-    const partido = candidatos.find(f => f.teams.home.id === id || f.teams.away.id === id);
+const juega = (f: CalendarFixture, id: number) => f.teams.home.id === id || f.teams.away.id === id;
+
+/**
+ * El partido del cuadro de arriba (21-dic, pedido del dueño): primero el de
+ * "Mi equipo", luego el de los favoritos por orden de estrella y, si no, el
+ * del Barça. `partidos` ya son solo los del día que se mira.
+ */
+export function partidoDestacado(partidos: CalendarFixture[], seguidos: Seguidos) {
+  const candidatos = partidos.filter(f => isLive(f) || isFinal(f) || f.fixture.status.short === "NS");
+  const orden = [...(seguidos.miEquipo ? [seguidos.miEquipo] : []), ...seguidos.equipos, TEAM_IDS.barcelona];
+  for (const id of orden) {
+    const partido = candidatos.find(f => juega(f, id));
     if (partido) return partido;
   }
+}
+
+/** Lo mismo, quedándose antes con los partidos de hoy en Madrid. */
+export function tuPartido(partidos: CalendarFixture[], seguidos: Seguidos, hoy: string) {
+  return partidoDestacado(partidos.filter(f => diaMadrid(Date.parse(f.fixture.date)) === hoy), seguidos);
+}
+
+export function tituloDestacado(f: CalendarFixture, seguidos: Seguidos) {
+  if (seguidos.miEquipo && juega(f, seguidos.miEquipo)) return "★ Tu equipo";
+  return seguidos.equipos.some(id => juega(f, id)) ? "★ Tu favorito" : "Partido del día";
 }
 
 export type Lado = "home" | "away";

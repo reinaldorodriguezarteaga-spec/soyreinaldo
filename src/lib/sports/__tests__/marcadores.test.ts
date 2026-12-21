@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { agruparCompeticion, detectarGoles, estadoPartido, falta, tuPartido } from "../marcadores";
+import { agruparCompeticion, detectarGoles, estadoPartido, falta, partidoDestacado, tituloDestacado, tuPartido } from "../marcadores";
 import { LALIGA } from "../competitions";
 import type { FixtureStatusShort } from "../api-football";
 import type { CalendarFixture } from "../widget-data";
@@ -29,13 +29,13 @@ it("agrupa por id en orden de aparición y un amistoso no hereda el enlace de su
 it("prioriza el orden de favoritos incluso de visitante o al terminar y solo usa el Barça de hoy", () => {
   const barca = partido(529, "2H"), final = partido(7, "FT"), proximo = partido(10);
   const lista = [barca, final, proximo];
-  expect(tuPartido(lista, [8, 529], hoy)).toBe(final);
-  expect(tuPartido(lista, [10, 8], hoy)).toBe(proximo);
-  expect(tuPartido(lista, [100], hoy)).toBe(barca);
-  expect(tuPartido(lista, [], hoy)).toBe(barca);
+  expect(tuPartido(lista, { equipos: [8, 529] }, hoy)).toBe(final);
+  expect(tuPartido(lista, { equipos: [10, 8] }, hoy)).toBe(proximo);
+  expect(tuPartido(lista, { equipos: [100] }, hoy)).toBe(barca);
+  expect(tuPartido(lista, { equipos: [] }, hoy)).toBe(barca);
   barca.fixture.date = hoy + "T23:10Z";
-  expect(tuPartido(lista, [], hoy)).toBeUndefined();
-  expect(tuPartido([partido(529, "PST")], [], hoy)).toBeUndefined();
+  expect(tuPartido(lista, { equipos: [] }, hoy)).toBeUndefined();
+  expect(tuPartido([partido(529, "PST")], { equipos: [] }, hoy)).toBeUndefined();
 });
 
 it("compara por partido y lado sin celebrar la primera carga, repeticiones ni correcciones a la baja", () => {
@@ -58,4 +58,16 @@ it.each([
   ["P", 120, "Pen.", 1], ["PEN", 120, "Fin", 0], ["FT", 90, "Fin", 0],
 ] as const)("estado y progreso de %s en el minuto %s", (short, elapsed, texto, progreso) => {
   expect(estadoPartido(partido(1, short, elapsed))).toMatchObject({ texto, progreso });
+});
+
+it("Mi equipo va antes que cualquier favorito, y cada caso lleva su título", () => {
+  const athletic = partido(531, "1H"), barca = partido(529), psg = partido(85);
+  const seguidos = { equipos: [85, 531, 529], miEquipo: 529 };
+  expect(partidoDestacado([athletic, psg, barca], seguidos)).toBe(barca);
+  // Sin partido de mi equipo: por orden de estrella, no por orden de lista.
+  expect(partidoDestacado([athletic, psg], seguidos)).toBe(psg);
+  expect(partidoDestacado([partido(529, "PST"), athletic], seguidos)).toBe(athletic);
+  expect(tituloDestacado(barca, seguidos)).toBe("★ Tu equipo");
+  expect(tituloDestacado(athletic, seguidos)).toBe("★ Tu favorito");
+  expect(tituloDestacado(barca, { equipos: [] })).toBe("Partido del día");
 });

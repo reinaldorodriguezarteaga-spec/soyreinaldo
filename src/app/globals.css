@@ -3206,7 +3206,11 @@ select.field { appearance: none; }
 
 /* Chat de la quiniela (27-oct) */
 .chat { padding: 0; display: flex; flex-direction: column; overflow: hidden; }
-.chat__lista { height: min(62vh, 560px); overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; overscroll-behavior: contain; }
+/* La caja entera (lista + campo de escribir) cabe sobre la barra de abajo
+ * sin tener que bajar la página (21-dic, pedido del dueño: en el móvil el
+ * campo quedaba debajo de la barra). 400px ≈ cabecera, pestañas y título
+ * por encima, más el campo y la nota por debajo. */
+.chat__lista { height: clamp(260px, calc(100dvh - var(--tabbar-alto, 0px) - 400px), 560px); overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; overscroll-behavior: contain; }
 .chat__vacio { margin: auto; text-align: center; color: var(--text-dim); font-size: 0.9rem; max-width: 380px; }
 .chat__msg { display: flex; flex-direction: column; align-items: flex-start; max-width: 84%; }
 .chat__msg.is-mio { align-self: flex-end; align-items: flex-end; }

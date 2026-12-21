@@ -64,6 +64,10 @@ export type Competition = {
   /** Nombre de la edición cuando el año no lo dice (eliminatorias: "Mundial
    * 2026"). Se usa al avisar de que la edición mostrada ya terminó. */
   edicion?: string;
+  /** Cómo se escribe cada temporada en el selector cuando el número del API
+   * no coincide con el año en que se juega (Supercopa saudí: la season 2027
+   * se jugó en dic-2026). Gana sobre `anual` y el formato "2026-27". */
+  etiquetasTemporada?: Record<number, string>;
 };
 
 /**
@@ -601,20 +605,23 @@ export const KINGS_CUP: Competition = {
   edicion: "2026-27",
 };
 
-/** Supercopa saudí: semis y final en agosto. Igual que la King's Cup, la
- * season es el año en que termina la temporada: la última (ago-2025, final
- * Al-Nassr–Al-Ahli a penaltis) es la 2026; la siguiente aún no está
- * publicada y el vigilante avisará. */
+/** Supercopa saudí: semis y final en pocos días. Igual que la King's Cup, la
+ * season del API es el año en que termina la temporada, así que no coincide
+ * con el año en que se juega: la 2027 se juega en dic-2026 (semis 19-20,
+ * final 23) y la 2026 se jugó en ago-2025 (final Al-Nassr–Al-Ahli a
+ * penaltis). `etiquetasTemporada` hace que el selector diga el año real. */
 export const SUPERCOPA_SAUDI: Competition = {
   slug: "supercopa-saudi",
   leagueId: 826,
-  season: 2026,
+  season: 2027,
   name: "Supercopa saudí",
   standingsMode: "none",
   koStructure: SUPERCOPA_KO_STRUCTURE,
+  archivedSeasons: [2026],
   region: "Arabia Saudí",
   officialUrl: "https://www.saff.com.sa",
-  edicion: "2025",
+  edicion: "2026",
+  etiquetasTemporada: { 2027: "2026", 2026: "2025" },
 };
 
 /** Nations League 2026-27 (24-sep → 17-nov-2026): 14 grupos repartidos en

@@ -17,6 +17,7 @@ export default function SeasonSelect({
   competitionSlug,
   anual = false,
   terminada = false,
+  etiquetas,
 }: {
   currentSeason: number;
   archivedSeasons: number[];
@@ -25,6 +26,8 @@ export default function SeasonSelect({
   anual?: boolean;
   /** La edición por defecto ya terminó: "(terminada)", no "(actual)". */
   terminada?: boolean;
+  /** Etiqueta fija por season (`Competition.etiquetasTemporada`). */
+  etiquetas?: Record<number, string>;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -38,7 +41,7 @@ export default function SeasonSelect({
   const selected = allSeasons.includes(rawNum) ? rawNum : currentSeason;
 
   function seasonLabel(season: number): string {
-    const short = anual ? String(season) : `${season}-${String(season + 1).slice(2)}`;
+    const short = etiquetas?.[season] ?? (anual ? String(season) : `${season}-${String(season + 1).slice(2)}`);
     if (season !== currentSeason) return `${short} (anterior)`;
     return terminada ? `${short} (terminada)` : `${short} (actual)`;
   }

@@ -213,6 +213,7 @@ export default async function LigaPage({
                   competitionSlug={competition.slug}
                   anual={competition.anual}
                   terminada={terminada}
+                  etiquetas={competition.etiquetasTemporada}
                 />
               </Suspense>
             ) : null}
