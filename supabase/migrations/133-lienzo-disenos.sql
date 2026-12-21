@@ -37,8 +37,9 @@ create policy "lienzo_disenos: borrar los míos" on public.lienzo_disenos
   for delete to authenticated using (user_id = (select auth.uid()));
 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values ('lienzo', 'lienzo', false, 104857600,
-        array['image/jpeg','image/png','image/webp','image/gif','video/mp4','video/quicktime','video/webm'])
+-- 50 MB por archivo (fotos y vídeos cortos); sin lista de tipos: las capas pueden
+-- traer jpeg, png, webp, svg o los vídeos que graba cada móvil.
+values ('lienzo', 'lienzo', false, 52428800, null)
 on conflict (id) do nothing;
 
 create policy "lienzo: leer mi carpeta" on storage.objects
