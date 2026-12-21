@@ -73,6 +73,8 @@ export default async function LigaBracketPage({
                 currentSeason={competition.season}
                 archivedSeasons={competition.archivedSeasons}
                 competitionSlug={competition.slug}
+                anual={competition.anual}
+                etiquetas={competition.etiquetasTemporada}
               />
             </Suspense>
           </div>
