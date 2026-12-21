@@ -206,6 +206,6 @@ export const config = {
     // Excluimos webhooks (server-to-server, sin cookies), el buscador de
     // jugadores de los juegos (público y cacheado en el CDN: pedir la sesión
     // en cada letra lo hacía lento) y assets estáticos.
-    "/((?!api/stripe/webhook|api/juegos/jugadores|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+    "/((?!api/stripe/webhook|api/juegos/jugadores|api/lienzo|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
   ],
 };
