@@ -215,17 +215,17 @@ export function armarFicha(
 }
 
 /**
- * Carga lo necesario. Son las mismas funciones (y la misma caché) que la
- * ficha del partido: si alguien la ha visitado, no gasta cuota; si no, unas
- * 3 llamadas (eventos, estadísticas, jugadores) por partido del Barça.
+ * Carga lo necesario: unas 3 llamadas por partido del Barça. Estadísticas y
+ * notas se piden SIN caché: en el Zaragoza-Barça (15-dic) la caché devolvió
+ * las del descanso y el borrador salió con todos en 48 minutos.
  */
 export async function cargarFicha(fx: Fixture, competicion: Competition): Promise<FichaPartido> {
   const id = fx.fixture.id;
   const [golesCrudos, tarjetas, estadisticas, jugadores, tabla] = await Promise.all([
     getFixtureGoals(id, 3600),
     getFixtureCards(id, 3600),
-    getFixtureStatistics(id, 3600),
-    getFixturePlayers(id, 3600),
+    getFixtureStatistics(id, 3600, true),
+    getFixturePlayers(id, 3600, true),
     competicion.standingsMode === "table"
       ? readCache<StandingRow[]>(standingsCacheKey(competicion), 3 * 86_400)
       : Promise.resolve(null),

@@ -36,6 +36,11 @@ const DESDE_INICIO_MAX_MS = 36 * 3_600_000;
 const MAX_INTENTOS = 3;
 const AVISAR_A = "reinaldo_r@live.com";
 
+const escapar = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+/** Las notas para el dueño van aquí, en el correo, y no dentro del artículo. */
+const lista = (titulo: string, lineas: string[]) =>
+  lineas.length ? `<p><strong>${titulo}</strong></p><ul>${lineas.map((l) => `<li>${escapar(l)}</li>`).join("")}</ul>` : "";
+
 const competicionDe = (f: Fixture) => COMPETITIONS.find((c) => c.leagueId === f.league.id) ?? null;
 
 export async function GET(request: Request) {
@@ -97,10 +102,11 @@ export async function GET(request: Request) {
       return NextResponse.json({ ok: true, pospuesto: "sin notas todavía" });
     }
 
-    const { data: ejemplos } = await db
-      .from("articles")
-      .select("title, excerpt, body")
-      .not("published_at", "is", null)
+    // Ejemplos de SU voz: fuera los que redactó la IA (se imitaría a sí misma).
+    const { data: deIA } = await db.from("cronicas_ia").select("article_id").not("article_id", "is", null);
+    let consulta = db.from("articles").select("title, excerpt, body").not("published_at", "is", null);
+    if (deIA?.length) consulta = consulta.not("id", "in", `(${deIA.map((a) => a.article_id).join(",")})`);
+    const { data: ejemplos } = await consulta
       .order("published_at", { ascending: false })
       .limit(2);
     const borrador = await redactarBorrador(
@@ -161,7 +167,9 @@ export async function GET(request: Request) {
           <p>Ya tienes el borrador del análisis del <strong>${ficha.local} ${ficha.marcador} ${ficha.visitante}</strong>:</p>
           <p><strong>${borrador.titulo}</strong><br>${borrador.extracto}</p>
           <p><a href="${enlace}">Abrirlo en el panel</a></p>
-          <p style="color:#666;font-size:13px">Lo ha escrito Nemotron con los datos del partido. Falta tu opinión: busca las líneas marcadas con [PARA TI]. No se publica hasta que tú lo publiques.</p>`,
+          ${lista("Comprueba estas frases (no salen de los datos del partido):", borrador.avisos)}
+          ${lista("Ideas por si quieres añadir tu opinión:", borrador.angulos)}
+          <p style="color:#666;font-size:13px">Lo ha escrito Nemotron con los datos del partido. El texto va limpio: no hay nada que borrar. No se publica hasta que tú lo publiques.</p>`,
       });
     }
     return NextResponse.json({ ok: true, partido: id, articulo: articulo.id, dolares: borrador.dolares });

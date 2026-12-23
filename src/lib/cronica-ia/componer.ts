@@ -4,7 +4,12 @@ import type { FichaPartido } from "./datos";
  * Monta el cuerpo del borrador. Las secciones de DATOS (goles, notas,
  * números, tabla) las escribe este código a partir de la ficha: así no hay
  * cifra que la IA pueda torcer. La IA solo pone la prosa de Reinaldo
- * (arranque, lectura de los números, ángulos para su opinión y cierre).
+ * (arranque, lectura de los números y cierre).
+ *
+ * El cuerpo sale LIMPIO, sin nada que borrar (23-dic-2026, pedido del dueño:
+ * lo revisa desde el móvil y borrar ahí es un lío; además se publicaron restos
+ * del cuadro de avisos y de los «[PARA TI]»). Los avisos del revisor y las
+ * ideas para su opinión van en el correo.
  * Lógica pura, probada en `__tests__/componer.test.ts`.
  */
 
@@ -58,26 +63,16 @@ export function seccionTabla(f: FichaPartido): string {
     const ventaja = t.puntosSegundo != null ? t.puntos - t.puntosSegundo : null;
     const tras =
       ventaja != null && t.segundo
-        ? `, con **${ventaja} ${ventaja === 1 ? "punto" : "puntos"}** sobre el **${t.segundo}** (cálculo propio)`
+        ? `, con **${ventaja} ${ventaja === 1 ? "punto" : "puntos"}** sobre el **${t.segundo}**`
         : "";
     return `El Barça es **líder** de ${t.competicion} con **${t.puntos} puntos** en ${t.jugados} partidos${tras}.`;
   }
   const distancia = t.puntosLider - t.puntos;
-  return `El Barça es **${t.puesto}º** de ${t.competicion} con **${t.puntos} puntos** en ${t.jugados} partidos, a **${distancia} ${distancia === 1 ? "punto" : "puntos"}** del líder, el **${t.lider}** (cálculo propio).`;
+  return `El Barça es **${t.puesto}º** de ${t.competicion} con **${t.puntos} puntos** en ${t.jugados} partidos, a **${distancia} ${distancia === 1 ? "punto" : "puntos"}** del líder, el **${t.lider}**.`;
 }
 
-export function componerCuerpo(f: FichaPartido, ia: PartesIA, avisos: string[] = []): string {
+export function componerCuerpo(f: FichaPartido, ia: PartesIA): string {
   const partes: string[] = [];
-  // Arriba del todo, para que no se le pase: lo que el revisor automático
-  // no ha podido comprobar contra los datos. Se borra antes de publicar.
-  partes.push(
-    [
-      "> **BORRADOR AUTOMÁTICO · borra este cuadro antes de publicar.** Goles, notas, números y tabla salen de los datos del partido. La prosa la ha escrito la IA: falta tu tesis en «Mi lectura».",
-      ...(avisos.length
-        ? [">", "> **Para revisar** (no está en los datos del partido):", ...avisos.map((a) => `> - ${a}`)]
-        : []),
-    ].join("\n"),
-  );
   partes.push(ia.arranque.trim(), "## Los goles", seccionGoles(f));
   if (f.expulsiones.length) {
     partes.push(
@@ -90,11 +85,6 @@ export function componerCuerpo(f: FichaPartido, ia: PartesIA, avisos: string[] =
   if (numeros) partes.push("## Los números", numeros, ia.lecturaNumeros.trim());
   const tabla = seccionTabla(f);
   if (tabla) partes.push("## Cómo queda la tabla", tabla);
-  partes.push(
-    "## Mi lectura",
-    ia.angulos.map((a) => `- **[PARA TI]** ${a.replace(/^\s*(\*\*)?\[PARA TI\](\*\*)?\s*/i, "").trim()}`).join("\n"),
-    "---",
-    ia.cierre.trim(),
-  );
+  partes.push("---", ia.cierre.trim());
   return partes.filter((p) => p.trim()).join("\n\n");
 }

@@ -1642,11 +1642,14 @@ export type TeamStatistics = {
 export async function getFixtureStatistics(
   id: number,
   revalidate = 300,
+  /** true → salta la caché (borrador post-partido: podía traer las del descanso). */
+  noCache = false,
 ): Promise<TeamStatistics[]> {
   const r = await get<TeamStatistics>(
     "/fixtures/statistics",
     { fixture: id },
     revalidate,
+    noCache,
   );
   return r.response;
 }
@@ -2093,19 +2096,20 @@ function numOrNull(v: number | string | null | undefined): number | null {
 }
 
 /** Valoraciones y estadísticas de los jugadores con nota. Caché 600s. */
-export async function getFixturePlayers(id: number, revalidate = 600): Promise<TeamPlayers[]> {
-  return (await getFixturePlayersTodos(id, revalidate)).map((t) => ({
+export async function getFixturePlayers(id: number, revalidate = 600, noCache = false): Promise<TeamPlayers[]> {
+  return (await getFixturePlayersTodos(id, revalidate, noCache)).map((t) => ({
     ...t,
     players: t.players.filter((p) => p.rating != null),
   }));
 }
 
 /** Incluye también a los suplentes sin nota; comparte llamada, caché y archivo. */
-export async function getFixturePlayersTodos(id: number, revalidate = 600): Promise<TeamPlayers[]> {
+export async function getFixturePlayersTodos(id: number, revalidate = 600, noCache = false): Promise<TeamPlayers[]> {
   const r = await get<FixturePlayersResponse>(
     "/fixtures/players",
     { fixture: id },
     revalidate,
+    noCache,
   );
   return mapearFixturePlayers(r.response);
 }
