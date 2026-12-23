@@ -18,7 +18,16 @@ import { revisarProsa } from "./revisar";
  * remontada, la diferencia en la tabla) van ya calculados.
  */
 
-export type Borrador = { titulo: string; extracto: string; cuerpo: string; dolares: number };
+export type Borrador = {
+  titulo: string;
+  extracto: string;
+  cuerpo: string;
+  dolares: number;
+  /** Solo para el correo, nunca en el cuerpo: lo que conviene comprobar… */
+  avisos: string[];
+  /** …y las ideas por si quiere añadir su opinión. */
+  angulos: string[];
+};
 
 export type EjemploEstilo = { titulo: string; extracto: string | null; cuerpo: string };
 
@@ -78,7 +87,8 @@ LO QUE DEVUELVES
 - extracto: entradilla de 15 a 25 palabras que AÑADA algo al título.
 - arranque: 2 párrafos (120-200 palabras en total) en su voz con el resultado y cómo fue. Puede llevar **negritas** en nombres y datos.
 - lecturaNumeros: 2-3 frases que interpreten la tabla de estadísticas (posesión, tiros, xG…).
-- angulos: 2 o 3 temas para su opinión.
+- angulos: 2 o 3 temas para su opinión (se los mandamos aparte, no salen en el texto).
+- En arranque, lecturaNumeros y cierre, nada de notas para él, corchetes, huecos por rellenar ni avisos: el texto tiene que poder publicarse tal cual.
 - cierre: una frase final seca o una pregunta al lector.
 
 Así escribe Reinaldo (imita el tono; NO copies frases ni datos de estos ejemplos):
@@ -107,7 +117,9 @@ export async function redactarBorrador(ficha: FichaPartido, ejemplos: EjemploEst
   return {
     titulo: output.titulo.trim().replace(/^["«]|["»]$/g, ""),
     extracto: output.extracto.trim(),
-    cuerpo: componerCuerpo(ficha, output, revisarProsa(ficha, output)),
+    cuerpo: componerCuerpo(ficha, output),
+    avisos: revisarProsa(ficha, output),
+    angulos: output.angulos.map((a) => a.trim()),
     dolares: costeDolares(usage.inputTokens ?? 0, usage.outputTokens ?? 0),
   };
 }

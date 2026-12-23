@@ -115,7 +115,8 @@ Burbuja en toda la web + `/pregunta`. Nemotron 3 Ultra por **Vercel AI Gateway**
 123-124): Nemotron redacta un BORRADOR en `/admin/analisis` y avisa por correo.
 **Nunca publica.** Goles, notas, números y tabla los monta el código
 (`src/lib/cronica-ia/componer.ts`); la IA solo pone la prosa, y
-`revisar.ts` marca arriba lo que no sale de los datos. Ensayo sin guardar:
+lo que `revisar.ts` no encuentra en los datos va en el **correo**, junto a las
+ideas para su opinión: el cuerpo sale limpio, sin nada que borrar. Ensayo sin guardar:
 `?ensayo=<fixtureId>`. Registro y gasto: tabla `cronicas_ia`.
 
 ## Despliegue

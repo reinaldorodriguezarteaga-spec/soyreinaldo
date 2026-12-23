@@ -110,18 +110,18 @@ describe("revisarProsa", () => {
 });
 
 describe("componerCuerpo", () => {
-  it("monta las secciones con los datos y el cuadro para revisar arriba", () => {
-    const cuerpo = componerCuerpo(
-      ficha(),
-      { arranque: "Gana el Barça.", lecturaNumeros: "Lectura.", angulos: ["**[PARA TI]** Uno", "Dos"], cierre: "Fin." },
-      ["«x» → y"],
-    );
-    expect(cuerpo.startsWith("> **BORRADOR AUTOMÁTICO")).toBe(true);
-    expect(cuerpo).toContain("> - «x» → y");
+  it("monta las secciones con los datos y sin nada que borrar", () => {
+    const cuerpo = componerCuerpo(ficha(), {
+      arranque: "Gana el Barça.",
+      lecturaNumeros: "Lectura.",
+      angulos: ["¿Es Raphinha el mejor?", "Dos"],
+      cierre: "Fin.",
+    });
+    expect(cuerpo.startsWith("Gana el Barça.")).toBe(true);
+    expect(cuerpo.endsWith("---\n\nFin.")).toBe(true);
     expect(cuerpo).toContain("- **78'** · 2-1 · **Raphinha**, asistencia de **Dani Olmo** (Barcelona)");
     expect(cuerpo).toContain("| Raphinha | 90 | 8,2 | 1 |  |");
-    // Sin [PARA TI] repetido aunque la IA ya lo ponga.
-    expect(cuerpo).toContain("- **[PARA TI]** Uno");
-    expect(cuerpo).not.toContain("[PARA TI]** **[PARA TI]");
+    expect(cuerpo).not.toMatch(/PARA TI|BORRADOR|Mi lectura|Para revisar|cálculo propio|¿Es Raphinha/);
+    expect(cuerpo).not.toMatch(/^>/m);
   });
 });

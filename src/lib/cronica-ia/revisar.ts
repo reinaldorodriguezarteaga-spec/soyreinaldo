@@ -35,7 +35,8 @@ const frases = (t: string) =>
     .filter(Boolean);
 
 export function revisarProsa(f: FichaPartido, ia: PartesIA): string[] {
-  const textos = [ia.arranque, ia.lecturaNumeros, ...ia.angulos, ia.cierre];
+  // Los ángulos no se revisan: no salen en el artículo, solo en el correo.
+  const textos = [ia.arranque, ia.lecturaNumeros, ia.cierre];
   const minutosReales = new Set(
     [...f.goles.map((g) => g.minuto), ...f.expulsiones.map((e) => e.minuto)].filter((m): m is number => m != null),
   );
