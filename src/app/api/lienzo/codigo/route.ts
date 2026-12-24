@@ -45,7 +45,8 @@ export async function POST(request: Request) {
   }
 
   try {
-    await new Resend(resendKey).emails.send({
+    // Resend no lanza si rechaza el correo: lo devuelve en `error`.
+    const { error: fallo } = await new Resend(resendKey).emails.send({
       from: "Reinaldo <hola@soyreinaldo.com>",
       to: email,
       subject: "Tu código para entrar en Lienzo",
@@ -56,7 +57,9 @@ export async function POST(request: Request) {
   <p style="color:#8a93b8;margin:24px 0 0;font-size:12px">Si no fuiste tú, ignora este correo.</p>
 </div>`,
     });
-  } catch {
+    if (fallo) throw new Error(fallo.message);
+  } catch (e) {
+    console.error("[lienzo/codigo] envío:", e instanceof Error ? e.message : e);
     return respuesta(request, { error: "No se pudo enviar el código. Inténtalo de nuevo." }, 502);
   }
   return respuesta(request, { ok: true });
