@@ -9,6 +9,7 @@ import {
   Gamepad2, Star, TrendingUp, Trophy, MessageCircle, Newspaper, Presentation, Settings, Share2, Shirt, UserRound,
 } from "lucide-react";
 import SelectorTema from "@/components/SelectorTema";
+import SelectorNavidad from "@/components/SelectorNavidad";
 import SelectorBarra from "@/components/SelectorBarra";
 import { ADMIN_LINKS, DIRECTOS_LINKS, PERMISO_DE, type AdminLink } from "@/components/UserMenu";
 import { signOut } from "@/app/login/actions";
@@ -125,6 +126,7 @@ export default function MenuMas({
             <div className="masmenu__ajustes">
               <div className="masmenu__ajuste"><span>Tema</span><SelectorTema /></div>
               <div className="masmenu__ajuste nav__barra"><span>Barra de abajo</span><SelectorBarra /></div>
+              <div className="masmenu__ajuste solo-fiestas"><span>Adornos de Navidad</span><SelectorNavidad /></div>
             </div>
           )}
 

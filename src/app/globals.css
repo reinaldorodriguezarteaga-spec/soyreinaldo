@@ -4120,3 +4120,52 @@ body:has(.hoja-fondo) :is(.livepill, .ytpill, .chatr-burbuja) { display: none; }
     :root:not([data-barra="fija"]) :is(.tabbar, .tabbar__buscar, .tabbar__grupo span) { transition: none; }
   }
 }
+
+/* ---- Navidad (24-dic-2026) ------------------------------------------- *
+ * Del 1-dic al 6-ene; lo decide el script de lib/navidad.ts en <html>.
+ * Solo adorno: nada empuja contenido ni recoge toques. */
+html:not([data-fiestas]) .solo-fiestas { display: none; }
+.nieve { display: none; }
+[data-navidad] .brand__mark { position: relative; }
+[data-navidad] .brand__mark::after {
+  content: "";
+  position: absolute;
+  top: -11px;
+  left: -7px;
+  width: 31px;
+  height: 22px;
+  transform: rotate(-14deg);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 24'%3E%3Cpath d='M4 18C6 7 15 1 23 3C28 4 31 8 31 13L27 12C26 10 25 9 23 9C26 12 27 15 27 18Z' fill='%23D7263D'/%3E%3Crect x='1.5' y='16' width='27.5' height='6.5' rx='3.2' fill='%23fff'/%3E%3Ccircle cx='30' cy='14.5' r='3.3' fill='%23fff'/%3E%3C/svg%3E") center / contain no-repeat;
+  pointer-events: none;
+}
+/* Dos juegos de luces que se turnan un rato y se quedan encendidos. El -1 las
+   deja detrás de los desplegables de la cabecera. */
+[data-navidad] .nav::before,
+[data-navidad] .nav::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: calc(100% - 3px);
+  left: 0;
+  right: 0;
+  height: 20px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='20' viewBox='0 0 160 20'%3E%3Cpath d='M0 2Q40 13 80 2Q120 13 160 2' fill='none' stroke='%234C7A5B' stroke-width='1.4'/%3E%3Crect x='14.6' y='4.6' width='2.8' height='2.6' rx='.6' fill='%233B6047'/%3E%3Cellipse cx='16' cy='10.2' rx='2.7' ry='3.7' fill='%23FF5A66'/%3E%3Crect x='62.6' y='4.6' width='2.8' height='2.6' rx='.6' fill='%233B6047'/%3E%3Cellipse cx='64' cy='10.2' rx='2.7' ry='3.7' fill='%234FD08A'/%3E%3Crect x='118.6' y='6.4' width='2.8' height='2.6' rx='.6' fill='%233B6047'/%3E%3Cellipse cx='120' cy='12.0' rx='2.7' ry='3.7' fill='%235BA8FF'/%3E%3C/svg%3E") center top / 160px 20px repeat-x;
+  pointer-events: none;
+  animation: guirnalda 2.4s ease-in-out 12;
+}
+[data-navidad] .nav::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='20' viewBox='0 0 160 20'%3E%3Crect x='38.6' y='6.4' width='2.8' height='2.6' rx='.6' fill='%233B6047'/%3E%3Cellipse cx='40' cy='12.0' rx='2.7' ry='3.7' fill='%23FFC94D'/%3E%3Crect x='94.6' y='4.6' width='2.8' height='2.6' rx='.6' fill='%233B6047'/%3E%3Cellipse cx='96' cy='10.2' rx='2.7' ry='3.7' fill='%23FF5A66'/%3E%3Crect x='142.6' y='4.6' width='2.8' height='2.6' rx='.6' fill='%233B6047'/%3E%3Cellipse cx='144' cy='10.2' rx='2.7' ry='3.7' fill='%23FFC94D'/%3E%3C/svg%3E"); animation-delay: -1.2s; }
+@keyframes guirnalda { 50% { opacity: 0.45; } }
+[data-navidad] .nieve { display: block; position: fixed; inset: 0; z-index: 39; overflow: hidden; pointer-events: none; }
+.nieve i { position: absolute; top: -10px; border-radius: 50%; background: #fff; opacity: 0; animation: copo linear 2; }
+[data-tema="claro"] .nieve i { background: #9DB8DC; }
+@keyframes copo {
+  0% { opacity: 0; transform: translate3d(0, 0, 0); }
+  8% { opacity: 0.75; }
+  80% { opacity: 0.6; }
+  100% { opacity: 0; transform: translate3d(var(--deriva, 0), 100vh, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-navidad] .nieve { display: none; }
+  [data-navidad] .nav::before, [data-navidad] .nav::after { animation: none; }
+}
+@media print { .nieve { display: none !important; } }

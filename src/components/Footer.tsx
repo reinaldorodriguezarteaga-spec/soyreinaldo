@@ -1,4 +1,5 @@
 import { Play } from "lucide-react";
+import SelectorNavidad from "@/components/SelectorNavidad";
 import SelectorTema from "@/components/SelectorTema";
 import Link from "next/link";
 import ReportarFallo from "@/components/ReportarFallo";
@@ -74,6 +75,10 @@ export default function Footer({ enApp = false }: { enApp?: boolean }) {
         <div className="foot__tema">
           <span>Tema</span>
           <SelectorTema />
+        </div>
+        <div className="foot__tema solo-fiestas">
+          <span>Navidad</span>
+          <SelectorNavidad />
         </div>
         <p className="foot__copy">
           © {new Date().getFullYear()} Reinaldo Rodríguez · Fútbol con Reinaldo
