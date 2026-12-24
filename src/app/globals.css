@@ -4156,7 +4156,8 @@ html:not([data-fiestas]) .solo-fiestas { display: none; }
 [data-navidad] .nav::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='20' viewBox='0 0 160 20'%3E%3Crect x='38.6' y='6.4' width='2.8' height='2.6' rx='.6' fill='%233B6047'/%3E%3Cellipse cx='40' cy='12.0' rx='2.7' ry='3.7' fill='%23FFC94D'/%3E%3Crect x='94.6' y='4.6' width='2.8' height='2.6' rx='.6' fill='%233B6047'/%3E%3Cellipse cx='96' cy='10.2' rx='2.7' ry='3.7' fill='%23FF5A66'/%3E%3Crect x='142.6' y='4.6' width='2.8' height='2.6' rx='.6' fill='%233B6047'/%3E%3Cellipse cx='144' cy='10.2' rx='2.7' ry='3.7' fill='%23FFC94D'/%3E%3C/svg%3E"); animation-delay: -1.2s; }
 @keyframes guirnalda { 50% { opacity: 0.45; } }
 [data-navidad] .nieve { display: block; position: fixed; inset: 0; z-index: 39; overflow: hidden; pointer-events: none; }
-.nieve i { position: absolute; top: -10px; border-radius: 50%; background: #fff; opacity: 0; animation: copo linear 2; }
+.nieve i { position: absolute; top: -10px; border-radius: 50%; background: #fff; opacity: 0; animation: copo linear; }
+@media (max-width: 767px) { .nieve i:nth-child(3n) { display: none; } }
 [data-tema="claro"] .nieve i { background: #9DB8DC; }
 @keyframes copo {
   0% { opacity: 0; transform: translate3d(0, 0, 0); }

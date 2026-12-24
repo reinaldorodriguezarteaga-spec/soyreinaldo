@@ -1,6 +1,6 @@
 /**
  * Adornos de Navidad (24-dic-2026, pedido del dueño): gorro en el logo,
- * guirnalda bajo la cabecera y una nevada corta al abrir. Se encienden solos
+ * guirnalda bajo la cabecera y una nevada de unos tres minutos al abrir. Se encienden solos
  * del 1 de diciembre al 6 de enero (Reyes), con la fecha del aparato, y cada
  * persona puede quitarlos (se guarda en su aparato).
  *
