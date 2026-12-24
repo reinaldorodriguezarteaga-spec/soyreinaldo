@@ -93,19 +93,19 @@ export async function buscarJugadores(q: string, limite = 12): Promise<Sugerenci
   // Plantillas y jugadores_api (los ya buscados en el API: retirados, ligas
   // que no seguimos) a la vez: en serie sumaban sus esperas.
   const db = clientePublico();
-  const [{ data }, { data: guardados }] = await Promise.all([
-    db.rpc("comparador_buscar", { p_q: comodin(apellido), p_limite: 80 }),
+  // En las plantillas, por la palabra más larga Y por la última: con «yan dio»
+  // solo se buscaba «yan» y «Y. Diomande» no salía (23-dic).
+  const enPlantillas = [...new Set([apellido, palabras[palabras.length - 1]])].filter((w) => w.length >= 3);
+  const [plantillas, { data: guardados }] = await Promise.all([
+    Promise.all(enPlantillas.map((w) => db.rpc("comparador_buscar", { p_q: comodin(w), p_limite: 300 }))),
     palabraApi.length >= 4
-      ? db.from("jugadores_api").select("id, nombre, foto").ilike("nombre", `%${comodin(palabraApi)}%`).limit(20)
+      ? db.from("jugadores_api").select("id, nombre, foto").ilike("nombre", `%${comodin(palabraApi)}%`).limit(200)
       : Promise.resolve({ data: null }),
   ]);
-  const filas = (data ?? []) as {
-    id: number;
-    nombre: string;
-    foto: string | null;
-    equipo: number | null;
-    equipos: number[] | null;
-  }[];
+  type Fila = { id: number; nombre: string; foto: string | null; equipo: number | null; equipos: number[] | null };
+  const filas = [
+    ...new Map(plantillas.flatMap(({ data }) => (data ?? []) as Fila[]).map((f) => [f.id, f] as const)).values(),
+  ];
   // Todos los equipos de cada jugador (club y selección), para la relevancia.
   const equiposDe = new Map(filas.map((f) => [f.id, (f.equipos ?? []).filter((e) => e != null)]));
   // Cada palabra de la búsqueda tiene que estar en el nombre o ser la
@@ -165,6 +165,9 @@ export async function buscarJugadores(q: string, limite = 12): Promise<Sugerenci
   // (retirados, sobre todo) suelen ser nombres conocidos: Mark van Bommel
   // antes que un juvenil del PSV.
   const buscadosAntes = new Set([...deTabla, ...deApi].map((x) => x.id).filter((id) => !equiposDe.has(id)));
+  // Pero si son muchos es que el apellido es común y el API los trajo todos:
+  // eso no los hace conocidos (23-dic: 50 Diomande tapaban al del Madrid).
+  const archivoVale = buscadosAntes.size <= 8;
   const puntos = (x: Sugerencia) => {
     const partes = plano(x.nombre).split(/[\s.'-]+/).filter(Boolean);
     let p = 0;
@@ -176,7 +179,7 @@ export async function buscarJugadores(q: string, limite = 12): Promise<Sugerenci
     // Los de la lista curada son los conocidos; los que más se aciertan en el
     // tiki-taka-toe, también.
     if (deLista.has(x.id)) p += 6;
-    if (buscadosAntes.has(x.id)) p += 2;
+    if (archivoVale && buscadosAntes.has(x.id)) p += 2;
     p += 2 * Math.log2(1 + (usos.get(x.id) ?? 0));
     // Los que juegan en un grande (Champions, grandes ligas) y los que van
     // convocados con una selección fuerte: Enzo antes que un Fernández de la
