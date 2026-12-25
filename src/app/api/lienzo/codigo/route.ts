@@ -1,6 +1,7 @@
 import { createClient as createAdmin } from "@supabase/supabase-js";
 import { Resend } from "resend";
 import { demasiados, preflight, respuesta } from "@/lib/lienzo/cors";
+import { EMAIL_REVISION } from "@/lib/lienzo/revision";
 
 export const runtime = "nodejs";
 
@@ -20,6 +21,9 @@ export async function POST(request: Request) {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || email.length > 254) {
     return respuesta(request, { error: "Escribe un email válido." }, 400);
   }
+
+  // Revisores de las tiendas: su código sale en /api/lienzo/revision, no por correo.
+  if (email === EMAIL_REVISION) return respuesta(request, { ok: true });
 
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "?";
   if (demasiados("ip:" + ip, 8, 10 * 60_000) || demasiados("email:" + email, 3, 10 * 60_000)) {
