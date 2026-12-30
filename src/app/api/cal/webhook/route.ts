@@ -23,9 +23,13 @@ export async function POST(request: Request) {
   if (!db) return new Response(null, { status: 503 });
   let resultado: string;
   try {
-    const { data, error } = await db.rpc("registrar_reserva_cal", {
-      p_uid: reserva.uid, p_sesion: reserva.sesion, p_inicio: reserva.inicio,
-    });
+    const { data, error } = "anterior" in reserva
+      ? await db.rpc("cambiar_reserva_cal", {
+        p_anterior: reserva.anterior, p_uid: reserva.uid, p_inicio: reserva.inicio,
+      })
+      : await db.rpc("registrar_reserva_cal", {
+        p_uid: reserva.uid, p_sesion: reserva.sesion, p_inicio: reserva.inicio,
+      });
     if (error) return new Response(null, { status: 503 });
     resultado = data;
   } catch {
