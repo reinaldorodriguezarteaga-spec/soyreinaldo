@@ -9,7 +9,7 @@ export const metadata = {
     "Cómo trato tus datos personales en soyreinaldo.com y sus apps: qué recojo, para qué, con qué base legal, quién más los trata y tus derechos.",
 };
 
-const lastUpdated = "12 de diciembre de 2026";
+const lastUpdated = "30 de diciembre de 2026";
 
 const ext = { target: "_blank", rel: "noopener noreferrer" } as const;
 
@@ -37,6 +37,10 @@ export default function PrivacidadPage() {
                 para iPhone y Android es <strong>{TITULAR.nombre}</strong> (en adelante
                 &quot;yo&quot;), NIF {TITULAR.nif}, con domicilio en {TITULAR.domicilio}.
                 Contacto: {correo}.
+              </p>
+              <p>
+                La app <strong>Mosaico 360</strong> no usa cuentas ni anuncios y no recoge datos:
+                tiene <a href="/mosaico/privacidad">su propia política de privacidad</a>.
               </p>
             </section>
 
