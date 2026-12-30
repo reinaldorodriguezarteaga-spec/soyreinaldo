@@ -33,6 +33,39 @@ describe("Reservas de asesoría", () => {
     expect(reservaCal({ triggerEvent: "OTRO", payload })).toBeUndefined();
   });
 
+  it("al cambiar la fecha enlaza la cita nueva con la anterior", async () => {
+    const cambio = { triggerEvent: "BOOKING_RESCHEDULED", payload: {
+      uid: "cita2", rescheduleUid: "cita1", startTime: "2026-12-21T14:00:00+01:00", rescheduleStartTime: payload.startTime,
+    } };
+    expect(reservaCal(cambio)).toEqual({ uid: "cita2", anterior: "cita1", inicio: "2026-12-21T13:00:00.000Z" });
+    for (const mal of [{ rescheduleUid: undefined }, { rescheduleUid: " " }, { startTime: "ayer" }]) {
+      expect(reservaCal({ ...cambio, payload: { ...cambio.payload, ...mal } })).toBeUndefined();
+    }
+    const body = JSON.stringify(cambio);
+    const enviar = () => POST(new Request("https://example.org/api/cal/webhook", {
+      method: "POST", body, headers: { "X-Cal-Signature-256": createHmac("sha256", "clave").update(body).digest("hex") },
+    }));
+    try {
+      vi.stubEnv("CAL_WEBHOOK_SECRET", "clave");
+      for (const data of ["cambiada", "ajena"]) {
+        rpc.mockResolvedValueOnce({ data, error: null });
+        expect((await enviar()).status).toBe(200);
+        expect(rpc).toHaveBeenLastCalledWith("cambiar_reserva_cal", {
+          p_anterior: "cita1", p_uid: "cita2", p_inicio: "2026-12-21T13:00:00.000Z",
+        });
+      }
+      expect(avisar).not.toHaveBeenCalled();
+      rpc.mockResolvedValueOnce({ data: "sin_compra", error: null });
+      avisar.mockResolvedValueOnce(true);
+      expect((await enviar()).status).toBe(200);
+      expect(avisar).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.unstubAllEnvs();
+      rpc.mockReset();
+      avisar.mockReset();
+    }
+  });
+
   it("tras validar el pago, espera a Stripe solo con webhook y bloquea la cita ocupada", () => {
     const ocupada = { refunded_at: null, booked_at: "2026-12-15", scheduled_at: payload.startTime };
     expect(estadoAgenda(false, ocupada)).toBe("calendario");

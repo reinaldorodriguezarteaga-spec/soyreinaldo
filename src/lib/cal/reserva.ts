@@ -13,6 +13,13 @@ export function reservaCal(evento: unknown) {
   const { uid } = payload;
   if (typeof uid !== "string" || !uid.trim()) return;
   if (triggerEvent === "BOOKING_CANCELLED") return { uid, sesion: null, inicio: null };
+  if (triggerEvent === "BOOKING_RESCHEDULED") {
+    if (!("rescheduleUid" in payload) || !("startTime" in payload)) return;
+    const { rescheduleUid: anterior, startTime } = payload;
+    if (typeof anterior !== "string" || !anterior.trim()) return;
+    if (typeof startTime !== "string" || !Number.isFinite(Date.parse(startTime))) return;
+    return { uid, anterior, inicio: new Date(startTime).toISOString() };
+  }
   if (triggerEvent !== "BOOKING_CREATED" || !("metadata" in payload) || !("startTime" in payload)) return;
   const { metadata, startTime } = payload;
   if (!metadata || typeof metadata !== "object" || !("session_id" in metadata)) return;
